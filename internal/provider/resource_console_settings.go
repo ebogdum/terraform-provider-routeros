@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ConsoleSettingsResource{}
 	_ resource.ResourceWithImportState = &ConsoleSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ConsoleSettingsResource struct {
@@ -50,25 +47,25 @@ func (r *ConsoleSettingsResource) Configure(_ context.Context, req resource.Conf
 
 func (r *ConsoleSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/console/settings`.",
+		Description: "Manages the RouterOS `/console/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"log_script_errors": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `log-script-errors`.",
 			},
 			"sanitize_names": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `sanitize-names`.",
 			},
 			"tab_width": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tab-width`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -168,7 +165,6 @@ func consoleSettingsUpsert(ctx context.Context, reg *client.Registry, plan, stat
 func consoleSettingsApply(ctx context.Context, obj client.Object, m *ConsoleSettingsModel) {
 	_ = ctx
 	if v, ok := obj["log-script-errors"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.LogScriptErrors = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -178,7 +174,6 @@ func consoleSettingsApply(ctx context.Context, obj client.Object, m *ConsoleSett
 		}
 	}
 	if v, ok := obj["sanitize-names"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.SanitizeNames = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -188,7 +183,6 @@ func consoleSettingsApply(ctx context.Context, obj client.Object, m *ConsoleSett
 		}
 	}
 	if v, ok := obj["tab-width"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TabWidth = types.Int64Value(n)
 		} else {

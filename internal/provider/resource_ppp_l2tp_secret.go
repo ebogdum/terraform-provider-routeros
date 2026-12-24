@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &PPPL2TPSecretResource{}
 	_ resource.ResourceWithImportState = &PPPL2TPSecretResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type PPPL2TPSecretResource struct {
@@ -52,18 +48,18 @@ func (r *PPPL2TPSecretResource) Configure(_ context.Context, req resource.Config
 
 func (r *PPPL2TPSecretResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "L2TP CHAP/PAP shared secret entry. Schema varies across ROS releases. Skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/ppp/l2tp-secret` menu. The properties differ between RouterOS versions.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				CustomType:  hostAddrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -74,12 +70,12 @@ func (r *PPPL2TPSecretResource) Schema(_ context.Context, _ resource.SchemaReque
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `secret`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -216,6 +212,10 @@ func (r *PPPL2TPSecretResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ppp/l2tp-secret matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -230,7 +230,6 @@ func pPPL2TPSecretApply(ctx context.Context, obj client.Object, m *PPPL2TPSecret
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["address"]; ok {
-		_ = v
 		if v != "" {
 			m.Address = newHostAddrValue(v)
 		} else {
@@ -251,7 +250,6 @@ func pPPL2TPSecretApply(ctx context.Context, obj client.Object, m *PPPL2TPSecret
 	// in m.Secret already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["secret"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Secret = types.StringValue(v)
 		} else {

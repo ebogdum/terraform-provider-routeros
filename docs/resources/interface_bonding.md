@@ -2,17 +2,12 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_bonding"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/interface/bonding` menu.
 ---
 
 # Resource: routeros_interface_bonding
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/interface/bonding` menu.
 
 ## Example Usage
 
@@ -35,11 +30,11 @@ resource "routeros_interface_bonding" "bonding_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `arp` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `arp` - (Optional) Type: `string`. RouterOS `arp`.
 * `arp_interval` - (Optional) Type: `string`. RouterOS `arp-interval`.
 * `arp_ip_targets` - (Optional) Type: `string`. RouterOS `arp-ip-targets`.
-* `arp_timeout` - (Optional) Type: `string`.
+* `arp_timeout` - (Optional) Type: `string`. RouterOS `arp-timeout`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `down_delay` - (Optional) Type: `string`. RouterOS `down-delay`.
@@ -53,9 +48,9 @@ This resource supports the following arguments:
 * `mii_interval` - (Optional) Type: `string`. RouterOS `mii-interval`.
 * `min_links` - (Optional) Type: `string`. RouterOS `min-links`.
 * `mlag_id` - (Optional) Type: `string`. RouterOS `mlag-id`.
-* `mode` - (Optional) Type: `string`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
+* `mode` - (Optional) Type: `string`. RouterOS `mode`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 * `primary` - (Optional) Type: `string`. RouterOS `primary`.
 * `slaves` - (Optional) Type: `string`. RouterOS `slaves`.
 * `transmit_hash_policy` - (Optional) Type: `string`. RouterOS `transmit-hash-policy`.
@@ -63,12 +58,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -77,6 +73,6 @@ terraform import routeros_interface_bonding.example '*3'
 # Named router
 terraform import routeros_interface_bonding.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_bonding.example 'home/my-resource-name'
 ```

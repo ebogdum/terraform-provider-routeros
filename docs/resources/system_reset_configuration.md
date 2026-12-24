@@ -2,16 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_reset_configuration"
 description: |-
-  Resets RouterOS to defaults. Curl confirms RouterOS accepts the POST and
+  Runs the RouterOS `/system/reset-configuration` command. Change `trigger` to run it again.
 ---
 
 # Resource: routeros_system_reset_configuration
 
-Resets RouterOS to defaults. Curl confirms RouterOS accepts the POST and
-returns 200, but immediately afterwards the router drops the IP config and
-cannot finish the test framework's destroy step (connection times out).
-Skipped from automated acc tests; verified manually.
+Runs the RouterOS `/system/reset-configuration` command. Change `trigger` to run it again.
 
+**Erases the configuration of the router**, including the address and account Terraform uses.
 
 ## Example Usage
 
@@ -25,13 +23,14 @@ resource "routeros_system_reset_configuration" "reset_configuration_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `output` - (Read-only) Type: `list`. Server response rows.
-* `params` - (Optional) Type: `map`. Extra parameters forwarded to RouterOS verbatim. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
-* `target_id` - (Optional) Type: `string`. RouterOS .id of the row this action targets. Required by per-row actions (e.g. /certificate/sign, /interface/reset-counters, /disk/format).
-* `trigger` - (Optional) Type: `string`. Change to force re-execution.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `params` - (Optional, Sensitive) Type: `map`. Parameters of the command, sent to RouterOS as they are. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
+* `target_id` - (Optional) Type: `string`. RouterOS `.id` of the row the command works on. Commands that work on one row need it.
+* `trigger` - (Optional) Type: `string`. Change it to run the command again.
 
 ## Attribute Reference
 
-* `id` - Hash of the inputs that produced this run.
+This resource exports the following attributes in addition to the arguments above:
 
+* `output` - (Read-only, Sensitive) Type: `list`. Rows the command returned.
+* `id` - (Read-only) Type: `string`. Random identifier of this run.

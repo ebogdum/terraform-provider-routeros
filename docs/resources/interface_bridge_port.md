@@ -2,17 +2,12 @@
 subcategory: "Bridge"
 page_title: "RouterOS: routeros_interface_bridge_port"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/interface/bridge/port` menu.
 ---
 
 # Resource: routeros_interface_bridge_port
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/interface/bridge/port` menu.
 
 ## Example Usage
 
@@ -30,10 +25,8 @@ resource "routeros_interface_bridge_port" "port_example" {
   # edge = "auto"
   # fast_leave = false
   # frame_types = "admit-all"
-  # hardware_offload = true
   # horizon = 0
   # hw = "replace-me"
-  # inactive = false
   # ingress_filtering = true
   # interface = "ether1"
   # internal_path_cost = "replace-me"
@@ -41,15 +34,12 @@ resource "routeros_interface_bridge_port" "port_example" {
   # multicast_router = "disabled"
   # mvrp_applicant_state = "normal-participant"
   # mvrp_registrar_state = "normal"
-  # parent = 0
   # path_cost = "replace-me"
   # point_to_point = "auto"
   # priority = 128
   # pvid = 0
   # restricted_role = false
   # restricted_tcn = false
-  # role = 0
-  # status = 0
   # tag_stacking = false
   # trusted = false
   # trusted_ra = false
@@ -62,55 +52,56 @@ resource "routeros_interface_bridge_port" "port_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `auto_isolate` - (Optional) Type: `bool`.
-* `bpdu_guard` - (Optional) Type: `bool`.
-* `bridge` - (Optional) Type: `string`.
-* `broadcast_flood` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `auto_isolate` - (Optional) Type: `bool`. RouterOS `auto-isolate`.
+* `bpdu_guard` - (Optional) Type: `bool`. RouterOS `bpdu-guard`.
+* `bridge` - (Optional) Type: `string`. RouterOS `bridge`.
+* `broadcast_flood` - (Optional) Type: `bool`. RouterOS `broadcast-flood`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `bool`.
-* `edge` - (Optional) Type: `string`.
-* `fast_leave` - (Optional) Type: `bool`.
-* `frame_types` - (Optional) Type: `string`.
-* `hardware_offload` - (Read-only) Type: `bool`.
+* `edge` - (Optional) Type: `string`. RouterOS `edge`.
+* `fast_leave` - (Optional) Type: `bool`. RouterOS `fast-leave`.
+* `frame_types` - (Optional) Type: `string`. RouterOS `frame-types`.
 * `horizon` - (Optional) Type: `string`. Split-horizon group used to isolate ports. A number, or `none` (the default).
-* `hw` - (Optional) Type: `string`.
-* `hw_offload` - (Read-only) Type: `bool`.
-* `hw_offload_group` - (Read-only) Type: `string`.
-* `inactive` - (Read-only) Type: `bool`.
-* `ingress_filtering` - (Optional) Type: `bool`.
-* `interface` - (Optional) Type: `string`.
-* `internal_path_cost` - (Optional) Type: `string`.
-* `learn` - (Optional) Type: `string`.
-* `multicast_router` - (Optional) Type: `string`.
-* `mvrp_applicant_state` - (Optional) Type: `string`.
-* `mvrp_registrar_state` - (Optional) Type: `string`.
-* `parent` - (Read-only) Type: `int`.
-* `path_cost` - (Optional) Type: `string`.
-* `point_to_point` - (Optional) Type: `string`.
-* `port_status` - (Read-only) Type: `string`.
-* `priority` - (Optional) Type: `int`.
-* `pvid` - (Optional) Type: `int`.
-* `restricted_role` - (Optional) Type: `bool`.
-* `restricted_tcn` - (Optional) Type: `bool`.
-* `role` - (Read-only) Type: `int`.
-* `status` - (Read-only) Type: `int`.
-* `tag_stacking` - (Optional) Type: `bool`.
-* `trusted` - (Optional) Type: `bool`.
+* `hw` - (Optional) Type: `string`. RouterOS `hw`.
+* `ingress_filtering` - (Optional) Type: `bool`. RouterOS `ingress-filtering`.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `internal_path_cost` - (Optional) Type: `string`. RouterOS `internal-path-cost`.
+* `learn` - (Optional) Type: `string`. RouterOS `learn`.
+* `multicast_router` - (Optional) Type: `string`. RouterOS `multicast-router`.
+* `mvrp_applicant_state` - (Optional) Type: `string`. RouterOS `mvrp-applicant-state`.
+* `mvrp_registrar_state` - (Optional) Type: `string`. RouterOS `mvrp-registrar-state`.
+* `path_cost` - (Optional) Type: `string`. RouterOS `path-cost`.
+* `point_to_point` - (Optional) Type: `string`. RouterOS `point-to-point`.
+* `priority` - (Optional) Type: `number`. RouterOS `priority`.
+* `pvid` - (Optional) Type: `number`. RouterOS `pvid`.
+* `restricted_role` - (Optional) Type: `bool`. RouterOS `restricted-role`.
+* `restricted_tcn` - (Optional) Type: `bool`. RouterOS `restricted-tcn`.
+* `tag_stacking` - (Optional) Type: `bool`. RouterOS `tag-stacking`.
+* `trusted` - (Optional) Type: `bool`. RouterOS `trusted`.
 * `trusted_dhcpv6` - (Optional) Type: `string`. RouterOS `trusted-dhcpv6`.
-* `trusted_ra` - (Optional) Type: `bool`.
-* `unknown_multicast_flood` - (Optional) Type: `bool`.
-* `unknown_unicast_flood` - (Optional) Type: `bool`.
+* `trusted_ra` - (Optional) Type: `bool`. RouterOS `trusted-ra`.
+* `unknown_multicast_flood` - (Optional) Type: `bool`. RouterOS `unknown-multicast-flood`.
+* `unknown_unicast_flood` - (Optional) Type: `bool`. RouterOS `unknown-unicast-flood`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `hardware_offload` - (Read-only) Type: `bool`. RouterOS `hardware-offload`.
+* `hw_offload` - (Read-only) Type: `bool`. RouterOS `hw-offload`.
+* `hw_offload_group` - (Read-only) Type: `string`. RouterOS `hw-offload-group`.
+* `inactive` - (Read-only) Type: `bool`. RouterOS `inactive`.
+* `parent` - (Read-only) Type: `number`. RouterOS `parent`.
+* `port_status` - (Read-only) Type: `string`. RouterOS `port-status`.
+* `role` - (Read-only) Type: `string`. RouterOS `role`.
+* `status` - (Read-only) Type: `string`. RouterOS `status`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -118,7 +109,4 @@ terraform import routeros_interface_bridge_port.example '*3'
 
 # Named router
 terraform import routeros_interface_bridge_port.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_interface_bridge_port.example 'home/my-resource-name'
 ```

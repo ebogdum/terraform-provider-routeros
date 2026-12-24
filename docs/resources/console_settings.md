@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_console_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/console/settings` menu.
 ---
 
 # Resource: routeros_console_settings
@@ -26,19 +26,20 @@ resource "routeros_console_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `log_script_errors` - (Optional) Type: `bool`.
-* `sanitize_names` - (Optional) Type: `bool`.
-* `tab_width` - (Optional) Type: `int`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `log_script_errors` - (Optional) Type: `bool`. RouterOS `log-script-errors`.
+* `sanitize_names` - (Optional) Type: `bool`. RouterOS `sanitize-names`.
+* `tab_width` - (Optional) Type: `number`. RouterOS `tab-width`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_console_settings.this 'home'

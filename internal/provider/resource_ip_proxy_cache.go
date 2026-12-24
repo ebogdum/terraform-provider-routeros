@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPProxyCacheResource{}
 	_ resource.ResourceWithImportState = &IPProxyCacheResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPProxyCacheResource struct {
@@ -37,7 +33,7 @@ type IPProxyCacheModel struct {
 	Comment    types.String `tfsdk:"comment"`
 	Disabled   types.Bool   `tfsdk:"disabled"`
 	DstAddress types.String `tfsdk:"dst_address"`
-	DstPort    types.String `tfsdk:"dst_port"`
+	DstPort    csvSetValue  `tfsdk:"dst_port"`
 	Path       types.String `tfsdk:"path"`
 	SrcAddress types.String `tfsdk:"src_address"`
 	Router     types.String `tfsdk:"router"`
@@ -59,11 +55,11 @@ func (r *IPProxyCacheResource) Configure(_ context.Context, req resource.Configu
 
 func (r *IPProxyCacheResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/proxy/cache`.",
+		Description: "Manages the RouterOS `/ip/proxy/cache` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"method": schema.StringAttribute{
@@ -84,7 +80,7 @@ func (r *IPProxyCacheResource) Schema(_ context.Context, _ resource.SchemaReques
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -99,27 +95,28 @@ func (r *IPProxyCacheResource) Schema(_ context.Context, _ resource.SchemaReques
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"path": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `path`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -298,6 +295,10 @@ func (r *IPProxyCacheResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/proxy/cache matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -358,9 +359,9 @@ func iPProxyCacheApply(ctx context.Context, obj client.Object, m *IPProxyCacheMo
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["path"]; ok {

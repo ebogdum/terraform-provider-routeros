@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPHotspotProfileResource{}
 	_ resource.ResourceWithImportState = &IPHotspotProfileResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPHotspotProfileResource struct {
@@ -78,11 +74,11 @@ func (r *IPHotspotProfileResource) Configure(_ context.Context, req resource.Con
 
 func (r *IPHotspotProfileResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/hotspot/profile`.",
+		Description: "Manages the RouterOS `/ip/hotspot/profile` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"trial_user_profile": schema.StringAttribute{
@@ -158,77 +154,77 @@ func (r *IPHotspotProfileResource) Schema(_ context.Context, _ resource.SchemaRe
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"dns_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dns-name`.",
 			},
 			"hotspot_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hotspot-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"html_directory": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `html-directory`.",
 			},
 			"html_directory_override": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `html-directory-override`.",
 			},
 			"http_cookie_lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `http-cookie-lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"http_proxy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `http-proxy`.",
 			},
 			"install_hotspot_queue": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `install-hotspot-queue`.",
 			},
 			"login_by": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `login-by`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"smtp_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smtp-server`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"split_user_domain": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `split-user-domain`.",
 			},
 			"use_radius": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-radius`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -503,6 +499,10 @@ func (r *IPHotspotProfileResource) ImportState(ctx context.Context, req resource
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/hotspot/profile matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -645,7 +645,6 @@ func iPHotspotProfileApply(ctx context.Context, obj client.Object, m *IPHotspotP
 		}
 	}
 	if v, ok := obj["login-by"]; ok {
-		_ = v
 		m.LoginBy = decodeStringSet(ctx, v)
 	} else {
 		m.LoginBy = types.SetNull(types.StringType)

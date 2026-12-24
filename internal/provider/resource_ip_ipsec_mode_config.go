@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecModeConfigResource{}
 	_ resource.ResourceWithImportState = &IPIpsecModeConfigResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPIpsecModeConfigResource struct {
@@ -68,102 +64,100 @@ func (r *IPIpsecModeConfigResource) Configure(_ context.Context, req resource.Co
 
 func (r *IPIpsecModeConfigResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/ipsec/mode-config`.",
+		Description: "Manages the RouterOS `/ip/ipsec/mode-config` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"address_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-pool`.",
 			},
 			"address_prefix_length": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-prefix-length`.",
 			},
 			"connection_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-mark`.",
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nonresp": schema.StringAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `nonresp`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `responder`); RouterOS rejects it. Read-only and ignored on write - use `responder`.",
 			},
 			"pool": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pool`.",
 			},
 			"resp": schema.StringAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `resp`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `responder`); RouterOS rejects it. Read-only and ignored on write - use `responder`.",
 			},
 			"responder": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `responder`.",
 			},
 			"sdns": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sdns`.",
 			},
 			"split_dns": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `split-dns`.",
 			},
 			"split_include": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `split-include`.",
 			},
 			"src_address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address-list`.",
 			},
 			"static_dns": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `static-dns`.",
 			},
 			"system_dns": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `system-dns`.",
 			},
 			"use_responder_dns": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-responder-dns`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "exclusively"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -354,6 +348,10 @@ func (r *IPIpsecModeConfigResource) ImportState(ctx context.Context, req resourc
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/ipsec/mode-config matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -382,7 +380,6 @@ func iPIpsecModeConfigApply(ctx context.Context, obj client.Object, m *IPIpsecMo
 		}
 	}
 	if v, ok := obj["address-prefix-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AddressPrefixLength = types.Int64Value(n)
 		} else {

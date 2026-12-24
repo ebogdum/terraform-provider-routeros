@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeFilterResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeFilterResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeFilterResource struct {
@@ -71,7 +67,7 @@ type InterfaceBridgeFilterModel struct {
 	Comment           types.String `tfsdk:"comment"`
 	Disabled          types.Bool   `tfsdk:"disabled"`
 	DstAddress        types.String `tfsdk:"dst_address"`
-	DstPort           types.String `tfsdk:"dst_port"`
+	DstPort           csvSetValue  `tfsdk:"dst_port"`
 	InInterface       types.String `tfsdk:"in_interface"`
 	InInterfaceList   types.String `tfsdk:"in_interface_list"`
 	IngressPriority   types.String `tfsdk:"ingress_priority"`
@@ -84,7 +80,7 @@ type InterfaceBridgeFilterModel struct {
 	PacketMark        types.String `tfsdk:"packet_mark"`
 	SrcAddress        types.String `tfsdk:"src_address"`
 	SrcMACAddress     types.String `tfsdk:"src_mac_address"`
-	SrcPort           types.String `tfsdk:"src_port"`
+	SrcPort           csvSetValue  `tfsdk:"src_port"`
 	TLSHost           types.String `tfsdk:"tls_host"`
 	Router            types.String `tfsdk:"router"`
 }
@@ -105,11 +101,11 @@ func (r *InterfaceBridgeFilterResource) Configure(_ context.Context, req resourc
 
 func (r *InterfaceBridgeFilterResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/bridge/filter`.",
+		Description: "Manages the RouterOS `/interface/bridge/filter` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vlan_priority": schema.StringAttribute{
@@ -295,11 +291,11 @@ func (r *InterfaceBridgeFilterResource) Schema(_ context.Context, _ resource.Sch
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 			},
 			"chain": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `chain`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -314,87 +310,89 @@ func (r *InterfaceBridgeFilterResource) Schema(_ context.Context, _ resource.Sch
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"in_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-interface`.",
 			},
 			"in_interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-interface-list`.",
 			},
 			"ingress_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ingress-priority`.",
 			},
 			"jump_target": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `jump-target`.",
 			},
 			"limit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit`.",
 			},
 			"log": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `log`.",
 			},
 			"log_prefix": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `log-prefix`.",
 			},
 			"out_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-interface`.",
 			},
 			"out_interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-interface-list`.",
 			},
 			"packet_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packet-mark`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"src_mac_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-mac-address`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-port`.",
 			},
 			"tls_host": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tls-host`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -849,6 +847,10 @@ func (r *InterfaceBridgeFilterResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge/filter matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1081,9 +1083,9 @@ func interfaceBridgeFilterApply(ctx context.Context, obj client.Object, m *Inter
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["in-interface"]; ok {
@@ -1172,9 +1174,9 @@ func interfaceBridgeFilterApply(ctx context.Context, obj client.Object, m *Inter
 	}
 	if v, ok := obj["src-port"]; ok {
 		if v != "" {
-			m.SrcPort = types.StringValue(v)
+			m.SrcPort = newCSVSetValue(v)
 		} else {
-			m.SrcPort = types.StringNull()
+			m.SrcPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["tls-host"]; ok {

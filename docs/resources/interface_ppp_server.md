@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_ppp_server"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/ppp-server` menu.
 ---
 
 # Resource: routeros_interface_ppp_server
@@ -31,29 +31,30 @@ resource "routeros_interface_ppp_server" "ppp_server_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `authentication` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `authentication` - (Optional) Type: `string`. RouterOS `authentication`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `data_channel` - (Optional) Type: `string`. RouterOS `data-channel`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `max_mru` - (Optional) Type: `string`.
-* `max_mtu` - (Optional) Type: `string`.
+* `max_mru` - (Optional) Type: `string`. RouterOS `max-mru`.
+* `max_mtu` - (Optional) Type: `string`. RouterOS `max-mtu`.
 * `modem_init` - (Optional) Type: `string`. RouterOS `modem-init`.
-* `mrru` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
+* `mrru` - (Optional) Type: `string`. RouterOS `mrru`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 * `null_modem` - (Optional) Type: `string`. RouterOS `null-modem`.
 * `port` - (Optional) Type: `string`. RouterOS `port`.
-* `profile` - (Optional) Type: `string`.
+* `profile` - (Optional) Type: `string`. RouterOS `profile`.
 * `ring_count` - (Optional) Type: `string`. RouterOS `ring-count`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -62,6 +63,6 @@ terraform import routeros_interface_ppp_server.example '*3'
 # Named router
 terraform import routeros_interface_ppp_server.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_ppp_server.example 'home/my-resource-name'
 ```

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &ToolGraphingResourceResource{}
 	_ resource.ResourceWithImportState = &ToolGraphingResourceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type ToolGraphingResourceResource struct {
@@ -29,6 +25,7 @@ type ToolGraphingResourceResource struct {
 }
 
 type ToolGraphingResourceModel struct {
+	Comment      types.String    `tfsdk:"comment"`
 	ID           types.String    `tfsdk:"id"`
 	StoreOnDisk  boolStringValue `tfsdk:"store_on_disk"`
 	AllowAddress hostAddrValue   `tfsdk:"allow_address"`
@@ -52,11 +49,16 @@ func (r *ToolGraphingResourceResource) Configure(_ context.Context, req resource
 
 func (r *ToolGraphingResourceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/graphing/resource`.",
+		Description: "Manages the RouterOS `/tool/graphing/resource` menu.",
 		Attributes: map[string]schema.Attribute{
+			"comment": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Free-form comment.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"store_on_disk": schema.StringAttribute{
@@ -78,8 +80,8 @@ func (r *ToolGraphingResourceResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -96,6 +98,9 @@ func (r *ToolGraphingResourceResource) Create(ctx context.Context, req resource.
 		return
 	}
 	body := client.Object{}
+	if !(plan.Comment.IsNull() || plan.Comment.IsUnknown()) {
+		body["comment"] = plan.Comment.ValueString()
+	}
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -153,6 +158,9 @@ func (r *ToolGraphingResourceResource) Update(ctx context.Context, req resource.
 		return
 	}
 	body := client.Object{}
+	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
+		body["comment"] = plan.Comment.ValueString()
+	}
 	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -216,6 +224,10 @@ func (r *ToolGraphingResourceResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /tool/graphing/resource matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -229,6 +241,9 @@ func toolGraphingResourceLookupByNaturalKey(ctx context.Context, c *client.Clien
 func toolGraphingResourceApply(ctx context.Context, obj client.Object, m *ToolGraphingResourceModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
+	if v := obj["comment"]; v != "" {
+		m.Comment = types.StringValue(v)
+	}
 	if v, ok := obj["store-on-disk"]; ok && v != "" {
 		m.StoreOnDisk = newBoolStringValue(v)
 	} else {

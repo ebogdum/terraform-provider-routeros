@@ -2,7 +2,7 @@
 subcategory: "Hotspot"
 page_title: "RouterOS: routeros_ip_hotspot_profile"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/hotspot/profile` menu.
 ---
 
 # Resource: routeros_ip_hotspot_profile
@@ -35,19 +35,18 @@ resource "routeros_ip_hotspot_profile" "profile_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `default` - (Read-only) Type: `bool`.
-* `dns_name` - (Optional) Type: `string`.
-* `hotspot_address` - (Optional) Type: `string`.
-* `html_directory` - (Optional) Type: `string`.
-* `html_directory_override` - (Optional) Type: `string`.
-* `http_cookie_lifetime` - (Optional) Type: `string`.
-* `http_proxy` - (Optional) Type: `string`.
-* `install_hotspot_queue` - (Optional) Type: `bool`.
-* `login_by` - (Optional) Type: `list`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `dns_name` - (Optional) Type: `string`. RouterOS `dns-name`.
+* `hotspot_address` - (Optional) Type: `string`. RouterOS `hotspot-address`.
+* `html_directory` - (Optional) Type: `string`. RouterOS `html-directory`.
+* `html_directory_override` - (Optional) Type: `string`. RouterOS `html-directory-override`.
+* `http_cookie_lifetime` - (Optional) Type: `string`. RouterOS `http-cookie-lifetime`.
+* `http_proxy` - (Optional) Type: `string`. RouterOS `http-proxy`.
+* `install_hotspot_queue` - (Optional) Type: `bool`. RouterOS `install-hotspot-queue`.
+* `login_by` - (Optional) Type: `set`. RouterOS `login-by`.
 * `mac_auth_mode` - (Optional) Type: `string`. RouterOS `mac-auth-mode`.
-* `mac_auth_password` - (Optional) Type: `string`. RouterOS `mac-auth-password`. **Sensitive.**
-* `name` - (Optional) Type: `string`.
+* `mac_auth_password` - (Optional, Sensitive) Type: `string`. RouterOS `mac-auth-password`. **Sensitive.**
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 * `nas_port_type` - (Optional) Type: `string`. RouterOS `nas-port-type`.
 * `radius_accounting` - (Optional) Type: `string`. RouterOS `radius-accounting`.
 * `radius_default_domain` - (Optional) Type: `string`. RouterOS `radius-default-domain`.
@@ -56,22 +55,24 @@ This resource supports the following arguments:
 * `radius_location_name` - (Optional) Type: `string`. RouterOS `radius-location-name`.
 * `radius_mac_format` - (Optional) Type: `string`. RouterOS `radius-mac-format`.
 * `rate_limit` - (Optional) Type: `string`. RouterOS `rate-limit`.
-* `smtp_server` - (Optional) Type: `string`.
-* `split_user_domain` - (Optional) Type: `bool`.
+* `smtp_server` - (Optional) Type: `string`. RouterOS `smtp-server`.
+* `split_user_domain` - (Optional) Type: `bool`. RouterOS `split-user-domain`.
 * `ssl_certificate` - (Optional) Type: `string`. RouterOS `ssl-certificate`.
 * `trial_uptime_limit` - (Optional) Type: `string`. RouterOS `trial-uptime-limit`.
 * `trial_uptime_reset` - (Optional) Type: `string`. RouterOS `trial-uptime-reset`.
 * `trial_user_profile` - (Optional) Type: `string`. RouterOS `trial-user-profile`.
-* `use_radius` - (Optional) Type: `bool`.
+* `use_radius` - (Optional) Type: `bool`. RouterOS `use-radius`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -80,6 +81,6 @@ terraform import routeros_ip_hotspot_profile.example '*3'
 # Named router
 terraform import routeros_ip_hotspot_profile.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_hotspot_profile.example 'home/my-resource-name'
 ```

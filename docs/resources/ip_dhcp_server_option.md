@@ -2,7 +2,7 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_option"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/dhcp-server/option` menu.
 ---
 
 # Resource: routeros_ip_dhcp_server_option
@@ -29,22 +29,23 @@ resource "routeros_ip_dhcp_server_option" "option_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `code` - (Required) Type: `int`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `code` - (Required) Type: `number`. RouterOS `code`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `force` - (Optional) Type: `bool`.
-* `name` - (Required) Type: `string`.
-* `raw_value` - (Read-only) Type: `string`.
-* `value` - (Required) Type: `string`.
+* `force` - (Optional) Type: `bool`. RouterOS `force`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `value` - (Required) Type: `string`. RouterOS `value`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `raw_value` - (Read-only) Type: `string`. RouterOS `raw-value`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -53,6 +54,6 @@ terraform import routeros_ip_dhcp_server_option.example '*3'
 # Named router
 terraform import routeros_ip_dhcp_server_option.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_dhcp_server_option.example 'home/my-resource-name'
 ```

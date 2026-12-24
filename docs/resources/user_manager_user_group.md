@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_manager_user_group"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/user-manager/user/group` menu.
 ---
 
 # Resource: routeros_user_manager_user_group
@@ -29,22 +29,23 @@ resource "routeros_user_manager_user_group" "group_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `attributes` - (Optional) Type: `string`.
-* `default` - (Optional) Type: `string`.
-* `default_name` - (Optional) Type: `string`.
-* `inner_auths` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `outer_auths` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `attributes` - (Optional) Type: `string`. RouterOS `attributes`.
+* `default` - (Optional) Type: `string`. RouterOS `default`.
+* `default_name` - (Optional) Type: `string`. RouterOS `default-name`.
+* `inner_auths` - (Optional) Type: `string`. RouterOS `inner-auths`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `outer_auths` - (Optional) Type: `string`. RouterOS `outer-auths`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -53,6 +54,6 @@ terraform import routeros_user_manager_user_group.example '*3'
 # Named router
 terraform import routeros_user_manager_user_group.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_user_manager_user_group.example 'home/my-resource-name'
 ```

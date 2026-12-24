@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_datapath"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/datapath` menu.
 ---
 
 # Resource: routeros_caps_man_datapath
@@ -31,23 +31,24 @@ resource "routeros_caps_man_datapath" "datapath_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `arp` - (Optional) Type: `string`.
-* `bridge` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `arp` - (Optional) Type: `string`. RouterOS `arp`.
+* `bridge` - (Optional) Type: `string`. RouterOS `bridge`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `l2mtu` - (Optional) Type: `string`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `vlan_id` - (Optional) Type: `string`.
+* `l2mtu` - (Optional) Type: `string`. RouterOS `l2mtu`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `vlan_id` - (Optional) Type: `string`. RouterOS `vlan-id`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -56,6 +57,6 @@ terraform import routeros_caps_man_datapath.example '*3'
 # Named router
 terraform import routeros_caps_man_datapath.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_caps_man_datapath.example 'home/my-resource-name'
 ```

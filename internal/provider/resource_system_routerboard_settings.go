@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &SystemRouterboardSettingsResource{}
 	_ resource.ResourceWithImportState = &SystemRouterboardSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemRouterboardSettingsResource struct {
@@ -69,11 +66,11 @@ func (r *SystemRouterboardSettingsResource) Configure(_ context.Context, req res
 
 func (r *SystemRouterboardSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/routerboard/settings`.",
+		Description: "Manages the RouterOS `/system/routerboard/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"preferred_architecture": schema.StringAttribute{
@@ -128,43 +125,43 @@ func (r *SystemRouterboardSettingsResource) Schema(_ context.Context, _ resource
 			},
 			"auto_upgrade": schema.StringAttribute{
 				CustomType: boolStringType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auto-upgrade`.",
 			},
 			"boot_device": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `boot-device`.",
 			},
 			"boot_protocol": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `boot-protocol`.",
 			},
 			"cpu_frequency": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `cpu-frequency`.",
 			},
 			"force_backup_booter": schema.StringAttribute{
 				CustomType: boolStringType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `force-backup-booter`.",
 			},
 			"preboot_etherboot": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `preboot-etherboot`.",
 			},
 			"preboot_etherboot_server": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `preboot-etherboot-server`.",
 			},
 			"protected_routerboot": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `protected-routerboot`.",
 			},
 			"reformat_hold_button": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `reformat-hold-button`.",
 			},
 			"reformat_hold_button_max": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `reformat-hold-button-max`.",
 			},
 			"silent_boot": schema.StringAttribute{
 				CustomType: boolStringType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `silent-boot`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -368,13 +365,11 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		m.BaudRate = types.StringNull()
 	}
 	if v, ok := obj["auto-upgrade"]; ok {
-		_ = v
 		if v != "" {
 			m.AutoUpgrade = newBoolStringValue(v)
 		}
 	}
 	if v, ok := obj["boot-device"]; ok {
-		_ = v
 		if v != "" {
 			m.BootDevice = types.StringValue(v)
 		} else {
@@ -382,7 +377,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["boot-protocol"]; ok {
-		_ = v
 		if v != "" {
 			m.BootProtocol = types.StringValue(v)
 		} else {
@@ -390,7 +384,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["cpu-frequency"]; ok {
-		_ = v
 		if v != "" {
 			m.CpuFrequency = types.StringValue(v)
 		} else {
@@ -398,13 +391,11 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["force-backup-booter"]; ok {
-		_ = v
 		if v != "" {
 			m.ForceBackupBooter = newBoolStringValue(v)
 		}
 	}
 	if v, ok := obj["preboot-etherboot"]; ok {
-		_ = v
 		if v != "" {
 			m.PrebootEtherboot = types.StringValue(v)
 		} else {
@@ -412,7 +403,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["preboot-etherboot-server"]; ok {
-		_ = v
 		if v != "" {
 			m.PrebootEtherbootServer = types.StringValue(v)
 		} else {
@@ -420,7 +410,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["protected-routerboot"]; ok {
-		_ = v
 		if v != "" {
 			m.ProtectedRouterboot = types.StringValue(v)
 		} else {
@@ -428,7 +417,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["reformat-hold-button"]; ok {
-		_ = v
 		if v != "" {
 			m.ReformatHoldButton = types.StringValue(v)
 		} else {
@@ -436,7 +424,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["reformat-hold-button-max"]; ok {
-		_ = v
 		if v != "" {
 			m.ReformatHoldButtonMax = types.StringValue(v)
 		} else {
@@ -444,7 +431,6 @@ func systemRouterboardSettingsApply(ctx context.Context, obj client.Object, m *S
 		}
 	}
 	if v, ok := obj["silent-boot"]; ok {
-		_ = v
 		if v != "" {
 			m.SilentBoot = newBoolStringValue(v)
 		}

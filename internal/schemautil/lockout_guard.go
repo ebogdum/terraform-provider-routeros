@@ -1,88 +1,106 @@
 // Package schemautil -- lockout_guard.go
 //
-// LockoutGuard refuses to apply firewall changes that would obviously sever
-// management access to the router. It's checked at Create / Update time by
-// the generated firewall resources.
+// LockoutGuard refuses packet rules that would obviously sever management
+// access to the router. It is checked before every create and update of the
+// filter, raw, NAT and bridge filter rules.
 //
-// Rules flagged:
-//   - chain=input action=drop|reject|tarpit with no match conditions
-//   - chain=input action=drop|reject|tarpit with only invert-everything matches
-//   - chain=forward action=drop|reject|tarpit with no match (less likely to
-//     lock you out but commonly nukes routed traffic)
+// Rules flagged: an enabled rule that discards or redirects traffic towards or
+// through the router and matches everything. A matcher that accepts any value,
+// such as src-address=0.0.0.0/0, does not narrow a rule.
 //
 // The provider returns a hard error suggesting either an explicit
-// `lockout_ack = true` override or adding a match clause. A real lock-out
-// would have cost me my router; nobody else should hit it.
+// `lockout_ack = true` override or adding a match clause.
 package schemautil
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/ebogdum/terraform-provider-routeros/internal/client"
 )
 
-// MatchKeys are the firewall arguments that narrow a rule. If a rule has none
-// of these set, it matches everything in its chain.
-var MatchKeys = []string{
-	"src-address", "dst-address", "src-address-list", "dst-address-list",
-	"src-address-type", "dst-address-type",
-	"in-interface", "out-interface", "in-interface-list", "out-interface-list",
-	"in-bridge-port", "out-bridge-port",
-	"protocol", "src-port", "dst-port", "port",
-	"connection-state", "connection-nat-state", "connection-mark",
-	"connection-bytes", "connection-rate", "connection-type",
-	"packet-mark", "routing-mark", "routing-table",
-	"icmp-options", "ipv4-options", "tcp-flags", "tls-host",
-	"layer7-protocol", "content", "p2p", "dscp",
-	"limit", "time", "random",
-	"hotspot", "ipsec-policy", "psd", "tcp-mss",
-	"src-mac-address", "src-prefix",
+var nonMatchers = map[string]bool{
+	".id": true, "action": true, "chain": true, "comment": true, "disabled": true,
+	"log": true, "log-prefix": true, "jump-target": true, "reject-with": true,
+	"address-list": true, "address-list-timeout": true, "place-before": true,
+	"to-addresses": true, "to-ports": true, "randomise-ports": true, "same-not-by-dst": true,
+	"bytes": true, "packets": true, "dynamic": true, "invalid": true,
+	"new-packet-mark": true, "new-priority": true, "passthrough": true,
 }
 
-// CheckFirewallLockout returns a hard error if the given body would create
-// a wide-open drop/reject in the input or forward chain.
+type rulePolicy struct {
+	chains  []string
+	actions []string
+}
+
+var filterPolicy = rulePolicy{[]string{"input", "forward"}, []string{"drop", "reject", "tarpit"}}
+var rawPolicy = rulePolicy{[]string{"prerouting"}, []string{"drop"}}
+var natPolicy = rulePolicy{[]string{"dstnat"}, []string{"dst-nat", "redirect", "netmap"}}
+
+var rulePolicies = map[string]rulePolicy{
+	"/ip/firewall/filter":      filterPolicy,
+	"/ipv6/firewall/filter":    filterPolicy,
+	"/ip/firewall/raw":         rawPolicy,
+	"/ipv6/firewall/raw":       rawPolicy,
+	"/ip/firewall/nat":         natPolicy,
+	"/ipv6/firewall/nat":       natPolicy,
+	"/interface/bridge/filter": {[]string{"input", "forward"}, []string{"drop"}},
+}
+
+// CheckFirewallLockout returns an error if the given rule would cut off
+// everything in a chain that carries management traffic.
 //
 // Pass acknowledged=true to bypass (corresponds to user-set `lockout_ack`).
 func CheckFirewallLockout(menuPath string, body client.Object, acknowledged bool) error {
-	if acknowledged {
-		return nil
-	}
-	if !isFirewallFilter(menuPath) {
+	policy, guarded := rulePolicies[menuPath]
+	if acknowledged || !guarded || isYes(body["disabled"]) {
 		return nil
 	}
 	chain := strings.ToLower(body["chain"])
 	action := strings.ToLower(body["action"])
-	if chain != "input" && chain != "forward" {
+	if !slices.Contains(policy.chains, chain) || !slices.Contains(policy.actions, action) || narrows(body) {
 		return nil
 	}
-	switch action {
-	case "drop", "reject", "tarpit":
-	default:
-		return nil
-	}
-	if hasAnyMatch(body) {
-		return nil
-	}
-	return errors.New("refusing to add a " + chain + "/" + action +
-		" rule with no match conditions: this would sever management traffic. " +
-		"Add at least one of " + strings.Join(MatchKeys[:6], ", ") +
-		", or set lockout_ack=true to override.")
+	return errors.New("refusing a " + chain + "/" + action +
+		" rule on " + menuPath + " that matches everything: this would sever management traffic. " +
+		"Add a condition such as src-address, in-interface or protocol, " +
+		"or set lockout_ack=true to override.")
 }
 
-func isFirewallFilter(p string) bool {
-	switch p {
-	case "/ip/firewall/filter", "/ipv6/firewall/filter":
-		return true
-	}
-	return false
+func isYes(v string) bool {
+	b, err := client.ParseBool(v)
+	return err == nil && b
 }
 
-func hasAnyMatch(body client.Object) bool {
-	for _, k := range MatchKeys {
-		if v, ok := body[k]; ok && strings.TrimSpace(v) != "" {
+func narrows(body client.Object) bool {
+	for k, v := range body {
+		if !nonMatchers[k] && !matchesAnything(k, v) {
 			return true
 		}
 	}
 	return false
+}
+
+func matchesAnything(key, value string) bool {
+	switch v := strings.ToLower(strings.TrimSpace(value)); v {
+	case "", "0.0.0.0/0", "::/0":
+		return true
+	case "all":
+		return key == "in-interface-list" || key == "out-interface-list" || key == "protocol"
+	case "0-65535":
+		return strings.HasSuffix(key, "port")
+	default:
+		return key == "connection-state" && hasEveryState(v)
+	}
+}
+
+func hasEveryState(v string) bool {
+	have := client.ParseList(v)
+	for _, s := range []string{"established", "invalid", "new", "related", "untracked"} {
+		if !slices.Contains(have, s) {
+			return false
+		}
+	}
+	return true
 }

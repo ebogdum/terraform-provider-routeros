@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,9 +19,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceL2TPServerServerResource{}
 	_ resource.ResourceWithImportState = &InterfaceL2TPServerServerResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceL2TPServerServerResource struct {
@@ -71,11 +67,11 @@ func (r *InterfaceL2TPServerServerResource) Configure(_ context.Context, req res
 
 func (r *InterfaceL2TPServerServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/l2tp-server/server`.",
+		Description: "Manages the RouterOS `/interface/l2tp-server/server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"l2tpv3_ether_interface_list": schema.StringAttribute{
@@ -178,8 +174,8 @@ func (r *InterfaceL2TPServerServerResource) Schema(_ context.Context, _ resource
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

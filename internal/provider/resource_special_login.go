@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SpecialLoginResource{}
 	_ resource.ResourceWithImportState = &SpecialLoginResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SpecialLoginResource struct {
@@ -32,7 +28,7 @@ type SpecialLoginModel struct {
 	ID       types.String `tfsdk:"id"`
 	Channel  types.String `tfsdk:"channel"`
 	Disabled types.Bool   `tfsdk:"disabled"`
-	Port     types.String `tfsdk:"port"`
+	Port     csvSetValue  `tfsdk:"port"`
 	User     types.String `tfsdk:"user"`
 	Router   types.String `tfsdk:"router"`
 }
@@ -53,17 +49,17 @@ func (r *SpecialLoginResource) Configure(_ context.Context, req resource.Configu
 
 func (r *SpecialLoginResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/special-login`.",
+		Description: "Manages the RouterOS `/special-login` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"channel": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -71,19 +67,20 @@ func (r *SpecialLoginResource) Schema(_ context.Context, _ resource.SchemaReques
 				Description: "Whether the entry is disabled.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"user": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -226,6 +223,10 @@ func (r *SpecialLoginResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /special-login matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -257,9 +258,9 @@ func specialLoginApply(ctx context.Context, obj client.Object, m *SpecialLoginMo
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["user"]; ok {

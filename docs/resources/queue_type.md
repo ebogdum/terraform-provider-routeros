@@ -2,7 +2,7 @@
 subcategory: "Queues"
 page_title: "RouterOS: routeros_queue_type"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/queue/type` menu.
 ---
 
 # Resource: routeros_queue_type
@@ -38,7 +38,6 @@ resource "routeros_queue_type" "type_example" {
   # red_min_threshold = 0
   # sfq_allot = 0
   # sfq_perturb = 0
-  # type_name = "replace-me"
 }
 ```
 
@@ -46,7 +45,7 @@ resource "routeros_queue_type" "type_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `bfifo_limit` - (Optional) Type: `string`. RouterOS `bfifo-limit`.
 * `cake_ack_filter` - (Optional) Type: `string`. RouterOS `cake-ack-filter`.
 * `cake_atm` - (Optional) Type: `string`. RouterOS `cake-atm`.
@@ -67,7 +66,6 @@ This resource supports the following arguments:
 * `codel_interval` - (Optional) Type: `string`. RouterOS `codel-interval`.
 * `codel_limit` - (Optional) Type: `string`. RouterOS `codel-limit`.
 * `codel_target` - (Optional) Type: `string`. RouterOS `codel-target`.
-* `default` - (Read-only) Type: `bool`.
 * `fq_codel_ce_threshold` - (Optional) Type: `string`. RouterOS `fq-codel-ce-threshold`.
 * `fq_codel_ecn` - (Optional) Type: `string`. RouterOS `fq-codel-ecn`.
 * `fq_codel_flows` - (Optional) Type: `string`. RouterOS `fq-codel-flows`.
@@ -76,38 +74,40 @@ This resource supports the following arguments:
 * `fq_codel_memlimit` - (Optional) Type: `string`. RouterOS `fq-codel-memlimit`.
 * `fq_codel_quantum` - (Optional) Type: `string`. RouterOS `fq-codel-quantum`.
 * `fq_codel_target` - (Optional) Type: `string`. RouterOS `fq-codel-target`.
-* `kind` - (Required) Type: `string`.
-* `mq_pfifo_limit` - (Optional) Type: `int`.
-* `name` - (Required) Type: `string`.
-* `pcq_burst_rate` - (Optional) Type: `int`.
-* `pcq_burst_threshold` - (Optional) Type: `int`.
-* `pcq_burst_time` - (Optional) Type: `string`.
-* `pcq_classifier` - (Optional) Type: `string`.
-* `pcq_dst_address6_mask` - (Optional) Type: `int`.
-* `pcq_dst_address_mask` - (Optional) Type: `int`.
-* `pcq_limit` - (Optional) Type: `int`.
-* `pcq_rate` - (Optional) Type: `int`.
-* `pcq_src_address6_mask` - (Optional) Type: `int`.
-* `pcq_src_address_mask` - (Optional) Type: `int`.
-* `pcq_total_limit` - (Optional) Type: `int`.
-* `pfifo_limit` - (Optional) Type: `int`.
-* `red_avg_packet` - (Optional) Type: `int`.
-* `red_burst` - (Optional) Type: `int`.
-* `red_limit` - (Optional) Type: `int`.
-* `red_max_threshold` - (Optional) Type: `int`.
-* `red_min_threshold` - (Optional) Type: `int`.
-* `sfq_allot` - (Optional) Type: `int`.
-* `sfq_perturb` - (Optional) Type: `int`.
-* `type_name` - (Read-only) Type: `string`.
+* `kind` - (Required) Type: `string`. RouterOS `kind`.
+* `mq_pfifo_limit` - (Optional) Type: `number`. RouterOS `mq-pfifo-limit`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `pcq_burst_rate` - (Optional) Type: `number`. RouterOS `pcq-burst-rate`.
+* `pcq_burst_threshold` - (Optional) Type: `number`. RouterOS `pcq-burst-threshold`.
+* `pcq_burst_time` - (Optional) Type: `string`. RouterOS `pcq-burst-time`.
+* `pcq_classifier` - (Optional) Type: `string`. RouterOS `pcq-classifier`.
+* `pcq_dst_address6_mask` - (Optional) Type: `number`. RouterOS `pcq-dst-address6-mask`.
+* `pcq_dst_address_mask` - (Optional) Type: `number`. RouterOS `pcq-dst-address-mask`.
+* `pcq_limit` - (Optional) Type: `number`. RouterOS `pcq-limit`.
+* `pcq_rate` - (Optional) Type: `number`. RouterOS `pcq-rate`.
+* `pcq_src_address6_mask` - (Optional) Type: `number`. RouterOS `pcq-src-address6-mask`.
+* `pcq_src_address_mask` - (Optional) Type: `number`. RouterOS `pcq-src-address-mask`.
+* `pcq_total_limit` - (Optional) Type: `number`. RouterOS `pcq-total-limit`.
+* `pfifo_limit` - (Optional) Type: `number`. RouterOS `pfifo-limit`.
+* `red_avg_packet` - (Optional) Type: `number`. RouterOS `red-avg-packet`.
+* `red_burst` - (Optional) Type: `number`. RouterOS `red-burst`.
+* `red_limit` - (Optional) Type: `number`. RouterOS `red-limit`.
+* `red_max_threshold` - (Optional) Type: `number`. RouterOS `red-max-threshold`.
+* `red_min_threshold` - (Optional) Type: `number`. RouterOS `red-min-threshold`.
+* `sfq_allot` - (Optional) Type: `number`. RouterOS `sfq-allot`.
+* `sfq_perturb` - (Optional) Type: `number`. RouterOS `sfq-perturb`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `type_name` - (Read-only) Type: `string`. RouterOS `type-name`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -116,6 +116,6 @@ terraform import routeros_queue_type.example '*3'
 # Named router
 terraform import routeros_queue_type.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_queue_type.example 'home/my-resource-name'
 ```

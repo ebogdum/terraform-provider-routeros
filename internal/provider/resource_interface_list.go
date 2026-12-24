@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceListResource{}
 	_ resource.ResourceWithImportState = &InterfaceListResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceListResource struct {
@@ -33,8 +29,8 @@ type InterfaceListModel struct {
 	Builtin types.Bool   `tfsdk:"builtin"`
 	Comment types.String `tfsdk:"comment"`
 	Dynamic types.Bool   `tfsdk:"dynamic"`
-	Exclude types.String `tfsdk:"exclude"`
-	Include types.String `tfsdk:"include"`
+	Exclude csvSetValue  `tfsdk:"exclude"`
+	Include csvSetValue  `tfsdk:"include"`
 	Name    types.String `tfsdk:"name"`
 	Router  types.String `tfsdk:"router"`
 }
@@ -55,32 +51,34 @@ func (r *InterfaceListResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceListResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/list`.",
+		Description: "Manages the RouterOS `/interface/list` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"builtin": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `builtin`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"exclude": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Defines interface list which members are excluded from the list. It is possible to add multiple lists separated by commas",
 			},
 			"include": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Defines interface list which members are included in the list. It is possible to add multiple lists separated by commas",
@@ -91,8 +89,8 @@ func (r *InterfaceListResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -235,6 +233,10 @@ func (r *InterfaceListResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/list matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -275,16 +277,16 @@ func interfaceListApply(ctx context.Context, obj client.Object, m *InterfaceList
 	}
 	if v, ok := obj["exclude"]; ok {
 		if v != "" {
-			m.Exclude = types.StringValue(v)
+			m.Exclude = newCSVSetValue(v)
 		} else {
-			m.Exclude = types.StringNull()
+			m.Exclude = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["include"]; ok {
 		if v != "" {
-			m.Include = types.StringValue(v)
+			m.Include = newCSVSetValue(v)
 		} else {
-			m.Include = types.StringNull()
+			m.Include = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["name"]; ok {

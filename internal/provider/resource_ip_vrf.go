@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPVrfResource{}
 	_ resource.ResourceWithImportState = &IPVrfResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPVrfResource struct {
@@ -33,7 +29,7 @@ type IPVrfModel struct {
 	Builtin    types.Bool   `tfsdk:"builtin"`
 	Comment    types.String `tfsdk:"comment"`
 	Disabled   types.Bool   `tfsdk:"disabled"`
-	Interfaces types.String `tfsdk:"interfaces"`
+	Interfaces csvSetValue  `tfsdk:"interfaces"`
 	Name       types.String `tfsdk:"name"`
 	Router     types.String `tfsdk:"router"`
 }
@@ -54,16 +50,16 @@ func (r *IPVrfResource) Configure(_ context.Context, req resource.ConfigureReque
 
 func (r *IPVrfResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "VRF creation on CHR sometimes returns \"interrupted\" if attempted alongside other routing changes. Skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/ip/vrf` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"builtin": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `builtin`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -73,22 +69,23 @@ func (r *IPVrfResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -231,6 +228,10 @@ func (r *IPVrfResource) ImportState(ctx context.Context, req resource.ImportStat
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/vrf matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -271,9 +272,9 @@ func iPVrfApply(ctx context.Context, obj client.Object, m *IPVrfModel) {
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["name"]; ok {

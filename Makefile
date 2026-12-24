@@ -28,8 +28,14 @@ build:
 test:
 	$(GO) test -count=1 -race $(PKGS)
 
+# Writes to the router. The action tests, which reboot or reset it, run only
+# through testacc-destructive.
 .PHONY: testacc
 testacc:
+	TF_ACC=1 $(GO) test -tags acceptance -count=1 -timeout 120m ./internal/provider/... -v
+
+.PHONY: testacc-destructive
+testacc-destructive:
 	TF_ACC=1 ROUTEROS_RUN_DESTRUCTIVE_ACTIONS=1 \
 	  $(GO) test -tags acceptance -count=1 -timeout 120m ./internal/provider/... -v
 
@@ -54,7 +60,7 @@ clean:
 audit:
 	python3 tools/conformance/schema_audit.py all
 
-# Dump a device's menu tree for hardware the maintainers do not have.
+# Dump a device's menu tree for hardware I do not have.
 # Names and structure only: no values, no counts. See COLLECTING.md.
 .PHONY: collect
 collect:

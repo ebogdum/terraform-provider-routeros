@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_channel"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/channel` menu.
 ---
 
 # Resource: routeros_caps_man_channel
@@ -29,21 +29,22 @@ resource "routeros_caps_man_channel" "channel_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `band` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `band` - (Optional) Type: `string`. RouterOS `band`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `frequency` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `tx_power` - (Optional) Type: `string`.
+* `frequency` - (Optional) Type: `string`. RouterOS `frequency`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `tx_power` - (Optional) Type: `string`. RouterOS `tx-power`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -52,6 +53,6 @@ terraform import routeros_caps_man_channel.example '*3'
 # Named router
 terraform import routeros_caps_man_channel.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_caps_man_channel.example 'home/my-resource-name'
 ```

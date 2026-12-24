@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPSocksifyResource{}
 	_ resource.ResourceWithImportState = &IPSocksifyResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPSocksifyResource struct {
@@ -29,6 +25,7 @@ type IPSocksifyResource struct {
 }
 
 type IPSocksifyModel struct {
+	Comment           types.String `tfsdk:"comment"`
 	ID                types.String `tfsdk:"id"`
 	Socks5User        types.String `tfsdk:"socks5_user"`
 	Socks5Server      types.String `tfsdk:"socks5_server"`
@@ -57,11 +54,16 @@ func (r *IPSocksifyResource) Configure(_ context.Context, req resource.Configure
 
 func (r *IPSocksifyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/socksify`.",
+		Description: "Manages the RouterOS `/ip/socksify` menu.",
 		Attributes: map[string]schema.Attribute{
+			"comment": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Free-form comment.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"socks5_user": schema.StringAttribute{
@@ -97,17 +99,17 @@ func (r *IPSocksifyResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -124,6 +126,9 @@ func (r *IPSocksifyResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	body := client.Object{}
+	if !(plan.Comment.IsNull() || plan.Comment.IsUnknown()) {
+		body["comment"] = plan.Comment.ValueString()
+	}
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -196,6 +201,9 @@ func (r *IPSocksifyResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 	body := client.Object{}
+	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
+		body["comment"] = plan.Comment.ValueString()
+	}
 	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -274,6 +282,10 @@ func (r *IPSocksifyResource) ImportState(ctx context.Context, req resource.Impor
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/socksify matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -287,6 +299,9 @@ func iPSocksifyLookupByNaturalKey(ctx context.Context, c *client.Client, id stri
 func iPSocksifyApply(ctx context.Context, obj client.Object, m *IPSocksifyModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
+	if v := obj["comment"]; v != "" {
+		m.Comment = types.StringValue(v)
+	}
 	if v, ok := obj["socks5-user"]; ok && v != "" {
 		m.Socks5User = types.StringValue(v)
 	} else {
@@ -329,7 +344,6 @@ func iPSocksifyApply(ctx context.Context, obj client.Object, m *IPSocksifyModel)
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {

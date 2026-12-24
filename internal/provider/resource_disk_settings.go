@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &DiskSettingsResource{}
 	_ resource.ResourceWithImportState = &DiskSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type DiskSettingsResource struct {
@@ -52,31 +49,31 @@ func (r *DiskSettingsResource) Configure(_ context.Context, req resource.Configu
 
 func (r *DiskSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/disk/settings`.",
+		Description: "Manages the RouterOS `/disk/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"auto_media_interface": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auto-media-interface`.",
 			},
 			"auto_media_sharing": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auto-media-sharing`.",
 			},
 			"auto_smb_sharing": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auto-smb-sharing`.",
 			},
 			"auto_smb_user": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auto-smb-user`.",
 			},
 			"default_mount_point_template": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `default-mount-point-template`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -182,7 +179,6 @@ func diskSettingsUpsert(ctx context.Context, reg *client.Registry, plan, state *
 func diskSettingsApply(ctx context.Context, obj client.Object, m *DiskSettingsModel) {
 	_ = ctx
 	if v, ok := obj["auto-media-interface"]; ok {
-		_ = v
 		if v != "" {
 			m.AutoMediaInterface = types.StringValue(v)
 		} else {
@@ -190,7 +186,6 @@ func diskSettingsApply(ctx context.Context, obj client.Object, m *DiskSettingsMo
 		}
 	}
 	if v, ok := obj["auto-media-sharing"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AutoMediaSharing = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -200,7 +195,6 @@ func diskSettingsApply(ctx context.Context, obj client.Object, m *DiskSettingsMo
 		}
 	}
 	if v, ok := obj["auto-smb-sharing"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AutoSmbSharing = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -210,7 +204,6 @@ func diskSettingsApply(ctx context.Context, obj client.Object, m *DiskSettingsMo
 		}
 	}
 	if v, ok := obj["auto-smb-user"]; ok {
-		_ = v
 		if v != "" {
 			m.AutoSmbUser = types.StringValue(v)
 		} else {
@@ -218,7 +211,6 @@ func diskSettingsApply(ctx context.Context, obj client.Object, m *DiskSettingsMo
 		}
 	}
 	if v, ok := obj["default-mount-point-template"]; ok {
-		_ = v
 		if v != "" {
 			m.DefaultMountPointTemplate = types.StringValue(v)
 		} else {

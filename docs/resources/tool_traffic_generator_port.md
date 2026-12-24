@@ -2,12 +2,12 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_traffic_generator_port"
 description: |-
-  Discovered; needs tgen config
+  Manages the RouterOS `/tool/traffic-generator/port` menu.
 ---
 
 # Resource: routeros_tool_traffic_generator_port
 
-Discovered; needs tgen config
+Manages the RouterOS `/tool/traffic-generator/port` menu.
 
 ## Example Usage
 
@@ -26,22 +26,23 @@ resource "routeros_tool_traffic_generator_port" "port_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `disabled` - (Optional) Type: `bool`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `first_header` - (Read-only) Type: `string`.
-* `interface` - (Optional) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `first_header` - (Read-only) Type: `string`. RouterOS `first-header`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -50,6 +51,6 @@ terraform import routeros_tool_traffic_generator_port.example '*3'
 # Named router
 terraform import routeros_tool_traffic_generator_port.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_tool_traffic_generator_port.example 'home/my-resource-name'
 ```

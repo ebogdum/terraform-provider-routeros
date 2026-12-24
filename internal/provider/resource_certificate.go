@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &CertificateResource{}
 	_ resource.ResourceWithImportState = &CertificateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CertificateResource struct {
@@ -61,7 +57,7 @@ type CertificateModel struct {
 	Issuer            types.String `tfsdk:"issuer"`
 	KeySize           types.String `tfsdk:"key_size"`
 	KeyType           types.String `tfsdk:"key_type"`
-	KeyUsage          types.String `tfsdk:"key_usage"`
+	KeyUsage          csvSetValue  `tfsdk:"key_usage"`
 	Locality          types.String `tfsdk:"locality"`
 	Name              types.String `tfsdk:"name"`
 	Notsealed         types.String `tfsdk:"notsealed"`
@@ -80,7 +76,7 @@ type CertificateModel struct {
 	Skid              types.String `tfsdk:"skid"`
 	SmartCardKey      types.Bool   `tfsdk:"smart_card_key"`
 	State             types.String `tfsdk:"state"`
-	SubjectAltName    types.String `tfsdk:"subject_alt_name"`
+	SubjectAltName    csvSetValue  `tfsdk:"subject_alt_name"`
 	TrustStore        types.String `tfsdk:"trust_store"`
 	Trusted           types.Bool   `tfsdk:"trusted"`
 	Type              types.Int64  `tfsdk:"type"`
@@ -104,247 +100,249 @@ func (r *CertificateResource) Configure(_ context.Context, req resource.Configur
 
 func (r *CertificateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Certificate template/store. RouterOS issues self-signed CAs and CA-signed\nleaf certs in two steps: declare the template via this resource, then\ntrigger signing via the /certificate/sign action.\n",
+		Description: "Manages the RouterOS `/certificate` menu. To issue a certificate, declare it here, then sign it with `routeros_certificate_sign`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"acme": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `acme`.",
 			},
 			"acme_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `acme-status`.",
 			},
 			"add_acme": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-acme`.",
 			},
 			"akid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `akid`.",
 			},
 			"authority": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authority`.",
 			},
 			"ca": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ca`.",
 			},
 			"ca_crl_host": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ca-crl-host`.",
 			},
 			"ca_fingerprint": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ca-fingerprint`.",
 			},
 			"card_reinstall": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `card-reinstall`.",
 			},
 			"card_verify": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `card-verify`.",
 			},
 			"common_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `common-name`.",
 			},
 			"country": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `country`.",
 			},
 			"create_cert_request": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `create-cert-request`.",
 			},
 			"crl": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `crl`.",
 			},
 			"days_valid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `days-valid`.",
 			},
 			"digest_algorithm": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `digest-algorithm`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"md5", "sha1", "sha256", "sha384", "sha512"}...)},
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"expired": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expired`.",
 			},
 			"expires_after": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expires-after`.",
 			},
 			"export": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `export`.",
 			},
 			"fingerprint": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fingerprint`.",
 			},
 			"has_acme_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `has-acme-status`.",
 			},
 			"import": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `import`.",
 			},
 			"invalid_after": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid-after`.",
 			},
 			"invalid_before": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid-before`.",
 			},
 			"issued": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `issued`.",
 			},
 			"issuer": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `issuer`.",
 			},
 			"key_size": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-size`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"prime256v1", "secp384r1", "secp521r1", "1024", "1536", "2048", "4096", "8192", "16384"}...)},
 			},
 			"key_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"rsa", "dsa", "ec"}...)},
 			},
 			"key_usage": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-usage`.",
 			},
 			"locality": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `locality`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"notsealed": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `notsealed`.",
 			},
 			"organization": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `organization`.",
 			},
 			"private_key": schema.BoolAttribute{
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `private-key`.",
 			},
 			"req_fingerprint": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `req-fingerprint`.",
 			},
 			"revoke": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `revoke`.",
 			},
 			"revoked": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `revoked`.",
 			},
 			"revoked_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `revoked-time`.",
 			},
 			"scep_url": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scep-url`.",
 			},
 			"sealed": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sealed`.",
 			},
 			"sealed_and_hide": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sealed-and-hide`.",
 			},
 			"serial_number": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `serial-number`.",
 			},
 			"sign": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sign`.",
 			},
 			"sign_via_scep": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sign-via-scep`.",
 			},
 			"skid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `skid`.",
 			},
 			"smart_card_key": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smart-card-key`.",
 			},
 			"state": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 			},
 			"subject_alt_name": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `subject-alt-name`.",
 			},
 			"trust_store": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `trust-store`.",
 			},
 			"trusted": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `trusted`.",
 			},
 			"type": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"unit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `unit`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -547,6 +545,10 @@ func (r *CertificateResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /certificate matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -665,7 +667,6 @@ func certificateApply(ctx context.Context, obj client.Object, m *CertificateMode
 		}
 	}
 	if v, ok := obj["days-valid"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DaysValid = types.Int64Value(n)
 		} else {
@@ -780,9 +781,9 @@ func certificateApply(ctx context.Context, obj client.Object, m *CertificateMode
 	}
 	if v, ok := obj["key-usage"]; ok {
 		if v != "" {
-			m.KeyUsage = types.StringValue(v)
+			m.KeyUsage = newCSVSetValue(v)
 		} else {
-			m.KeyUsage = types.StringNull()
+			m.KeyUsage = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["locality"]; ok {
@@ -919,9 +920,9 @@ func certificateApply(ctx context.Context, obj client.Object, m *CertificateMode
 	}
 	if v, ok := obj["subject-alt-name"]; ok {
 		if v != "" {
-			m.SubjectAltName = types.StringValue(v)
+			m.SubjectAltName = newCSVSetValue(v)
 		} else {
-			m.SubjectAltName = types.StringNull()
+			m.SubjectAltName = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["trust-store"]; ok {
@@ -939,7 +940,6 @@ func certificateApply(ctx context.Context, obj client.Object, m *CertificateMode
 	// keep-on-absent: RouterOS does not echo trusted back, so keep the configured
 	// value rather than nulling it.
 	if v, ok := obj["type"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Type = types.Int64Value(n)
 		} else {

@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_vrf"
 description: |-
-  VRF creation on CHR sometimes returns "interrupted" if attempted alongside other routing changes. Skipped from automated acc tests.
+  Manages the RouterOS `/ip/vrf` menu.
 ---
 
 # Resource: routeros_ip_vrf
 
-VRF creation on CHR sometimes returns "interrupted" if attempted alongside other routing changes. Skipped from automated acc tests.
+Manages the RouterOS `/ip/vrf` menu.
 
 ## Example Usage
 
@@ -27,21 +27,22 @@ resource "routeros_ip_vrf" "vrf_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `builtin` - (Read-only) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`.
-* `interfaces` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `interfaces` - (Optional) Type: `string`. RouterOS `interfaces`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `builtin` - (Read-only) Type: `bool`. RouterOS `builtin`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -50,6 +51,6 @@ terraform import routeros_ip_vrf.example '*3'
 # Named router
 terraform import routeros_ip_vrf.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_vrf.example 'home/my-resource-name'
 ```

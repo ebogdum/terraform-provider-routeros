@@ -57,10 +57,3 @@ func (q *Query) Encode() string {
 	// remaining "+" in its output can only be a former space.
 	return strings.ReplaceAll(vals.Encode(), "+", "%20")
 }
-
-// PrintBody constructs the body for POST /rest/<path>/print, supporting the
-// full query-stack language (operators #|, #&, #!).
-type PrintBody struct {
-	Proplist []string `json:".proplist,omitempty"`
-	Query    []string `json:".query,omitempty"`
-}

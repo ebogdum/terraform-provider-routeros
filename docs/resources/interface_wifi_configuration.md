@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_configuration"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/configuration` menu.
 ---
 
 # Resource: routeros_interface_wifi_configuration
@@ -16,11 +16,10 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
   # router = "my-router"  # which router to target; omit for the default
   name = "tf-example"
 
-  comment = "managed by terraform"
+  comment  = "managed by terraform"
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # x2g_probe_delay = "replace-me"
   # x3gpp_info = "replace-me"
   # x3gpp_info_raw = "replace-me"
   # aaa = "replace-me"
@@ -64,6 +63,7 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
   # ft_mobility_domain = "replace-me"
   # ft_nas_identifier = "replace-me"
   # ft_over_ds = "replace-me"
+  # ft_preserve_vlan_id = "replace-me"
   # ft_r0_key_lifetime = "replace-me"
   # ft_reassoc_deadline = "replace-me"
   # group_encryption = "replace-me"
@@ -91,13 +91,12 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
   # nas_identifier = "replace-me"
   # neighbor_group = "replace-me"
   # network_type = "replace-me"
-  # open_flow_switch = "replace-me"
-  # openflow = "replace-me"
   # operational_classes = "replace-me"
   # operator_names = "replace-me"
   # owe_transition_interface = "replace-me"
   # passphrase = "replace-me"
   # password_format = "replace-me"
+  # qo_s_classifier = "replace-me"
   # realms = "replace-me"
   # realms_raw = "replace-me"
   # reselect_interval = "replace-me"
@@ -142,14 +141,14 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
 
 ## Sub-object properties
 
-RouterOS exposes this menu's sub-objects under **dotted** REST names --
+RouterOS exposes this menu's sub-objects under **dotted** REST names -
 `configuration.ssid`, `security.passphrase`, `channel.band` and so on. The
 provider keeps them as flat Terraform attributes (`ssid`, `passphrase`, `band`)
 and maps each one to its dotted wire name for you, so configuration written
 against these attributes now reaches the device.
 
 In this menu `ssid`, `mode`, `country` and `manager` are genuine top-level
-properties, not sub-object members -- only `security.*`, `datapath.*`,
+properties, not sub-object members - only `security.*`, `datapath.*`,
 `channel.*`, `aaa.*` and `steering.*` are dotted. The section names
 (`security`, `datapath`, `channel`, ...) remain top-level references to a named
 profile.
@@ -158,137 +157,138 @@ profile.
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `aaa` - (Optional) Type: `string`.
-* `antenna_gain` - (Optional) Type: `string`.
-* `authentication_types` - (Optional) Type: `string`.
-* `band` - (Optional) Type: `string`.
-* `beacon_interval` - (Optional) Type: `string`.
-* `beacon_protection` - (Optional) Type: `string`.
-* `bridge` - (Optional) Type: `string`.
-* `bridge_cost` - (Optional) Type: `string`.
-* `bridge_horizon` - (Optional) Type: `string`.
-* `called_format` - (Optional) Type: `string`.
-* `calling_format` - (Optional) Type: `string`.
-* `chains` - (Optional) Type: `string`.
-* `channel` - (Optional) Type: `string`.
-* `channel_width` - (Optional) Type: `string`.
-* `ciphers` - (Optional) Type: `string`.
-* `client_isolation` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `aaa` - (Optional) Type: `string`. RouterOS `aaa`.
+* `antenna_gain` - (Optional) Type: `string`. RouterOS `antenna-gain`.
+* `authentication_types` - (Optional) Type: `string`. RouterOS `security.authentication-types`.
+* `band` - (Optional) Type: `string`. RouterOS `channel.band`.
+* `beacon_interval` - (Optional) Type: `string`. RouterOS `beacon-interval`.
+* `beacon_protection` - (Optional) Type: `string`. RouterOS `security.beacon-protection`.
+* `bridge` - (Optional) Type: `string`. RouterOS `datapath.bridge`.
+* `bridge_cost` - (Optional) Type: `string`. RouterOS `datapath.bridge-cost`.
+* `bridge_horizon` - (Optional) Type: `string`. RouterOS `datapath.bridge-horizon`.
+* `called_format` - (Optional) Type: `string`. RouterOS `aaa.called-format`.
+* `calling_format` - (Optional) Type: `string`. RouterOS `aaa.calling-format`.
+* `chains` - (Optional) Type: `string`. RouterOS `chains`.
+* `channel` - (Optional) Type: `string`. RouterOS `channel`.
+* `channel_width` - (Optional) Type: `string`. RouterOS `channel.width`.
+* `ciphers` - (Optional) Type: `string`. RouterOS `security.encryption`.
+* `client_isolation` - (Optional) Type: `string`. RouterOS `datapath.client-isolation`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `connect_group` - (Optional) Type: `string`.
-* `connect_priority` - (Optional) Type: `string`.
-* `connection_capabilities` - (Optional) Type: `string`.
-* `country` - (Optional) Type: `string`.
-* `datapath` - (Optional) Type: `string`.
-* `deprioritize_unii_3_4` - (Optional) Type: `string`.
-* `dgaf` - (Optional) Type: `string`.
-* `dh_groups` - (Optional) Type: `string`.
-* `disable_pmkid` - (Optional) Type: `string`.
+* `connect_group` - (Optional) Type: `string`. RouterOS `security.connect-group`.
+* `connect_priority` - (Optional) Type: `string`. RouterOS `security.connect-priority`.
+* `connection_capabilities` - (Optional) Type: `string`. RouterOS `interworking.connection-capabilities`.
+* `country` - (Optional) Type: `string`. RouterOS `country`.
+* `datapath` - (Optional) Type: `string`. RouterOS `datapath`.
+* `deprioritize_unii_3_4` - (Optional) Type: `string`. RouterOS `channel.deprioritize-unii-3-4`.
+* `dgaf` - (Optional) Type: `string`. RouterOS `interworking.hotspot20-dgaf`.
+* `dh_groups` - (Optional) Type: `string`. RouterOS `security.dh-groups`.
+* `disable_pmkid` - (Optional) Type: `string`. RouterOS `security.disable-pmkid`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `distance` - (Optional) Type: `string`.
-* `domain_names` - (Optional) Type: `string`.
-* `dtim_period` - (Optional) Type: `string`.
-* `eap_accounting` - (Optional) Type: `string`.
-* `eap_anonymous_identity` - (Optional) Type: `string`.
-* `eap_certificate_mode` - (Optional) Type: `string`.
-* `eap_methods` - (Optional) Type: `string`.
-* `eap_password` - (Optional) Type: `string`. **Sensitive.**
-* `eap_tls_certificate` - (Optional) Type: `string`.
-* `eap_username` - (Optional) Type: `string`.
-* `esr` - (Optional) Type: `string`.
-* `frequency` - (Optional) Type: `string`.
-* `ft_enabled` - (Optional) Type: `string`.
-* `ft_mobility_domain` - (Optional) Type: `string`.
-* `ft_nas_identifier` - (Optional) Type: `string`.
-* `ft_over_ds` - (Optional) Type: `string`.
-* `ft_r0_key_lifetime` - (Optional) Type: `string`.
-* `ft_reassoc_deadline` - (Optional) Type: `string`.
-* `group_encryption` - (Optional) Type: `string`.
-* `group_key_update` - (Optional) Type: `string`.
-* `hessid` - (Optional) Type: `string`.
-* `hide_ssid` - (Optional) Type: `string`.
-* `hotspot_2_0` - (Optional) Type: `string`.
-* `hw_protection_mode` - (Optional) Type: `string`.
-* `installation` - (Optional) Type: `string`.
-* `interface_list` - (Optional) Type: `string`.
-* `interim_update` - (Optional) Type: `string`.
-* `internet` - (Optional) Type: `string`.
-* `interworking` - (Optional) Type: `string`.
-* `ipv4_availability` - (Optional) Type: `string`.
-* `ipv6_availability` - (Optional) Type: `string`.
-* `mac_caching` - (Optional) Type: `string`.
-* `management_encryption` - (Optional) Type: `string`.
-* `management_protection` - (Optional) Type: `string`.
-* `manager` - (Optional) Type: `string`.
-* `max_clients` - (Optional) Type: `string`.
-* `max_tx_power` - (Optional) Type: `string`.
-* `mode` - (Optional) Type: `string`.
-* `multi_passphrase_group` - (Optional) Type: `string`.
-* `multicast_enhance` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `nas_identifier` - (Optional) Type: `string`.
-* `neighbor_group` - (Optional) Type: `string`.
-* `network_type` - (Optional) Type: `string`.
-* `open_flow_switch` - (Optional) Type: `string`.
-* `openflow` - (Optional) Type: `string`.
-* `operational_classes` - (Optional) Type: `string`.
-* `operator_names` - (Optional) Type: `string`.
-* `owe_transition_interface` - (Optional) Type: `string`.
-* `passphrase` - (Optional) Type: `string`. **Sensitive.**
-* `password_format` - (Optional) Type: `string`.
+* `distance` - (Optional) Type: `string`. RouterOS `distance`.
+* `domain_names` - (Optional) Type: `string`. RouterOS `interworking.domain-names`.
+* `dtim_period` - (Optional) Type: `string`. RouterOS `dtim-period`.
+* `eap_accounting` - (Optional) Type: `string`. RouterOS `security.eap-accounting`.
+* `eap_anonymous_identity` - (Optional) Type: `string`. RouterOS `security.eap-anonymous-identity`.
+* `eap_certificate_mode` - (Optional) Type: `string`. RouterOS `security.eap-certificate-mode`.
+* `eap_methods` - (Optional) Type: `string`. RouterOS `security.eap-methods`.
+* `eap_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `eap_tls_certificate` - (Optional) Type: `string`. RouterOS `security.eap-tls-certificate`.
+* `eap_username` - (Optional) Type: `string`. RouterOS `security.eap-username`.
+* `esr` - (Optional) Type: `string`. RouterOS `interworking.esr`.
+* `frequency` - (Optional) Type: `string`. RouterOS `channel.frequency`.
+* `ft_enabled` - (Optional) Type: `string`. RouterOS `security.ft`.
+* `ft_mobility_domain` - (Optional) Type: `string`. RouterOS `security.ft-mobility-domain`.
+* `ft_nas_identifier` - (Optional) Type: `string`. RouterOS `security.ft-nas-identifier`.
+* `ft_over_ds` - (Optional) Type: `string`. RouterOS `security.ft-over-ds`.
+* `ft_r0_key_lifetime` - (Optional) Type: `string`. RouterOS `security.ft-r0-key-lifetime`.
+* `ft_reassoc_deadline` - (Optional) Type: `string`. RouterOS `security.ft-reassociation-deadline`.
+* `group_encryption` - (Optional) Type: `string`. RouterOS `security.group-encryption`.
+* `group_key_update` - (Optional) Type: `string`. RouterOS `security.group-key-update`.
+* `hessid` - (Optional) Type: `string`. RouterOS `interworking.hessid`.
+* `hide_ssid` - (Optional) Type: `string`. RouterOS `hide-ssid`.
+* `hotspot_2_0` - (Optional) Type: `string`. RouterOS `interworking.hotspot20`.
+* `hw_protection_mode` - (Optional) Type: `string`. RouterOS `hw-protection-mode`.
+* `installation` - (Optional) Type: `string`. RouterOS `installation`.
+* `interface_list` - (Optional) Type: `string`. RouterOS `datapath.interface-list`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `aaa.interim-update`.
+* `internet` - (Optional) Type: `string`. RouterOS `interworking.internet`.
+* `interworking` - (Optional) Type: `string`. RouterOS `interworking`.
+* `ipv4_availability` - (Optional) Type: `string`. RouterOS `interworking.ipv4-availability`.
+* `ipv6_availability` - (Optional) Type: `string`. RouterOS `interworking.ipv6-availability`.
+* `mac_caching` - (Optional) Type: `string`. RouterOS `aaa.mac-caching`.
+* `management_encryption` - (Optional) Type: `string`. RouterOS `security.management-encryption`.
+* `management_protection` - (Optional) Type: `string`. RouterOS `security.management-protection`.
+* `manager` - (Optional) Type: `string`. RouterOS `manager`.
+* `max_clients` - (Optional) Type: `string`. RouterOS `max-clients`.
+* `max_tx_power` - (Optional) Type: `string`. RouterOS `tx-power`.
+* `mode` - (Optional) Type: `string`. RouterOS `mode`.
+* `multi_passphrase_group` - (Optional) Type: `string`. RouterOS `security.multi-passphrase-group`.
+* `multicast_enhance` - (Optional) Type: `string`. RouterOS `multicast-enhance`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `nas_identifier` - (Optional) Type: `string`. RouterOS `aaa.nas-identifier`.
+* `neighbor_group` - (Optional) Type: `string`. RouterOS `steering.neighbor-group`.
+* `network_type` - (Optional) Type: `string`. RouterOS `interworking.network-type`.
+* `operational_classes` - (Optional) Type: `string`. RouterOS `interworking.operational-classes`.
+* `operator_names` - (Optional) Type: `string`. RouterOS `interworking.operator-names`.
+* `owe_transition_interface` - (Optional) Type: `string`. RouterOS `security.owe-transition-interface`.
+* `passphrase` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `password_format` - (Optional) Type: `string`. RouterOS `aaa.password-format`.
 * `qos_classifier` - (Optional) Type: `string`. RouterOS `qos-classifier`.
-* `realms` - (Optional) Type: `string`.
-* `realms_raw` - (Optional) Type: `string`.
-* `reselect_interval` - (Optional) Type: `string`.
-* `reselect_time` - (Optional) Type: `string`.
-* `roaming_ois` - (Optional) Type: `string`.
-* `rrm` - (Optional) Type: `string`.
-* `sae_anti_clogging_threshold` - (Optional) Type: `string`.
-* `sae_max_failure_rate` - (Optional) Type: `string`.
-* `sae_pwe` - (Optional) Type: `string`.
-* `secondary_frequency` - (Optional) Type: `string`.
-* `security` - (Optional) Type: `string`.
-* `skip_dfs_channels` - (Optional) Type: `string`.
-* `ssid` - (Optional) Type: `string`.
-* `station_roaming` - (Optional) Type: `string`.
-* `steering` - (Optional) Type: `string`.
-* `traffic_processing` - (Optional) Type: `string`.
-* `transition_request_count` - (Optional) Type: `string`.
-* `transition_threshold` - (Optional) Type: `string`.
-* `transition_threshold_period` - (Optional) Type: `string`.
-* `transition_threshold_time` - (Optional) Type: `string`.
-* `transition_time` - (Optional) Type: `string`.
-* `tx_chains` - (Optional) Type: `string`.
-* `tx_power` - (Optional) Type: `string`.
-* `types` - (Optional) Type: `string`.
-* `uesa` - (Optional) Type: `string`.
-* `username_format` - (Optional) Type: `string`.
-* `venue` - (Optional) Type: `string`.
-* `venue_names` - (Optional) Type: `string`.
-* `vlan_id` - (Optional) Type: `string`.
-* `wan_at_capacity` - (Optional) Type: `string`.
-* `wan_downlink` - (Optional) Type: `string`.
-* `wan_downlink_load` - (Optional) Type: `string`.
-* `wan_measurement_duration` - (Optional) Type: `string`.
-* `wan_status` - (Optional) Type: `string`.
-* `wan_symmetric` - (Optional) Type: `string`.
-* `wan_uplink` - (Optional) Type: `string`.
-* `wan_uplink_load` - (Optional) Type: `string`.
-* `wnm` - (Optional) Type: `string`.
-* `wps` - (Optional) Type: `string`.
-* `x2g_probe_delay` - (Optional) Type: `string`.
-* `x3gpp_info` - (Optional) Type: `string`.
-* `x3gpp_info_raw` - (Optional) Type: `string`.
+* `realms` - (Optional) Type: `string`. RouterOS `interworking.realms`.
+* `realms_raw` - (Optional) Type: `string`. RouterOS `interworking.realms-raw`.
+* `reselect_interval` - (Optional) Type: `string`. RouterOS `channel.reselect-interval`.
+* `reselect_time` - (Optional) Type: `string`. RouterOS `channel.reselect-time`.
+* `roaming_ois` - (Optional) Type: `string`. RouterOS `interworking.roaming-ois`.
+* `rrm` - (Optional) Type: `string`. RouterOS `steering.rrm`.
+* `sae_anti_clogging_threshold` - (Optional) Type: `string`. RouterOS `security.sae-anti-clogging-threshold`.
+* `sae_max_failure_rate` - (Optional) Type: `string`. RouterOS `security.sae-max-failure-rate`.
+* `sae_pwe` - (Optional) Type: `string`. RouterOS `security.sae-pwe`.
+* `secondary_frequency` - (Optional) Type: `string`. RouterOS `channel.secondary-frequency`.
+* `security` - (Optional) Type: `string`. RouterOS `security`.
+* `skip_dfs_channels` - (Optional) Type: `string`. RouterOS `channel.skip-dfs-channels`.
+* `ssid` - (Optional) Type: `string`. RouterOS `ssid`.
+* `station_roaming` - (Optional) Type: `string`. RouterOS `station-roaming`.
+* `steering` - (Optional) Type: `string`. RouterOS `steering`.
+* `traffic_processing` - (Optional) Type: `string`. RouterOS `datapath.traffic-processing`.
+* `transition_request_count` - (Optional) Type: `string`. RouterOS `steering.transition-request-count`.
+* `transition_threshold` - (Optional) Type: `string`. RouterOS `steering.transition-threshold`.
+* `transition_threshold_period` - (Optional) Type: `string`. RouterOS `steering.transition-request-period`.
+* `transition_threshold_time` - (Optional) Type: `string`. RouterOS `steering.transition-threshold-time`.
+* `transition_time` - (Optional) Type: `string`. RouterOS `steering.transition-time`.
+* `tx_chains` - (Optional) Type: `string`. RouterOS `tx-chains`.
+* `tx_power` - (Optional) Type: `string`. RouterOS `tx-power`.
+* `types` - (Optional) Type: `string`. RouterOS `security.authentication-types`.
+* `uesa` - (Optional) Type: `string`. RouterOS `interworking.uesa`.
+* `username_format` - (Optional) Type: `string`. RouterOS `aaa.username-format`.
+* `venue` - (Optional) Type: `string`. RouterOS `interworking.venue`.
+* `venue_names` - (Optional) Type: `string`. RouterOS `interworking.venue-names`.
+* `vlan_id` - (Optional) Type: `string`. RouterOS `datapath.vlan-id`.
+* `wan_at_capacity` - (Optional) Type: `string`. RouterOS `interworking.wan-at-capacity`.
+* `wan_downlink` - (Optional) Type: `string`. RouterOS `interworking.wan-downlink`.
+* `wan_downlink_load` - (Optional) Type: `string`. RouterOS `interworking.wan-downlink-load`.
+* `wan_measurement_duration` - (Optional) Type: `string`. RouterOS `interworking.wan-measurement-duration`.
+* `wan_status` - (Optional) Type: `string`. RouterOS `interworking.wan-status`.
+* `wan_symmetric` - (Optional) Type: `string`. RouterOS `interworking.wan-symmetric`.
+* `wan_uplink` - (Optional) Type: `string`. RouterOS `interworking.wan-uplink`.
+* `wan_uplink_load` - (Optional) Type: `string`. RouterOS `interworking.wan-uplink-load`.
+* `wnm` - (Optional) Type: `string`. RouterOS `steering.wnm`.
+* `wps` - (Optional) Type: `string`. RouterOS `security.wps`.
+* `x3gpp_info` - (Optional) Type: `string`. RouterOS `interworking.3gpp-info`.
+* `x3gpp_info_raw` - (Optional) Type: `string`. RouterOS `interworking.3gpp-info-raw`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `open_flow_switch` - (Read-only) Type: `string`. RouterOS `open-flow-switch`.
+* `openflow` - (Read-only) Type: `string`. RouterOS `openflow`.
+* `x2g_probe_delay` - (Read-only) Type: `string`. RouterOS `2g-probe-delay`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -297,6 +297,6 @@ terraform import routeros_interface_wifi_configuration.example '*3'
 # Named router
 terraform import routeros_interface_wifi_configuration.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_wifi_configuration.example 'home/my-resource-name'
 ```

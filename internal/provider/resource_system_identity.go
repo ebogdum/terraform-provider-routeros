@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &SystemIdentityResource{}
 	_ resource.ResourceWithImportState = &SystemIdentityResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemIdentityResource struct {
@@ -47,19 +44,19 @@ func (r *SystemIdentityResource) Configure(_ context.Context, req resource.Confi
 
 func (r *SystemIdentityResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/identity`.",
+		Description: "Manages the RouterOS `/system/identity` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -153,7 +150,6 @@ func systemIdentityUpsert(ctx context.Context, reg *client.Registry, plan, state
 func systemIdentityApply(ctx context.Context, obj client.Object, m *SystemIdentityModel) {
 	_ = ctx
 	if v, ok := obj["name"]; ok {
-		_ = v
 		if v != "" {
 			m.Name = types.StringValue(v)
 		} else {

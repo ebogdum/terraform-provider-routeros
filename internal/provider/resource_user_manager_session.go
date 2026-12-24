@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &UserManagerSessionResource{}
 	_ resource.ResourceWithImportState = &UserManagerSessionResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type UserManagerSessionResource struct {
@@ -49,41 +45,26 @@ func (r *UserManagerSessionResource) Configure(_ context.Context, req resource.C
 
 func (r *UserManagerSessionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user-manager/session`.",
+		Description: "Manages the RouterOS `/user-manager/session` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
 }
 
-func (r *UserManagerSessionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan UserManagerSessionModel
-	if diags := req.Plan.Get(ctx, &plan); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, plan.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	body := client.Object{}
-	obj, err := c.Add(ctx, "/user-manager/session", body)
-	if err != nil {
-		resp.Diagnostics.AddError("Create /user-manager/session failed", err.Error())
-		return
-	}
-	userManagerSessionApply(ctx, obj, &plan)
-	nullifyUnknownAttrs(&plan)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+func (r *UserManagerSessionResource) Create(_ context.Context, _ resource.CreateRequest, resp *resource.CreateResponse) {
+	resp.Diagnostics.AddError("Sessions cannot be created",
+		"RouterOS opens these sessions itself when a user connects. Import a session to manage it; "+
+			"destroying it removes the session. Use the data source to read sessions.")
 }
 
 func (r *UserManagerSessionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -119,21 +100,7 @@ func (r *UserManagerSessionResource) Update(ctx context.Context, req resource.Up
 		resp.Diagnostics.Append(diags...)
 		return
 	}
-	c := pickClient(r.reg, plan.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	body := client.Object{}
-	if len(body) > 0 {
-		obj, err := c.Set(ctx, "/user-manager/session", state.ID.ValueString(), body)
-		if err != nil {
-			resp.Diagnostics.AddError("Update /user-manager/session failed", err.Error())
-			return
-		}
-		userManagerSessionApply(ctx, obj, &plan)
-	} else {
-		plan.ID = state.ID
-	}
+	plan.ID = state.ID
 	nullifyUnknownAttrs(&plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -176,6 +143,10 @@ func (r *UserManagerSessionResource) ImportState(ctx context.Context, req resour
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /user-manager/session matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

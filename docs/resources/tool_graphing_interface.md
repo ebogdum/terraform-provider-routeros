@@ -2,12 +2,14 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_graphing_interface"
 description: |-
-  Graphing rules are unique per (interface, dest-addr) — running tests repeatedly hits "already exists" without explicit cleanup.
+  Manages the RouterOS `/tool/graphing/interface` menu.
 ---
 
 # Resource: routeros_tool_graphing_interface
 
-Graphing rules are unique per (interface, dest-addr) — running tests repeatedly hits "already exists" without explicit cleanup.
+Manages the RouterOS `/tool/graphing/interface` menu.
+
+Only one rule per interface and allowed address is possible.
 
 ## Example Usage
 
@@ -23,17 +25,22 @@ resource "routeros_tool_graphing_interface" "interface_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `allow_address` - (Optional) Type: `string`. RouterOS `allow-address`.
+* `comment` - (Optional) Type: `string`. Free-form comment.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `store_on_disk` - (Optional) Type: `bool`. RouterOS `store-on-disk`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -41,7 +48,4 @@ terraform import routeros_tool_graphing_interface.example '*3'
 
 # Named router
 terraform import routeros_tool_graphing_interface.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_tool_graphing_interface.example 'home/my-resource-name'
 ```

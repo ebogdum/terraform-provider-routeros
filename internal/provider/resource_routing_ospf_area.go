@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingOSPFAreaResource{}
 	_ resource.ResourceWithImportState = &RoutingOSPFAreaResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingOSPFAreaResource struct {
@@ -63,17 +59,17 @@ func (r *RoutingOSPFAreaResource) Configure(_ context.Context, req resource.Conf
 
 func (r *RoutingOSPFAreaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/routing/ospf/area` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"area_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `area-id`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"comment": schema.StringAttribute{
@@ -84,7 +80,7 @@ func (r *RoutingOSPFAreaResource) Schema(_ context.Context, _ resource.SchemaReq
 			"default_cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-cost`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -93,46 +89,46 @@ func (r *RoutingOSPFAreaResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"instance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"no_summaries": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-summaries`.",
 			},
 			"nssa_translator": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nssa-translator`.",
 			},
 			"transit_capable": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `transit-capable`.",
 			},
 			"type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"default", "stub", "nssa"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -303,6 +299,10 @@ func (r *RoutingOSPFAreaResource) ImportState(ctx context.Context, req resource.
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/ospf/area matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

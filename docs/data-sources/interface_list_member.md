@@ -2,17 +2,12 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_list_member"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Reads the RouterOS `/interface/list/member` menu.
 ---
 
 # Data Source: routeros_interface_list_member
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Reads the RouterOS `/interface/list/member` menu.
 
 ## Example Usage
 
@@ -28,18 +23,12 @@ data "routeros_interface_list_member" "member_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Optional) Type: `string`.
-* `interface` - (Optional) Type: `string`.
-* `list` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

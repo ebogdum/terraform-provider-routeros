@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &ToolMACServerPingResource{}
 	_ resource.ResourceWithImportState = &ToolMACServerPingResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolMACServerPingResource struct {
@@ -47,20 +44,20 @@ func (r *ToolMACServerPingResource) Configure(_ context.Context, req resource.Co
 
 func (r *ToolMACServerPingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/mac-server/ping`.",
+		Description: "Manages the RouterOS `/tool/mac-server/ping` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"enabled": schema.StringAttribute{
 				CustomType: boolStringType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -154,7 +151,6 @@ func toolMACServerPingUpsert(ctx context.Context, reg *client.Registry, plan, st
 func toolMACServerPingApply(ctx context.Context, obj client.Object, m *ToolMACServerPingModel) {
 	_ = ctx
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.Enabled = newBoolStringValue(v)
 		}

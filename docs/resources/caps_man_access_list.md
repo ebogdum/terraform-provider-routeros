@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_access_list"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/access-list` menu.
 ---
 
 # Resource: routeros_caps_man_access_list
@@ -29,22 +29,23 @@ resource "routeros_caps_man_access_list" "access_list_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `action` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `action` - (Optional) Type: `string`. RouterOS `action`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `interface` - (Optional) Type: `string`.
-* `mac_address` - (Optional) Type: `string`.
-* `vlan_id` - (Optional) Type: `string`.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
+* `vlan_id` - (Optional) Type: `string`. RouterOS `vlan-id`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -52,7 +53,4 @@ terraform import routeros_caps_man_access_list.example '*3'
 
 # Named router
 terraform import routeros_caps_man_access_list.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_caps_man_access_list.example 'home/my-resource-name'
 ```

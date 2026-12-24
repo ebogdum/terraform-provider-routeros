@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RADIUSResource{}
 	_ resource.ResourceWithImportState = &RADIUSResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RADIUSResource struct {
@@ -48,7 +44,7 @@ type RADIUSModel struct {
 	RequireMessageAuth types.String  `tfsdk:"require_message_auth"`
 	ResetStatus        types.String  `tfsdk:"reset_status"`
 	Secret             types.String  `tfsdk:"secret"`
-	Service            types.String  `tfsdk:"service"`
+	Service            csvSetValue   `tfsdk:"service"`
 	SrcAddress         types.String  `tfsdk:"src_address"`
 	Timeout            durationValue `tfsdk:"timeout"`
 	UDP                types.String  `tfsdk:"udp"`
@@ -71,11 +67,11 @@ func (r *RADIUSResource) Configure(_ context.Context, req resource.ConfigureRequ
 
 func (r *RADIUSResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/radius` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting_backup": schema.BoolAttribute{
@@ -131,7 +127,7 @@ func (r *RADIUSResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"radsec": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radsec`.",
 			},
 			"radsec_timeout": schema.StringAttribute{
 				Optional:    true,
@@ -151,7 +147,7 @@ func (r *RADIUSResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"reset_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-status`.",
 			},
 			"secret": schema.StringAttribute{
 				Optional:    true,
@@ -160,10 +156,11 @@ func (r *RADIUSResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Description: "The shared secret used to access the RADIUS server.",
 			},
 			"service": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Router services that will use this RADIUS server: hotspot - HotSpot authentication service login - router's local user authentication ppp - Point-to-Point clients authentication wireless - wireless client authentication dhcp - DHCP protocol client authentication (client's MAC address is sent as User-Name) ipsec - ipsec client authentification dot1x - dot1x authentification",
-				Validators:  []validator.String{schemautil.OneOf([]string{"ppp", "login", "hotspot", "wireless", "dhcp", "ipsec", "dot1x"}...)},
+				Validators:  []validator.String{schemautil.ListOf([]string{"ppp", "login", "hotspot", "wireless", "dhcp", "ipsec", "dot1x"}...)},
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
@@ -179,12 +176,12 @@ func (r *RADIUSResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"udp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `udp`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -405,6 +402,10 @@ func (r *RADIUSResource) ImportState(ctx context.Context, req resource.ImportSta
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /radius matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -428,7 +429,6 @@ func rADIUSApply(ctx context.Context, obj client.Object, m *RADIUSModel) {
 		}
 	}
 	if v, ok := obj["accounting-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AccountingPort = types.Int64Value(n)
 		} else {
@@ -445,7 +445,6 @@ func rADIUSApply(ctx context.Context, obj client.Object, m *RADIUSModel) {
 		}
 	}
 	if v, ok := obj["authentication-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AuthenticationPort = types.Int64Value(n)
 		} else {
@@ -538,7 +537,6 @@ func rADIUSApply(ctx context.Context, obj client.Object, m *RADIUSModel) {
 	// in m.Secret already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["secret"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Secret = types.StringValue(v)
 		} else {
@@ -549,9 +547,9 @@ func rADIUSApply(ctx context.Context, obj client.Object, m *RADIUSModel) {
 	}
 	if v, ok := obj["service"]; ok {
 		if v != "" {
-			m.Service = types.StringValue(v)
+			m.Service = newCSVSetValue(v)
 		} else {
-			m.Service = types.StringNull()
+			m.Service = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["src-address"]; ok {

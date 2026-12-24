@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &ToolTrafficGeneratorPacketTemplateResource{}
 	_ resource.ResourceWithImportState = &ToolTrafficGeneratorPacketTemplateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type ToolTrafficGeneratorPacketTemplateResource struct {
@@ -89,7 +85,7 @@ type ToolTrafficGeneratorPacketTemplateModel struct {
 	DataByte                  types.Int64  `tfsdk:"data_byte"`
 	DscpEcn                   types.String `tfsdk:"dscp_ecn"`
 	Dst                       types.String `tfsdk:"dst"`
-	DstPort                   types.String `tfsdk:"dst_port"`
+	DstPort                   csvSetValue  `tfsdk:"dst_port"`
 	FlowLabel                 types.String `tfsdk:"flow_label"`
 	FragOffset                types.String `tfsdk:"frag_offset"`
 	Gateway                   types.String `tfsdk:"gateway"`
@@ -103,14 +99,14 @@ type ToolTrafficGeneratorPacketTemplateModel struct {
 	MAC                       types.String `tfsdk:"mac"`
 	Name                      types.String `tfsdk:"name"`
 	NextHeader                types.String `tfsdk:"next_header"`
-	Port                      types.String `tfsdk:"port"`
+	Port                      csvSetValue  `tfsdk:"port"`
 	Priority                  types.String `tfsdk:"priority"`
 	Protocol                  types.String `tfsdk:"protocol"`
 	Raw                       types.String `tfsdk:"raw"`
 	RawPacketTemplates        types.String `tfsdk:"raw_packet_templates"`
 	Specbyte                  types.String `tfsdk:"specbyte"`
 	Src                       types.String `tfsdk:"src"`
-	SrcPort                   types.String `tfsdk:"src_port"`
+	SrcPort                   csvSetValue  `tfsdk:"src_port"`
 	TCP                       types.String `tfsdk:"tcp"`
 	TCPAck                    types.String `tfsdk:"tcp_ack"`
 	TCPDataOffset             types.String `tfsdk:"tcp_data_offset"`
@@ -146,11 +142,11 @@ func (r *ToolTrafficGeneratorPacketTemplateResource) Configure(_ context.Context
 
 func (r *ToolTrafficGeneratorPacketTemplateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/traffic-generator/packet-template`.",
+		Description: "Manages the RouterOS `/tool/traffic-generator/packet-template` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vlan_protocol": schema.StringAttribute{
@@ -294,290 +290,293 @@ func (r *ToolTrafficGeneratorPacketTemplateResource) Schema(_ context.Context, _
 			},
 			"assumed_dscp_ecn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-dscp-ecn`.",
 			},
 			"assumed_dst": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-dst`.",
 			},
 			"assumed_dst_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-dst-port`.",
 			},
 			"assumed_flow_label": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-flow-label`.",
 			},
 			"assumed_frag_offset": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-frag-offset`.",
 			},
 			"assumed_header": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-header`.",
 			},
 			"assumed_interface": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-interface`.",
 			},
 			"assumed_ip_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-ip-id`.",
 			},
 			"assumed_next_header": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-next-header`.",
 			},
 			"assumed_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-port`.",
 			},
 			"assumed_priority": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-priority`.",
 			},
 			"assumed_protocol": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-protocol`.",
 			},
 			"assumed_src": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-src`.",
 			},
 			"assumed_src_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-src-port`.",
 			},
 			"assumed_tcp_ack": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-ack`.",
 			},
 			"assumed_tcp_data_offset": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-data-offset`.",
 			},
 			"assumed_tcp_dst_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-dst-port`.",
 			},
 			"assumed_tcp_flags": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-flags`.",
 			},
 			"assumed_tcp_src_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-src-port`.",
 			},
 			"assumed_tcp_syn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-syn`.",
 			},
 			"assumed_tcp_urgent_pointer": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-urgent-pointer`.",
 			},
 			"assumed_tcp_window_size": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-tcp-window-size`.",
 			},
 			"assumed_traffic_class": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-traffic-class`.",
 			},
 			"assumed_ttl": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-ttl`.",
 			},
 			"assumed_vlan_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `assumed-vlan-id`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"data": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `data`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"uninitialized", "random", "specific-byte", "incrementing"}...)},
 			},
 			"data_byte": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `data-byte`.",
 			},
 			"dscp_ecn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dscp-ecn`.",
 			},
 			"dst": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"flow_label": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flow-label`.",
 			},
 			"frag_offset": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `frag-offset`.",
 			},
 			"gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `gateway`.",
 			},
 			"header": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `header`.",
 			},
 			"header_stack": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `header-stack`.",
 			},
 			"hop_limit": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hop-limit`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip`.",
 			},
 			"ip_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip-id`.",
 			},
 			"ipv6": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv6`.",
 			},
 			"mac": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"next_header": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `next-header`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"priority": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"protocol": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `protocol`.",
 			},
 			"raw": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raw`.",
 			},
 			"raw_packet_templates": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raw-packet-templates`.",
 			},
 			"specbyte": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `specbyte`.",
 			},
 			"src": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-port`.",
 			},
 			"tcp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp`.",
 			},
 			"tcp_ack": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-ack`.",
 			},
 			"tcp_data_offset": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-data-offset`.",
 			},
 			"tcp_dst_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-dst-port`.",
 			},
 			"tcp_flags": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-flags`.",
 			},
 			"tcp_src_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-src-port`.",
 			},
 			"tcp_syn": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-syn`.",
 			},
 			"tcp_urgent_pointer": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-urgent-pointer`.",
 			},
 			"tcp_window_size": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-window-size`.",
 			},
 			"traffic_class": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `traffic-class`.",
 			},
 			"ttl": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ttl`.",
 			},
 			"udp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `udp`.",
 			},
 			"vlan": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan`.",
 			},
 			"vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-id`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -960,6 +959,10 @@ func (r *ToolTrafficGeneratorPacketTemplateResource) ImportState(ctx context.Con
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /tool/traffic-generator/packet-template matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1298,7 +1301,6 @@ func toolTrafficGeneratorPacketTemplateApply(ctx context.Context, obj client.Obj
 		}
 	}
 	if v, ok := obj["data-byte"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DataByte = types.Int64Value(n)
 		} else {
@@ -1323,9 +1325,9 @@ func toolTrafficGeneratorPacketTemplateApply(ctx context.Context, obj client.Obj
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["flow-label"]; ok {
@@ -1421,9 +1423,9 @@ func toolTrafficGeneratorPacketTemplateApply(ctx context.Context, obj client.Obj
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["priority"]; ok {
@@ -1470,9 +1472,9 @@ func toolTrafficGeneratorPacketTemplateApply(ctx context.Context, obj client.Obj
 	}
 	if v, ok := obj["src-port"]; ok {
 		if v != "" {
-			m.SrcPort = types.StringValue(v)
+			m.SrcPort = newCSVSetValue(v)
 		} else {
-			m.SrcPort = types.StringNull()
+			m.SrcPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["tcp"]; ok {

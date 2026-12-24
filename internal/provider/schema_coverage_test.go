@@ -272,7 +272,7 @@ func TestNoReadOnlyOptional(t *testing.T) {
 	}
 }
 
-// Every menu the audit listed as having no provider resource now has one.
+// These menus once had no resource.
 func TestUncoveredMenusHaveResources(t *testing.T) {
 	want := []string{
 		"routeros_interface_ethernet_switch_port",
@@ -298,7 +298,6 @@ func TestUncoveredMenusHaveResources(t *testing.T) {
 		"routeros_system_resource_irq",
 		"routeros_system_resource_irq_rps",
 		"routeros_tool_mac_server_mac_winbox",
-		// added earlier in the audit
 		"routeros_ip_service",
 		"routeros_system_routerboard_mode_button",
 		"routeros_system_routerboard_wps_button",
@@ -407,10 +406,8 @@ func readResource(t *testing.T, name string) string {
 	return string(b)
 }
 
-// Exhaustive coverage pass: every settable argument the machine-generated CLI
-// reference lists, cross-verified as accepted by a live device, is now
-// expressible. These pin representative samples so the coverage cannot silently
-// regress. Wire keys were confirmed on RouterOS 7.x by probing a nonexistent
+// Samples of settable arguments from many menus, so none of them can go missing
+// unnoticed. Wire keys were confirmed on RouterOS 7.x by probing a nonexistent
 // .id (a rejected key names itself in the error; an accepted one does not).
 func TestExhaustiveCoverageSamples(t *testing.T) {
 	cases := map[string][]string{
@@ -638,7 +635,7 @@ func TestRouterAttributeRequiresReplace(t *testing.T) {
 		}
 		replaces := false
 		for _, pm := range att.PlanModifiers {
-			if strings.Contains(pm.Description(context.Background()), "destroy and recreate") {
+			if strings.Contains(pm.Description(context.Background()), "to another router replaces it") {
 				replaces = true
 			}
 		}
@@ -648,7 +645,7 @@ func TestRouterAttributeRequiresReplace(t *testing.T) {
 	}
 }
 
-// /disk was generated against a RouterOS that is not 7.23: 42 of the names it
+// /disk once described a RouterOS that is not 7.23: 42 of the names it
 // declares are not settable on either an RB5009UPr+S+ or a CRS305-1G-4S+, and
 // most have no counterpart under any spelling. They are read-only here so a
 // config cannot send something the device answers 400 to. Their working

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallAddressListResource{}
 	_ resource.ResourceWithImportState = &IPFirewallAddressListResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPFirewallAddressListResource struct {
@@ -57,16 +53,16 @@ func (r *IPFirewallAddressListResource) Configure(_ context.Context, req resourc
 
 func (r *IPFirewallAddressListResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/firewall/address-list`.",
+		Description: "Manages the RouterOS `/ip/firewall/address-list` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -75,7 +71,7 @@ func (r *IPFirewallAddressListResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"creation_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `creation-time`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -84,25 +80,25 @@ func (r *IPFirewallAddressListResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"list": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `list`.",
 			},
 			"parent": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `parent`.",
 			},
 			"timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `timeout`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -251,6 +247,10 @@ func (r *IPFirewallAddressListResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/firewall/address-list matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -311,7 +311,6 @@ func iPFirewallAddressListApply(ctx context.Context, obj client.Object, m *IPFir
 		}
 	}
 	if v, ok := obj["parent"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Parent = types.Int64Value(n)
 		} else {

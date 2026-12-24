@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_proxy"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/proxy` menu.
 ---
 
 # Resource: routeros_ip_proxy
@@ -40,33 +40,34 @@ resource "routeros_ip_proxy" "proxy_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `always_from_cache` - (Optional) Type: `bool`.
-* `anonymous` - (Optional) Type: `bool`.
-* `cache_administrator` - (Optional) Type: `string`.
-* `cache_hit_dscp` - (Optional) Type: `int`.
-* `cache_on_disk` - (Optional) Type: `bool`.
-* `cache_path` - (Optional) Type: `string`.
-* `enabled` - (Optional) Type: `bool`.
-* `max_cache_object_size` - (Optional) Type: `int`.
-* `max_cache_size` - (Optional) Type: `string`.
-* `max_client_connections` - (Optional) Type: `int`.
-* `max_fresh_time` - (Optional) Type: `string`.
-* `max_server_connections` - (Optional) Type: `int`.
-* `parent_proxy` - (Optional) Type: `string`.
-* `parent_proxy_port` - (Optional) Type: `int`.
-* `port` - (Optional) Type: `int`.
-* `serialize_connections` - (Optional) Type: `bool`.
-* `src_address` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `always_from_cache` - (Optional) Type: `bool`. RouterOS `always-from-cache`.
+* `anonymous` - (Optional) Type: `bool`. RouterOS `anonymous`.
+* `cache_administrator` - (Optional) Type: `string`. RouterOS `cache-administrator`.
+* `cache_hit_dscp` - (Optional) Type: `number`. RouterOS `cache-hit-dscp`.
+* `cache_on_disk` - (Optional) Type: `bool`. RouterOS `cache-on-disk`.
+* `cache_path` - (Optional) Type: `string`. RouterOS `cache-path`.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
+* `max_cache_object_size` - (Optional) Type: `number`. RouterOS `max-cache-object-size`.
+* `max_cache_size` - (Optional) Type: `string`. RouterOS `max-cache-size`.
+* `max_client_connections` - (Optional) Type: `number`. RouterOS `max-client-connections`.
+* `max_fresh_time` - (Optional) Type: `string`. RouterOS `max-fresh-time`.
+* `max_server_connections` - (Optional) Type: `number`. RouterOS `max-server-connections`.
+* `parent_proxy` - (Optional) Type: `string`. RouterOS `parent-proxy`.
+* `parent_proxy_port` - (Optional) Type: `number`. RouterOS `parent-proxy-port`.
+* `port` - (Optional) Type: `number`. RouterOS `port`.
+* `serialize_connections` - (Optional) Type: `bool`. RouterOS `serialize-connections`.
+* `src_address` - (Optional) Type: `string`. RouterOS `src-address`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_proxy.this 'home'

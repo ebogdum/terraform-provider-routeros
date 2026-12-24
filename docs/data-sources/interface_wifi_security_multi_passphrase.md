@@ -2,12 +2,12 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_security_multi_passphrase"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/interface/wifi/security/multi-passphrase` menu.
 ---
 
 # Data Source: routeros_interface_wifi_security_multi_passphrase
 
-Manages the RouterOS `/interface/wifi/security/multi-passphrase` menu.
+Reads the RouterOS `/interface/wifi/security/multi-passphrase` menu.
 
 ## Example Usage
 
@@ -25,9 +25,9 @@ data "routeros_interface_wifi_security_multi_passphrase" "multi_passphrase_examp
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of columns to return. Omit to return every column, `passphrase` included.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them, `passphrase` included.
 
 ## Attribute Reference
 

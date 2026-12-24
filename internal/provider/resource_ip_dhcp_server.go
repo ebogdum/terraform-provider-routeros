@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPServerResource{}
 	_ resource.ResourceWithImportState = &IPDHCPServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPDHCPServerResource struct {
@@ -33,7 +29,7 @@ type IPDHCPServerResource struct {
 type IPDHCPServerModel struct {
 	ID                            types.String    `tfsdk:"id"`
 	SupportBroadbandTr101         types.String    `tfsdk:"support_broadband_tr101"`
-	AddressLists                  types.String    `tfsdk:"address_lists"`
+	AddressLists                  csvSetValue     `tfsdk:"address_lists"`
 	AddDnsEntriesSuffix           types.String    `tfsdk:"add_dns_entries_suffix"`
 	AddDnsEntries                 types.String    `tfsdk:"add_dns_entries"`
 	AddArp                        boolStringValue `tfsdk:"add_arp"`
@@ -85,11 +81,11 @@ func (r *IPDHCPServerResource) Configure(_ context.Context, req resource.Configu
 
 func (r *IPDHCPServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/dhcp-server`.",
+		Description: "Manages the RouterOS `/ip/dhcp-server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"support_broadband_tr101": schema.StringAttribute{
@@ -98,6 +94,7 @@ func (r *IPDHCPServerResource) Schema(_ context.Context, _ resource.SchemaReques
 				Description: "RouterOS `support-broadband-tr101`.",
 			},
 			"address_lists": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `address-lists`.",
@@ -120,44 +117,44 @@ func (r *IPDHCPServerResource) Schema(_ context.Context, _ resource.SchemaReques
 			},
 			"add_arp_for_leases": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-arp-for-leases`.",
 			},
 			"address_list": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list`.",
 			},
 			"address_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-pool`.",
 			},
 			"allow_dual_stack_queue": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-dual-stack-queue`.",
 			},
 			"always_broadcast": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `always-broadcast`.",
 			},
 			"authoritative": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"yes", "after-2s-delay", "after-10s-delay", "no"}...)},
+				Description: "RouterOS `authoritative`.",
+				Validators:  []validator.String{schemautil.OneOf([]string{"after-10sec-delay", "after-2sec-delay", "no", "yes", "after-2s-delay", "after-10s-delay"}...)},
 			},
 			"bootp_lease_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bootp-lease-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"bootp_support": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bootp-support`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"none", "static", "dynamic"}...)},
 			},
 			"client_mac_limit": schema.StringAttribute{
@@ -173,19 +170,19 @@ func (r *IPDHCPServerResource) Schema(_ context.Context, _ resource.SchemaReques
 			"conflict_detection": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `conflict-detection`.",
 			},
 			"delay_threshold": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `delay-threshold`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"dhcp_option_set": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-option-set`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -195,82 +192,82 @@ func (r *IPDHCPServerResource) Schema(_ context.Context, _ resource.SchemaReques
 			"dynamic_lease_identifiers": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic-lease-identifiers`.",
 			},
 			"dynbootp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynbootp`.",
 			},
 			"insert_queue_before": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `insert-queue-before`.",
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"lease_script": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lease-script`.",
 			},
 			"lease_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lease-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"parent_queue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `parent-queue`.",
 			},
 			"relay": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `relay`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"server_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `server-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"support_the_broadband_forum_tr_101": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `support-the-broadband-forum-tr-101`.",
 			},
 			"use_framed_as_classless": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-framed-as-classless`.",
 			},
 			"use_radius": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-radius`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "accounting"}...)},
 			},
 			"use_reconfigure": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-reconfigure`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -563,6 +560,10 @@ func (r *IPDHCPServerResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/dhcp-server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -582,9 +583,9 @@ func iPDHCPServerApply(ctx context.Context, obj client.Object, m *IPDHCPServerMo
 		m.SupportBroadbandTr101 = types.StringNull()
 	}
 	if v, ok := obj["address-lists"]; ok && v != "" {
-		m.AddressLists = types.StringValue(v)
+		m.AddressLists = newCSVSetValue(v)
 	} else {
-		m.AddressLists = types.StringNull()
+		m.AddressLists = newCSVSetNull()
 	}
 	if v, ok := obj["add-dns-entries-suffix"]; ok && v != "" {
 		m.AddDnsEntriesSuffix = types.StringValue(v)
@@ -643,7 +644,6 @@ func iPDHCPServerApply(ctx context.Context, obj client.Object, m *IPDHCPServerMo
 		}
 	}
 	if v, ok := obj["authoritative"]; ok {
-		_ = v
 		if v != "" {
 			m.Authoritative = types.StringValue(v)
 		}

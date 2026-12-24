@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ToolSmsResource{}
 	_ resource.ResourceWithImportState = &ToolSmsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolSmsResource struct {
@@ -28,11 +25,11 @@ type ToolSmsResource struct {
 
 type ToolSmsModel struct {
 	ID                     types.String `tfsdk:"id"`
-	AllowedNumber          types.String `tfsdk:"allowed_number"`
+	AllowedNumber          csvSetValue  `tfsdk:"allowed_number"`
 	Channel                types.Int64  `tfsdk:"channel"`
 	LastUssd               types.String `tfsdk:"last_ussd"`
 	Polling                types.Bool   `tfsdk:"polling"`
-	Port                   types.String `tfsdk:"port"`
+	Port                   csvSetValue  `tfsdk:"port"`
 	ReceiveEnabled         types.Bool   `tfsdk:"receive_enabled"`
 	RemoveSentSmsAfterSend types.Bool   `tfsdk:"remove_sent_sms_after_send"`
 	Secret                 types.String `tfsdk:"secret"`
@@ -58,49 +55,53 @@ func (r *ToolSmsResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *ToolSmsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/sms`.",
+		Description: "Manages the RouterOS `/tool/sms` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
-			"allowed_number": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"allowed_number": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `allowed-number`.",
 			},
 			"channel": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
-			"last_ussd": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"last_ussd": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `last-ussd`.",
 			},
 			"polling": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `polling`.",
 			},
-			"port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"port": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `port`.",
 			},
 			"receive_enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `receive-enabled`.",
 			},
 			"remove_sent_sms_after_send": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `remove-sent-sms-after-send`.",
 			},
 			"secret": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `secret`.",
 			},
 			"sim_pin": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `sim-pin`.",
 			},
 			"sms_storage": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `sms-storage`.",
 			},
-			"status": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"status": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `status`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -218,15 +219,13 @@ func toolSmsUpsert(ctx context.Context, reg *client.Registry, plan, state *ToolS
 func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 	_ = ctx
 	if v, ok := obj["allowed-number"]; ok {
-		_ = v
 		if v != "" {
-			m.AllowedNumber = types.StringValue(v)
+			m.AllowedNumber = newCSVSetValue(v)
 		} else {
-			m.AllowedNumber = types.StringNull()
+			m.AllowedNumber = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["channel"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Channel = types.Int64Value(n)
 		} else {
@@ -234,7 +233,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["last-ussd"]; ok {
-		_ = v
 		if v != "" {
 			m.LastUssd = types.StringValue(v)
 		} else {
@@ -242,7 +240,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["polling"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Polling = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -252,15 +249,13 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["receive-enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ReceiveEnabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -270,7 +265,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["remove-sent-sms-after-send"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.RemoveSentSmsAfterSend = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -280,7 +274,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["secret"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Secret = types.StringValue(v)
 		} else {
@@ -290,7 +283,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		m.Secret = types.StringNull()
 	}
 	if v, ok := obj["sim-pin"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.SimPin = types.StringValue(v)
 		} else {
@@ -300,7 +292,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		m.SimPin = types.StringNull()
 	}
 	if v, ok := obj["sms-storage"]; ok {
-		_ = v
 		if v != "" {
 			m.SmsStorage = types.StringValue(v)
 		} else {
@@ -308,7 +299,6 @@ func toolSmsApply(ctx context.Context, obj client.Object, m *ToolSmsModel) {
 		}
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if v != "" {
 			m.Status = types.StringValue(v)
 		} else {

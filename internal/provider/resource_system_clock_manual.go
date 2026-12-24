@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &SystemClockManualResource{}
 	_ resource.ResourceWithImportState = &SystemClockManualResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemClockManualResource struct {
@@ -50,28 +47,28 @@ func (r *SystemClockManualResource) Configure(_ context.Context, req resource.Co
 
 func (r *SystemClockManualResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Singleton for manual time configuration. Curl confirms POST /set with an\nempty body returns 200, but the acc test framework times out — likely\nbecause RouterOS adjusts the clock to a value that breaks TLS validation\non the next request. Skipped from automated acc tests.\n",
+		Description: "Manages the RouterOS `/system/clock/manual` menu. Changing the clock can break TLS certificate checks on the next request.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"dst_delta": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `dst-delta`.",
 			},
 			"dst_end": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `dst-end`.",
 			},
 			"dst_start": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `dst-start`.",
 			},
 			"time_zone": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `time-zone`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -174,7 +171,6 @@ func systemClockManualUpsert(ctx context.Context, reg *client.Registry, plan, st
 func systemClockManualApply(ctx context.Context, obj client.Object, m *SystemClockManualModel) {
 	_ = ctx
 	if v, ok := obj["dst-delta"]; ok {
-		_ = v
 		if v != "" {
 			m.DstDelta = types.StringValue(v)
 		} else {
@@ -182,7 +178,6 @@ func systemClockManualApply(ctx context.Context, obj client.Object, m *SystemClo
 		}
 	}
 	if v, ok := obj["dst-end"]; ok {
-		_ = v
 		if v != "" {
 			m.DstEnd = types.StringValue(v)
 		} else {
@@ -190,7 +185,6 @@ func systemClockManualApply(ctx context.Context, obj client.Object, m *SystemClo
 		}
 	}
 	if v, ok := obj["dst-start"]; ok {
-		_ = v
 		if v != "" {
 			m.DstStart = types.StringValue(v)
 		} else {
@@ -198,7 +192,6 @@ func systemClockManualApply(ctx context.Context, obj client.Object, m *SystemClo
 		}
 	}
 	if v, ok := obj["time-zone"]; ok {
-		_ = v
 		if v != "" {
 			m.TimeZone = types.StringValue(v)
 		} else {

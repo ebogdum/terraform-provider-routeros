@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiRegistrationTableResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiRegistrationTableResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiRegistrationTableResource struct {
@@ -53,11 +49,11 @@ func (r *InterfaceWifiRegistrationTableResource) Configure(_ context.Context, re
 
 func (r *InterfaceWifiRegistrationTableResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Read-only wireless association table.",
+		Description: "Manages the RouterOS `/interface/wifi/registration-table` menu. Read-only: rows are the clients that are connected now, so they can only be imported.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -72,8 +68,8 @@ func (r *InterfaceWifiRegistrationTableResource) Schema(_ context.Context, _ res
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -96,7 +92,7 @@ func (r *InterfaceWifiRegistrationTableResource) Create(ctx context.Context, req
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
-	obj, err := c.Add(ctx, "/interface/wifi/registration-table", body)
+	obj, err := adoptRow(ctx, c, "/interface/wifi/registration-table", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /interface/wifi/registration-table failed", err.Error())
 		return
@@ -202,6 +198,10 @@ func (r *InterfaceWifiRegistrationTableResource) ImportState(ctx context.Context
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/registration-table matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceVplsResource{}
 	_ resource.ResourceWithImportState = &InterfaceVplsResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceVplsResource struct {
@@ -79,11 +75,11 @@ func (r *InterfaceVplsResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceVplsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "VPLS needs MPLS/LDP setup; skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/interface/vpls` menu. Needs a working MPLS and LDP setup.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"peer": schema.StringAttribute{
@@ -104,56 +100,56 @@ func (r *InterfaceVplsResource) Schema(_ context.Context, _ resource.SchemaReque
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}...)},
 			},
 			"arp_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationOrKeyword("auto")},
 			},
 			"bgp_signaled": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bgp-signaled`.",
 			},
 			"bgp_vpls": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bgp-vpls`.",
 			},
 			"bgp_vpls_prefix": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bgp-vpls-prefix`.",
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"bridge_cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-cost`.",
 			},
 			"bridge_horizon": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-horizon`.",
 			},
 			"bridge_pvid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-pvid`.",
 			},
 			"cisco_bgp_signaled": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cisco-bgp-signaled`.",
 			},
 			"cisco_static_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cisco-static-id`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -167,64 +163,64 @@ func (r *InterfaceVplsResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"local_label": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-label`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mtu": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"pw_control_word": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pw-control-word`.",
 			},
 			"pw_l2mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pw-l2mtu`.",
 			},
 			"pw_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pw-type`.",
 			},
 			"remote_group": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-group`.",
 			},
 			"remote_label": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-label`.",
 			},
 			"remote_peer": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-peer`.",
 			},
 			"remote_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-status`.",
 			},
 			"te_tunnel": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `te-tunnel`.",
 			},
 			"vpls_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vpls-id`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -451,6 +447,10 @@ func (r *InterfaceVplsResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/vpls matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -577,7 +577,6 @@ func interfaceVplsApply(ctx context.Context, obj client.Object, m *InterfaceVpls
 		}
 	}
 	if v, ok := obj["local-label"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.LocalLabel = types.Int64Value(n)
 		} else {
@@ -594,7 +593,6 @@ func interfaceVplsApply(ctx context.Context, obj client.Object, m *InterfaceVpls
 		}
 	}
 	if v, ok := obj["mtu"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MTU = types.Int64Value(n)
 		} else {
@@ -625,7 +623,6 @@ func interfaceVplsApply(ctx context.Context, obj client.Object, m *InterfaceVpls
 		}
 	}
 	if v, ok := obj["remote-group"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RemoteGroup = types.Int64Value(n)
 		} else {
@@ -635,7 +632,6 @@ func interfaceVplsApply(ctx context.Context, obj client.Object, m *InterfaceVpls
 		m.RemoteGroup = types.Int64Null()
 	}
 	if v, ok := obj["remote-label"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RemoteLabel = types.Int64Value(n)
 		} else {
@@ -659,7 +655,6 @@ func interfaceVplsApply(ctx context.Context, obj client.Object, m *InterfaceVpls
 		}
 	}
 	if v, ok := obj["te-tunnel"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TeTunnel = types.Int64Value(n)
 		} else {

@@ -148,3 +148,12 @@ func TestParseFormatList(t *testing.T) {
 		t.Fatalf("FormatList = %q", FormatList(want))
 	}
 }
+
+func TestNeverIsNotZeroSeconds(t *testing.T) {
+	if d, err := ParseDuration("never"); err == nil {
+		t.Errorf("never was read as %v", d)
+	}
+	if d, err := ParseDuration("none"); err != nil || d != 0 {
+		t.Errorf("none = %v, %v, want 0", d, err)
+	}
+}

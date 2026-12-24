@@ -2,12 +2,14 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_interface"
 description: |-
-  CAPsMAN virtual interfaces are typically created automatically; manual creation collides with the master.
+  Manages the RouterOS `/caps-man/interface` menu.
 ---
 
 # Resource: routeros_caps_man_interface
 
-CAPsMAN virtual interfaces are typically created automatically; manual creation collides with the master.
+Manages the RouterOS `/caps-man/interface` menu.
+
+CAPsMAN usually creates these interfaces itself.
 
 ## Example Usage
 
@@ -30,9 +32,9 @@ resource "routeros_caps_man_interface" "interface_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `arp` - (Optional) Type: `string`. RouterOS `arp`.
-* `arp_timeout` - (Optional) Type: `string`.
+* `arp_timeout` - (Optional) Type: `string`. RouterOS `arp-timeout`.
 * `authentication_types` - (Optional) Type: `string`. RouterOS `authentication-types`.
 * `band` - (Optional) Type: `string`. RouterOS `band`.
 * `basic` - (Optional) Type: `string`. RouterOS `basic`.
@@ -71,16 +73,16 @@ This resource supports the following arguments:
 * `l2mtu` - (Optional) Type: `string`. RouterOS `l2mtu`.
 * `load_balancing_group` - (Optional) Type: `string`. RouterOS `load-balancing-group`.
 * `local_forwarding` - (Optional) Type: `string`. RouterOS `local-forwarding`.
-* `mac_address` - (Optional) Type: `string`.
-* `master_interface` - (Optional) Type: `string`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
+* `master_interface` - (Optional) Type: `string`. RouterOS `master-interface`.
 * `max_sta_count` - (Optional) Type: `string`. RouterOS `max-sta-count`.
 * `mode` - (Optional) Type: `string`. RouterOS `mode`.
 * `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
 * `multicast_helper` - (Optional) Type: `string`. RouterOS `multicast-helper`.
-* `name` - (Optional) Type: `string`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 * `openflow_switch` - (Optional) Type: `string`. RouterOS `openflow-switch`.
-* `passphrase` - (Optional) Type: `string`. RouterOS `passphrase`. **Sensitive.**
-* `radio_mac` - (Optional) Type: `string`.
+* `passphrase` - (Optional, Sensitive) Type: `string`. RouterOS `passphrase`. **Sensitive.**
+* `radio_mac` - (Optional) Type: `string`. RouterOS `radio-mac`.
 * `radio_name` - (Optional) Type: `string`. RouterOS `radio-name`.
 * `rates` - (Optional) Type: `string`. RouterOS `rates`.
 * `reselect_interval` - (Optional) Type: `string`. RouterOS `reselect-interval`.
@@ -102,12 +104,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -116,6 +119,6 @@ terraform import routeros_caps_man_interface.example '*3'
 # Named router
 terraform import routeros_caps_man_interface.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_caps_man_interface.example 'home/my-resource-name'
 ```

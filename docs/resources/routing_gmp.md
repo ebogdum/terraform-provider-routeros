@@ -2,12 +2,12 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_gmp"
 description: |-
-  GMP needs interface configuration. Skipped from automated acc tests.
+  Manages the RouterOS `/routing/gmp` menu.
 ---
 
 # Resource: routeros_routing_gmp
 
-GMP needs interface configuration. Skipped from automated acc tests.
+Manages the RouterOS `/routing/gmp` menu.
 
 ## Example Usage
 
@@ -18,7 +18,6 @@ resource "routeros_routing_gmp" "gmp_example" {
 
   # Optional attributes (uncomment as needed):
   # exclude = false
-  # group = "replace-me"
   # interfaces = "replace-me"
   # sources = "replace-me"
 }
@@ -28,22 +27,23 @@ resource "routeros_routing_gmp" "gmp_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `exclude` - (Optional) Type: `bool`.
-* `group` - (Read-only) Type: `string`.
+* `exclude` - (Optional) Type: `bool`. RouterOS `exclude`.
 * `groups` - (Optional) Type: `string`. RouterOS `groups`.
-* `interfaces` - (Optional) Type: `string`.
-* `sources` - (Optional) Type: `string`.
+* `interfaces` - (Optional) Type: `string`. RouterOS `interfaces`.
+* `sources` - (Optional) Type: `string`. RouterOS `sources`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `group` - (Read-only) Type: `string`. RouterOS `group`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -51,7 +51,4 @@ terraform import routeros_routing_gmp.example '*3'
 
 # Named router
 terraform import routeros_routing_gmp.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_gmp.example 'home/my-resource-name'
 ```

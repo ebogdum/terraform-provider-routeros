@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPSettingsResource{}
 	_ resource.ResourceWithImportState = &IPSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPSettingsResource struct {
@@ -72,11 +69,11 @@ func (r *IPSettingsResource) Configure(_ context.Context, req resource.Configure
 
 func (r *IPSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/settings`.",
+		Description: "Manages the RouterOS `/ip/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ipv4_high_fragment_thresh": schema.StringAttribute{
@@ -90,74 +87,74 @@ func (r *IPSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description: "RouterOS `ipv4-fragment-time`.",
 			},
 			"accept_redirects": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept-redirects`.",
 			},
 			"accept_source_route": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept-source-route`.",
 			},
 			"allow_fast_path": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allow-fast-path`.",
 			},
 			"arp_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"icmp_errors_use_inbound_interface_address": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `icmp-errors-use-inbound-interface-address`.",
 			},
 			"icmp_rate_limit": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `icmp-rate-limit`.",
 			},
 			"icmp_rate_mask": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `icmp-rate-mask`.",
 			},
 			"ip_forward": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ip-forward`.",
 			},
-			"ipv4_fast_path_active": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv4_fast_path_active": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `ipv4-fast-path-active`.",
 			},
-			"ipv4_fast_path_bytes": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv4_fast_path_bytes": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `ipv4-fast-path-bytes`.",
 			},
-			"ipv4_fast_path_packets": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv4_fast_path_packets": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `ipv4-fast-path-packets`.",
 			},
-			"ipv4_fasttrack_active": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv4_fasttrack_active": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `ipv4-fasttrack-active`.",
 			},
 			"ipv4_fasttrack_bytes": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ipv4-fasttrack-bytes`.",
 			},
 			"ipv4_fasttrack_packets": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ipv4-fasttrack-packets`.",
 			},
 			"ipv4_multipath_hash_policy": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ipv4-multipath-hash-policy`.",
 			},
 			"max_neighbor_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-neighbor-entries`.",
 			},
 			"rp_filter": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Reverse path filtering: `no`, `loose` (RFC 3704 loose mode) or `strict` (drop packets arriving on an asymmetric path).",
 				Validators:  []validator.String{schemautil.OneOf([]string{"loose", "no", "strict"}...)},
 			},
 			"secure_redirects": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `secure-redirects`.",
 			},
 			"send_redirects": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `send-redirects`.",
 			},
 			"tcp_syncookies": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-syncookies`.",
 			},
 			"tcp_timestamps": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-timestamps`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -309,7 +306,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		m.Ipv4FragmentTime = types.StringNull()
 	}
 	if v, ok := obj["accept-redirects"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AcceptRedirects = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -319,7 +315,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["accept-source-route"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AcceptSourceRoute = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -329,7 +324,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["allow-fast-path"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AllowFastPath = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -339,7 +333,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["arp-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.ARPTimeout = newDurationValue(v)
 		} else {
@@ -347,7 +340,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["icmp-errors-use-inbound-interface-address"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.IcmpErrorsUseInboundInterfaceAddress = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -357,7 +349,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["icmp-rate-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IcmpRateLimit = types.Int64Value(n)
 		} else {
@@ -365,7 +356,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["icmp-rate-mask"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IcmpRateMask = types.Int64Value(n)
 		} else {
@@ -373,7 +363,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ip-forward"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.IPForward = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -383,7 +372,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fast-path-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Ipv4FastPathActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -393,7 +381,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fast-path-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Ipv4FastPathBytes = types.Int64Value(n)
 		} else {
@@ -401,7 +388,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fast-path-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Ipv4FastPathPackets = types.Int64Value(n)
 		} else {
@@ -409,7 +395,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fasttrack-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Ipv4FasttrackActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -419,7 +404,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fasttrack-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Ipv4FasttrackBytes = types.Int64Value(n)
 		} else {
@@ -427,7 +411,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-fasttrack-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Ipv4FasttrackPackets = types.Int64Value(n)
 		} else {
@@ -435,7 +418,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["ipv4-multipath-hash-policy"]; ok {
-		_ = v
 		if v != "" {
 			m.Ipv4MultipathHashPolicy = types.StringValue(v)
 		} else {
@@ -443,7 +425,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["max-neighbor-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxNeighborEntries = types.Int64Value(n)
 		} else {
@@ -451,7 +432,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["rp-filter"]; ok {
-		_ = v
 		if v != "" {
 			m.RpFilter = types.StringValue(v)
 		} else {
@@ -459,7 +439,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["secure-redirects"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.SecureRedirects = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -469,7 +448,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["send-redirects"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.SendRedirects = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -479,7 +457,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["tcp-syncookies"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.TCPSyncookies = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -489,7 +466,6 @@ func iPSettingsApply(ctx context.Context, obj client.Object, m *IPSettingsModel)
 		}
 	}
 	if v, ok := obj["tcp-timestamps"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPTimestamps = types.StringValue(v)
 		} else {

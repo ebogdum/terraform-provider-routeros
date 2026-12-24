@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceVxlanResource{}
 	_ resource.ResourceWithImportState = &InterfaceVxlanResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceVxlanResource struct {
@@ -56,7 +52,7 @@ type InterfaceVxlanModel struct {
 	MACAddress              macValue     `tfsdk:"mac_address"`
 	MTU                     types.String `tfsdk:"mtu"`
 	Name                    types.String `tfsdk:"name"`
-	Port                    types.String `tfsdk:"port"`
+	Port                    csvSetValue  `tfsdk:"port"`
 	Ttl                     types.String `tfsdk:"ttl"`
 	Vni                     types.String `tfsdk:"vni"`
 	Router                  types.String `tfsdk:"router"`
@@ -78,11 +74,11 @@ func (r *InterfaceVxlanResource) Configure(_ context.Context, req resource.Confi
 
 func (r *InterfaceVxlanResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/vxlan`.",
+		Description: "Manages the RouterOS `/interface/vxlan` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vteps_ip_version": schema.StringAttribute{
@@ -158,17 +154,17 @@ func (r *InterfaceVxlanResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 			},
 			"arp_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -183,47 +179,48 @@ func (r *InterfaceVxlanResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"ttl": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ttl`.",
 			},
 			"vni": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `vni`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -504,6 +501,10 @@ func (r *InterfaceVxlanResource) ImportState(ctx context.Context, req resource.I
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/vxlan matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -661,9 +662,9 @@ func interfaceVxlanApply(ctx context.Context, obj client.Object, m *InterfaceVxl
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["ttl"]; ok {

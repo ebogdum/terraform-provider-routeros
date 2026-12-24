@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPServerConfigResource{}
 	_ resource.ResourceWithImportState = &IPDHCPServerConfigResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPDHCPServerConfigResource struct {
@@ -53,32 +50,32 @@ func (r *IPDHCPServerConfigResource) Configure(_ context.Context, req resource.C
 
 func (r *IPDHCPServerConfigResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/dhcp-server/config`.",
+		Description: "Manages the RouterOS `/ip/dhcp-server/config` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accounting`.",
 			},
 			"interim_update": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"radius_password": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `radius-password`.",
 			},
 			"store_leases_disk": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `store-leases-disk`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -181,7 +178,6 @@ func iPDHCPServerConfigUpsert(ctx context.Context, reg *client.Registry, plan, s
 func iPDHCPServerConfigApply(ctx context.Context, obj client.Object, m *IPDHCPServerConfigModel) {
 	_ = ctx
 	if v, ok := obj["accounting"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Accounting = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -191,7 +187,6 @@ func iPDHCPServerConfigApply(ctx context.Context, obj client.Object, m *IPDHCPSe
 		}
 	}
 	if v, ok := obj["interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = newDurationValue(v)
 		} else {
@@ -199,7 +194,6 @@ func iPDHCPServerConfigApply(ctx context.Context, obj client.Object, m *IPDHCPSe
 		}
 	}
 	if v, ok := obj["radius-password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.RADIUSPassword = types.StringValue(v)
 		} else {
@@ -209,7 +203,6 @@ func iPDHCPServerConfigApply(ctx context.Context, obj client.Object, m *IPDHCPSe
 		m.RADIUSPassword = types.StringNull()
 	}
 	if v, ok := obj["store-leases-disk"]; ok {
-		_ = v
 		if v != "" {
 			m.StoreLeasesDisk = newDurationValue(v)
 		} else {

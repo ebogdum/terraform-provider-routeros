@@ -84,12 +84,14 @@ func (v hostAddrValue) StringSemanticEquals(_ context.Context, newValuable baset
 	return canonHostAddr(v.ValueString()) == canonHostAddr(newV.ValueString()), diags
 }
 
-// canonHostAddr lower-cases and drops a redundant "/128" host-prefix so the two
+// canonHostAddr lower-cases and drops a redundant "/128" (IPv6) or "/32" (IPv4) so the two
 // forms RouterOS accepts for a single host collapse to one.
 func canonHostAddr(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	s = strings.TrimSuffix(s, "/128")
-	s = strings.TrimSuffix(s, "/32")
+	if !strings.Contains(s, ":") {
+		s = strings.TrimSuffix(s, "/32")
+	}
 	return s
 }
 

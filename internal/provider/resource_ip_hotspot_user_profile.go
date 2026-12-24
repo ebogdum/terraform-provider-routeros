@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPHotspotUserProfileResource{}
 	_ resource.ResourceWithImportState = &IPHotspotUserProfileResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPHotspotUserProfileResource struct {
@@ -33,7 +29,7 @@ type IPHotspotUserProfileResource struct {
 type IPHotspotUserProfileModel struct {
 	ID                types.String  `tfsdk:"id"`
 	AddMACCookie      types.Bool    `tfsdk:"add_mac_cookie"`
-	AddressList       types.String  `tfsdk:"address_list"`
+	AddressList       csvSetValue   `tfsdk:"address_list"`
 	Default           types.Bool    `tfsdk:"default"`
 	IdleTimeout       types.String  `tfsdk:"idle_timeout"`
 	KeepaliveTimeout  durationValue `tfsdk:"keepalive_timeout"`
@@ -61,50 +57,51 @@ func (r *IPHotspotUserProfileResource) Configure(_ context.Context, req resource
 
 func (r *IPHotspotUserProfileResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/hotspot/user/profile`.",
+		Description: "Manages the RouterOS `/ip/hotspot/user/profile` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"add_mac_cookie": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-mac-cookie`.",
 			},
 			"address_list": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list`.",
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"idle_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `idle-timeout`.",
 			},
 			"keepalive_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keepalive-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"mac_cookie_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-cookie-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"shared_users": schema.StringAttribute{
 				Optional:    true,
@@ -115,18 +112,18 @@ func (r *IPHotspotUserProfileResource) Schema(_ context.Context, _ resource.Sche
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status-autorefresh`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"transparent_proxy": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `transparent-proxy`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -299,6 +296,10 @@ func (r *IPHotspotUserProfileResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/hotspot/user/profile matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -323,9 +324,9 @@ func iPHotspotUserProfileApply(ctx context.Context, obj client.Object, m *IPHots
 	}
 	if v, ok := obj["address-list"]; ok {
 		if v != "" {
-			m.AddressList = types.StringValue(v)
+			m.AddressList = newCSVSetValue(v)
 		} else {
-			m.AddressList = types.StringNull()
+			m.AddressList = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["default"]; ok {

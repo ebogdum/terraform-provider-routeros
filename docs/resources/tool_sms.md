@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_sms"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/sms` menu.
 ---
 
 # Resource: routeros_tool_sms
@@ -32,27 +32,28 @@ resource "routeros_tool_sms" "sms_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `allowed_number` - (Optional) Type: `string`.
-* `channel` - (Optional) Type: `int`.
-* `last_ussd` - (Optional) Type: `string`.
-* `polling` - (Optional) Type: `bool`.
-* `port` - (Optional) Type: `string`.
-* `receive_enabled` - (Optional) Type: `bool`.
-* `remove_sent_sms_after_send` - (Optional) Type: `bool`.
-* `secret` - (Optional) Type: `string`. **Sensitive.**
-* `sim_pin` - (Optional) Type: `string`. **Sensitive.**
-* `sms_storage` - (Optional) Type: `string`.
-* `status` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `allowed_number` - (Optional) Type: `string`. RouterOS `allowed-number`.
+* `channel` - (Optional) Type: `number`. RouterOS `channel`.
+* `polling` - (Optional) Type: `bool`. RouterOS `polling`.
+* `port` - (Optional) Type: `string`. RouterOS `port`.
+* `receive_enabled` - (Optional) Type: `bool`. RouterOS `receive-enabled`.
+* `remove_sent_sms_after_send` - (Optional) Type: `bool`. RouterOS `remove-sent-sms-after-send`.
+* `secret` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `sim_pin` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `sms_storage` - (Optional) Type: `string`. RouterOS `sms-storage`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `last_ussd` - (Read-only) Type: `string`. RouterOS `last-ussd`.
+* `status` - (Read-only) Type: `string`. RouterOS `status`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_sms.this 'home'

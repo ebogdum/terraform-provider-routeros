@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &PartitionResource{}
 	_ resource.ResourceWithImportState = &PartitionResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type PartitionResource struct {
@@ -57,52 +53,52 @@ func (r *PartitionResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *PartitionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/partition`.",
+		Description: "Manages the RouterOS `/partition` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"activate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `activate`.",
 			},
 			"active": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"fallback_to": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fallback-to`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"running": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `running`.",
 			},
 			"size": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `size`.",
 			},
 			"version": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `version`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -239,6 +235,10 @@ func (r *PartitionResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /partition matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -299,7 +299,6 @@ func partitionApply(ctx context.Context, obj client.Object, m *PartitionModel) {
 		}
 	}
 	if v, ok := obj["size"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Size = types.Int64Value(n)
 		} else {

@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_steering"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/steering` menu.
 ---
 
 # Resource: routeros_interface_wifi_steering
@@ -37,30 +37,31 @@ resource "routeros_interface_wifi_steering" "steering_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `name` - (Required) Type: `string`.
-* `neighbor_group` - (Optional) Type: `string`.
-* `neighbor_groups` - (Optional) Type: `string`.
-* `rrm` - (Optional) Type: `string`.
-* `transition_request_count` - (Optional) Type: `string`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `neighbor_group` - (Optional) Type: `string`. RouterOS `neighbor-group`.
+* `neighbor_groups` - (Optional) Type: `string`. RouterOS `neighbor-group`.
+* `rrm` - (Optional) Type: `string`. RouterOS `rrm`.
+* `transition_request_count` - (Optional) Type: `string`. RouterOS `transition-request-count`.
 * `transition_request_period` - (Optional) Type: `string`. RouterOS `transition-request-period`.
-* `transition_threshold` - (Optional) Type: `string`.
-* `transition_threshold_period` - (Optional) Type: `string`.
-* `transition_threshold_time` - (Optional) Type: `string`.
-* `transition_time` - (Optional) Type: `string`.
-* `wnm` - (Optional) Type: `string`.
-* `x2g_probe_delay` - (Optional) Type: `string`.
+* `transition_threshold` - (Optional) Type: `string`. RouterOS `transition-threshold`.
+* `transition_threshold_period` - (Optional) Type: `string`. RouterOS `transition-request-period`.
+* `transition_threshold_time` - (Optional) Type: `string`. RouterOS `transition-threshold-time`.
+* `transition_time` - (Optional) Type: `string`. RouterOS `transition-time`.
+* `wnm` - (Optional) Type: `string`. RouterOS `wnm`.
+* `x2g_probe_delay` - (Optional) Type: `string`. RouterOS `2g-probe-delay`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -69,6 +70,6 @@ terraform import routeros_interface_wifi_steering.example '*3'
 # Named router
 terraform import routeros_interface_wifi_steering.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_wifi_steering.example 'home/my-resource-name'
 ```

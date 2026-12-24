@@ -2,7 +2,7 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_network"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/dhcp-server/network` menu.
 ---
 
 # Resource: routeros_ip_dhcp_server_network
@@ -21,25 +21,15 @@ resource "routeros_ip_dhcp_server_network" "network_example" {
   # Optional attributes (uncomment as needed):
   # boot_file_name = "replace-me"
   # caps_manager = "replace-me"
-  # caps_managers = "replace-me"
   # dhcp_option = "replace-me"
   # dhcp_option_set = "4.294967295e+09"
-  # dhcp_options = "replace-me"
   # dns_server = "1.1.1.1,8.8.8.8"
-  # dns_servers = "replace-me"
   # domain = "example.local"
-  # dynamic = "replace-me"
   # gateway = "10.255.255.1"
   # netmask = "255.255.255.0"
   # next_server = "replace-me"
-  # nndns = "replace-me"
-  # nnntp = "replace-me"
-  # no_dns = false
-  # no_ntp = false
   # ntp_server = "pool.ntp.org"
-  # ntp_servers = "replace-me"
   # wins_server = "replace-me"
-  # wins_servers = "replace-me"
 }
 ```
 
@@ -47,41 +37,42 @@ resource "routeros_ip_dhcp_server_network" "network_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Required) Type: `string`.
-* `boot_file_name` - (Optional) Type: `string`.
-* `caps_manager` - (Optional) Type: `string`.
-* `caps_managers` - (Read-only) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Required) Type: `string`. RouterOS `address`.
+* `boot_file_name` - (Optional) Type: `string`. RouterOS `boot-file-name`.
+* `caps_manager` - (Optional) Type: `string`. RouterOS `caps-manager`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `dhcp_option` - (Optional) Type: `string`.
-* `dhcp_option_set` - (Optional) Type: `string`.
-* `dhcp_options` - (Read-only) Type: `string`.
+* `dhcp_option` - (Optional) Type: `string`. RouterOS `dhcp-option`.
+* `dhcp_option_set` - (Optional) Type: `string`. RouterOS `dhcp-option-set`.
 * `dns_none` - (Optional) Type: `string`. RouterOS `dns-none`.
-* `dns_server` - (Optional) Type: `string`.
-* `dns_servers` - (Read-only) Type: `string`.
-* `domain` - (Optional) Type: `string`.
-* `dynamic` - (Read-only) Type: `string`.
-* `gateway` - (Optional) Type: `string`.
-* `netmask` - (Optional) Type: `string`.
-* `next_server` - (Optional) Type: `string`.
-* `nndns` - (Read-only) Type: `string`.
-* `nnntp` - (Read-only) Type: `string`.
-* `no_dns` - (Read-only) Type: `bool`.
-* `no_ntp` - (Read-only) Type: `bool`.
+* `dns_server` - (Optional) Type: `string`. RouterOS `dns-server`.
+* `domain` - (Optional) Type: `string`. RouterOS `domain`.
+* `gateway` - (Optional) Type: `string`. RouterOS `gateway`.
+* `netmask` - (Optional) Type: `string`. RouterOS `netmask`.
+* `next_server` - (Optional) Type: `string`. RouterOS `next-server`.
 * `ntp_none` - (Optional) Type: `string`. RouterOS `ntp-none`.
-* `ntp_server` - (Optional) Type: `string`.
-* `ntp_servers` - (Read-only) Type: `string`.
-* `wins_server` - (Optional) Type: `string`.
-* `wins_servers` - (Read-only) Type: `string`.
+* `ntp_server` - (Optional) Type: `string`. RouterOS `ntp-server`.
+* `wins_server` - (Optional) Type: `string`. RouterOS `wins-server`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `caps_managers` - (Read-only) Type: `string`. RouterOS `caps-managers`.
+* `dhcp_options` - (Read-only) Type: `string`. RouterOS `dhcp-options`.
+* `dns_servers` - (Read-only) Type: `string`. RouterOS `dns-servers`.
+* `dynamic` - (Read-only) Type: `string`. RouterOS `dynamic`.
+* `nndns` - (Read-only) Type: `string`. RouterOS `nndns`.
+* `nnntp` - (Read-only) Type: `string`. RouterOS `nnntp`.
+* `no_dns` - (Read-only) Type: `bool`. RouterOS `no-dns`.
+* `no_ntp` - (Read-only) Type: `bool`. RouterOS `no-ntp`.
+* `ntp_servers` - (Read-only) Type: `string`. RouterOS `ntp-servers`.
+* `wins_servers` - (Read-only) Type: `string`. RouterOS `wins-servers`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -89,7 +80,4 @@ terraform import routeros_ip_dhcp_server_network.example '*3'
 
 # Named router
 terraform import routeros_ip_dhcp_server_network.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ip_dhcp_server_network.example 'home/my-resource-name'
 ```

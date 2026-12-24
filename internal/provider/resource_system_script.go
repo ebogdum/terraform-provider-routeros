@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemScriptResource{}
 	_ resource.ResourceWithImportState = &SystemScriptResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemScriptResource struct {
@@ -59,11 +55,11 @@ func (r *SystemScriptResource) Configure(_ context.Context, req resource.Configu
 
 func (r *SystemScriptResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/script`.",
+		Description: "Manages the RouterOS `/system/script` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -74,46 +70,46 @@ func (r *SystemScriptResource) Schema(_ context.Context, _ resource.SchemaReques
 			"dont_require_permissions": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dont-require-permissions`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"last_time_started": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-time-started`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"owner": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `owner`.",
 			},
 			"policy": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `policy`.",
 			},
 			"run_count": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `run-count`.",
 			},
 			"run_script": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `run-script`.",
 			},
 			"source": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `source`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -262,6 +258,10 @@ func (r *SystemScriptResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/script matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -322,13 +322,11 @@ func systemScriptApply(ctx context.Context, obj client.Object, m *SystemScriptMo
 		}
 	}
 	if v, ok := obj["policy"]; ok {
-		_ = v
 		m.Policy = decodePolicySet(ctx, v)
 	} else {
 		m.Policy = types.SetNull(types.StringType)
 	}
 	if v, ok := obj["run-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RunCount = types.Int64Value(n)
 		} else {

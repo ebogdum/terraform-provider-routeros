@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfacePPPServerResource{}
 	_ resource.ResourceWithImportState = &InterfacePPPServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfacePPPServerResource struct {
@@ -31,7 +27,7 @@ type InterfacePPPServerResource struct {
 type InterfacePPPServerModel struct {
 	ID             types.String `tfsdk:"id"`
 	RingCount      types.String `tfsdk:"ring_count"`
-	Port           types.String `tfsdk:"port"`
+	Port           csvSetValue  `tfsdk:"port"`
 	NullModem      types.String `tfsdk:"null_modem"`
 	ModemInit      types.String `tfsdk:"modem_init"`
 	DataChannel    types.String `tfsdk:"data_channel"`
@@ -62,11 +58,11 @@ func (r *InterfacePPPServerResource) Configure(_ context.Context, req resource.C
 
 func (r *InterfacePPPServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/ppp-server`.",
+		Description: "Manages the RouterOS `/interface/ppp-server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ring_count": schema.StringAttribute{
@@ -75,6 +71,7 @@ func (r *InterfacePPPServerResource) Schema(_ context.Context, _ resource.Schema
 				Description: "RouterOS `ring-count`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `port`.",
@@ -98,7 +95,7 @@ func (r *InterfacePPPServerResource) Schema(_ context.Context, _ resource.Schema
 				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -113,32 +110,32 @@ func (r *InterfacePPPServerResource) Schema(_ context.Context, _ resource.Schema
 			"max_mru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mru`.",
 			},
 			"max_mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mtu`.",
 			},
 			"mrru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mrru`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -335,6 +332,10 @@ func (r *InterfacePPPServerResource) ImportState(ctx context.Context, req resour
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ppp-server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -354,9 +355,9 @@ func interfacePPPServerApply(ctx context.Context, obj client.Object, m *Interfac
 		m.RingCount = types.StringNull()
 	}
 	if v, ok := obj["port"]; ok && v != "" {
-		m.Port = types.StringValue(v)
+		m.Port = newCSVSetValue(v)
 	} else {
-		m.Port = types.StringNull()
+		m.Port = newCSVSetNull()
 	}
 	if v, ok := obj["null-modem"]; ok && v != "" {
 		m.NullModem = types.StringValue(v)
@@ -374,7 +375,6 @@ func interfacePPPServerApply(ctx context.Context, obj client.Object, m *Interfac
 		m.DataChannel = types.StringNull()
 	}
 	if v, ok := obj["authentication"]; ok {
-		_ = v
 		if v != "" {
 			m.Authentication = newCSVSetValue(v)
 		} else {

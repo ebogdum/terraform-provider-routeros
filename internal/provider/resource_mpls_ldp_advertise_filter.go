@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSLdpAdvertiseFilterResource{}
 	_ resource.ResourceWithImportState = &MPLSLdpAdvertiseFilterResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type MPLSLdpAdvertiseFilterResource struct {
@@ -31,7 +27,7 @@ type MPLSLdpAdvertiseFilterResource struct {
 type MPLSLdpAdvertiseFilterModel struct {
 	ID        types.String `tfsdk:"id"`
 	Neighbor  types.String `tfsdk:"neighbor"`
-	Advertise types.String `tfsdk:"advertise"`
+	Advertise csvSetValue  `tfsdk:"advertise"`
 	Comment   types.String `tfsdk:"comment"`
 	Disabled  types.Bool   `tfsdk:"disabled"`
 	Prefix    types.String `tfsdk:"prefix"`
@@ -55,11 +51,11 @@ func (r *MPLSLdpAdvertiseFilterResource) Configure(_ context.Context, req resour
 
 func (r *MPLSLdpAdvertiseFilterResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/mpls/ldp/advertise-filter`.",
+		Description: "Manages the RouterOS `/mpls/ldp/advertise-filter` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"neighbor": schema.StringAttribute{
@@ -68,6 +64,7 @@ func (r *MPLSLdpAdvertiseFilterResource) Schema(_ context.Context, _ resource.Sc
 				Description: "RouterOS `neighbor`.",
 			},
 			"advertise": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `advertise`.",
@@ -85,17 +82,17 @@ func (r *MPLSLdpAdvertiseFilterResource) Schema(_ context.Context, _ resource.Sc
 			"prefix": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `prefix`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -250,6 +247,10 @@ func (r *MPLSLdpAdvertiseFilterResource) ImportState(ctx context.Context, req re
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /mpls/ldp/advertise-filter matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -269,9 +270,9 @@ func mPLSLdpAdvertiseFilterApply(ctx context.Context, obj client.Object, m *MPLS
 		m.Neighbor = types.StringNull()
 	}
 	if v, ok := obj["advertise"]; ok && v != "" {
-		m.Advertise = types.StringValue(v)
+		m.Advertise = newCSVSetValue(v)
 	} else {
-		m.Advertise = types.StringNull()
+		m.Advertise = newCSVSetNull()
 	}
 	if v, ok := obj["comment"]; ok {
 		if v != "" {

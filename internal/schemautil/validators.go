@@ -1,5 +1,5 @@
 // Package schemautil provides plan modifiers, validators, and helpers shared
-// by hand-written and generated resources. It is the only Terraform-aware
+// by the resources. It is the only Terraform-aware
 // support library outside the provider package itself.
 package schemautil
 
@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -84,6 +85,31 @@ func OneOf(values ...string) validator.String {
 		}
 		return nil
 	}}
+}
+
+// ListOf restricts a comma-separated string to members from values.
+func ListOf(values ...string) validator.String {
+	return stringValidator{desc: fmt.Sprintf("must be a comma-separated list of %v", values), fn: func(s string) error {
+		for _, item := range client.ParseList(s) {
+			if !slices.Contains(values, strings.TrimPrefix(item, "!")) {
+				return fmt.Errorf("%q not in %v", item, values)
+			}
+		}
+		return nil
+	}, emptyOK: true}
+}
+
+// IntOrKeyword accepts a non-negative number or one of the given words.
+func IntOrKeyword(keywords ...string) validator.String {
+	return stringValidator{desc: fmt.Sprintf("must be a number or one of %v", keywords), fn: func(s string) error {
+		if slices.Contains(keywords, s) {
+			return nil
+		}
+		if _, err := strconv.ParseUint(s, 10, 32); err != nil {
+			return fmt.Errorf("%q is neither a number nor one of %v", s, keywords)
+		}
+		return nil
+	}, emptyOK: true}
 }
 
 // OneOfFold restricts a string to one of the listed values, ignoring case.
@@ -185,3 +211,23 @@ func MinLength(n int) validator.String {
 		return nil
 	}, emptyOK: true}
 }
+
+type intValidator struct {
+	min int64
+}
+
+func (v intValidator) Description(_ context.Context) string {
+	return fmt.Sprintf("must be at least %d", v.min)
+}
+
+func (v intValidator) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (v intValidator) ValidateInt64(ctx context.Context, req validator.Int64Request, resp *validator.Int64Response) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() || req.ConfigValue.ValueInt64() >= v.min {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(req.Path, "Invalid value", v.Description(ctx))
+}
+
+// IntAtLeast accepts numbers from min upwards.
+func IntAtLeast(min int64) validator.Int64 { return intValidator{min: min} }

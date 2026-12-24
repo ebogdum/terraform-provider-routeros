@@ -76,7 +76,7 @@ func (r *IPServiceResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *IPServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "One row of RouterOS `/ip/service` -- the management services (`api`, `api-ssl`, " +
+		Description: "One row of RouterOS `/ip/service` - the management services (`api`, `api-ssl`, " +
 			"`ftp`, `ssh`, `telnet`, `winbox`, `www`, `www-ssl`). Rows cannot be created or destroyed; " +
 			"this resource adopts the existing service named by `name` and manages its settings. " +
 			"`terraform destroy` only forgets the row, it does not re-enable a disabled service.\n\n" +
@@ -85,14 +85,14 @@ func (r *IPServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{
 				Required: true,
 				Description: "Service name as listed by `/ip/service print`: api, api-ssl, ftp, ssh, telnet, " +
 					"winbox, www, www-ssl, and reverse-proxy on newer releases. Deliberately not validated " +
-					"against a fixed list -- the set varies by RouterOS version; an unknown name is reported " +
+					"against a fixed list - the set varies by RouterOS version; an unknown name is reported " +
 					"at apply time with the names the device actually exposes.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
@@ -135,8 +135,8 @@ func (r *IPServiceResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"lockout_ack": schema.BoolAttribute{
 				Optional:    true,
@@ -349,11 +349,16 @@ func ipServiceAck(ack types.Bool) bool {
 // ipServiceFindByName returns the row whose name matches (case-insensitively).
 func ipServiceFindByName(rows []client.Object, name string) client.Object {
 	for _, row := range rows {
-		if strings.EqualFold(row["name"], name) {
+		if strings.EqualFold(row["name"], name) && !ipServiceIsDynamic(row) {
 			return row
 		}
 	}
 	return nil
+}
+
+func ipServiceIsDynamic(row client.Object) bool {
+	dynamic, err := client.ParseBool(row["dynamic"])
+	return err == nil && dynamic
 }
 
 // ipServiceNames lists the service names present on the device, sorted, for
@@ -361,7 +366,7 @@ func ipServiceFindByName(rows []client.Object, name string) client.Object {
 func ipServiceNames(rows []client.Object) []string {
 	out := make([]string, 0, len(rows))
 	for _, row := range rows {
-		if n := row["name"]; n != "" {
+		if n := row["name"]; n != "" && !ipServiceIsDynamic(row) {
 			out = append(out, n)
 		}
 	}
@@ -383,7 +388,7 @@ func ipServiceCheckLockout(rows []client.Object, id string, body client.Object, 
 		maps.Copy(merged, body)
 		projected = append(projected, merged)
 	}
-	return schemautil.CheckIPServiceLockout("/ip/service", projected, acknowledged)
+	return schemautil.CheckIPServiceLockout(projected, acknowledged)
 }
 
 func ipServiceApply(ctx context.Context, obj client.Object, m *IPServiceModel) {
@@ -412,12 +417,7 @@ func ipServiceApply(ctx context.Context, obj client.Object, m *IPServiceModel) {
 	} else {
 		m.Port = types.Int64Null()
 	}
-	// RouterOS 7.24 renamed the /ip/service allow-list property on read:
-	// `address` is still accepted on write (legacy alias) but print returns
-	// `available-from`. Read whichever the device reports.
 	if v, ok := obj["address"]; ok && v != "" {
-		m.Address = types.StringValue(v)
-	} else if v, ok := obj["available-from"]; ok && v != "" {
 		m.Address = types.StringValue(v)
 	} else {
 		m.Address = types.StringNull()

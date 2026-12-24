@@ -2,12 +2,12 @@
 subcategory: "Queues"
 page_title: "RouterOS: routeros_queue_type"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/queue/type` menu.
 ---
 
 # Data Source: routeros_queue_type
 
-Manages the RouterOS `/queue/type` menu.
+Reads the RouterOS `/queue/type` menu.
 
 ## Example Usage
 
@@ -23,37 +23,12 @@ data "routeros_queue_type" "type_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `kind` - (Required) Type: `enum(|bfifo|pfifo|red|sfq|pcq, ...)`. Default: `pfifo`.
-* `mq_pfifo_limit` - (Optional) Type: `int`.
-* `name` - (Required) Type: `string`. Default: `tf-acc-qtype`.
-* `pcq_burst_rate` - (Optional) Type: `int`.
-* `pcq_burst_threshold` - (Optional) Type: `int`.
-* `pcq_burst_time` - (Optional) Type: `duration`.
-* `pcq_classifier` - (Optional) Type: `string`.
-* `pcq_dst_address_mask` - (Optional) Type: `int`.
-* `pcq_dst_address6_mask` - (Optional) Type: `int`.
-* `pcq_limit` - (Optional) Type: `int`.
-* `pcq_rate` - (Optional) Type: `int`.
-* `pcq_src_address_mask` - (Optional) Type: `int`.
-* `pcq_src_address6_mask` - (Optional) Type: `int`.
-* `pcq_total_limit` - (Optional) Type: `int`.
-* `pfifo_limit` - (Optional) Type: `int`.
-* `red_avg_packet` - (Optional) Type: `int`.
-* `red_burst` - (Optional) Type: `int`.
-* `red_limit` - (Optional) Type: `int`.
-* `red_max_threshold` - (Optional) Type: `int`.
-* `red_min_threshold` - (Optional) Type: `int`.
-* `sfq_allot` - (Optional) Type: `int`.
-* `sfq_perturb` - (Optional) Type: `int`.
-* `type_name` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `default` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

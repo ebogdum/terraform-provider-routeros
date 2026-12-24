@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiChannelResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiChannelResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiChannelResource struct {
@@ -64,11 +60,11 @@ func (r *InterfaceWifiChannelResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceWifiChannelResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/channel`.",
+		Description: "Manages the RouterOS `/interface/wifi/channel` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"width": schema.StringAttribute{
@@ -84,13 +80,12 @@ func (r *InterfaceWifiChannelResource) Schema(_ context.Context, _ resource.Sche
 			"band": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"2ghz-b", "2ghz-only-g", "2ghz-b/g", "5ghz-a", "5ghz-only-n", "5ghz-a/n", "2ghz-only-n", "2ghz-b/g/n", "5ghz-a/n/ac", "5ghz-only-ac", "2ghz-g/n", "5ghz-n/ac", "2ghz-g", "2ghz-n", "2ghz-ax", "2ghz-be", "5ghz-n", "5ghz-ac", "5ghz-an", "5ghz-ax", "5ghz-be", "6ghz-ax", "6ghz-be"}...)},
+				Description: "RouterOS `band`.",
+				Validators:  []validator.String{schemautil.OneOf([]string{"2ghz-ax", "2ghz-be", "2ghz-g", "2ghz-n", "5ghz-a", "5ghz-ac", "5ghz-ax", "5ghz-be", "5ghz-n", "60ghz-ad", "6ghz-ax", "6ghz-be", "s1ghz-ah", "2ghz-b", "2ghz-only-g", "2ghz-b/g", "5ghz-only-n", "5ghz-a/n", "2ghz-only-n", "2ghz-b/g/n", "5ghz-a/n/ac", "5ghz-only-ac", "2ghz-g/n", "5ghz-n/ac", "5ghz-an"}...)},
 			},
 			"channel_width": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel-width`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -100,7 +95,7 @@ func (r *InterfaceWifiChannelResource) Schema(_ context.Context, _ resource.Sche
 			"deprioritize_unii_3_4": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `deprioritize-unii-3-4`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -110,36 +105,36 @@ func (r *InterfaceWifiChannelResource) Schema(_ context.Context, _ resource.Sche
 			"frequency": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `frequency`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"reselect_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reselect-interval`.",
 			},
 			"reselect_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reselect-time`.",
 			},
 			"secondary_frequency": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `secondary-frequency`.",
 			},
 			"skip_dfs_channels": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `skip-dfs-channels`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -328,6 +323,10 @@ func (r *InterfaceWifiChannelResource) ImportState(ctx context.Context, req reso
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/channel matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

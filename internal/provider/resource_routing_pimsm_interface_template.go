@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingPimsmInterfaceTemplateResource{}
 	_ resource.ResourceWithImportState = &RoutingPimsmInterfaceTemplateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingPimsmInterfaceTemplateResource struct {
@@ -34,7 +30,7 @@ type RoutingPimsmInterfaceTemplateModel struct {
 	HelloDelay          types.String `tfsdk:"hello_delay"`
 	HelloPeriod         types.String `tfsdk:"hello_period"`
 	Instance            types.String `tfsdk:"instance"`
-	Interfaces          types.String `tfsdk:"interfaces"`
+	Interfaces          csvSetValue  `tfsdk:"interfaces"`
 	Invalid             types.Bool   `tfsdk:"invalid"`
 	JoinPrunePeriod     types.String `tfsdk:"join_prune_period"`
 	JoinTrackingSupport types.String `tfsdk:"join_tracking_support"`
@@ -63,76 +59,77 @@ func (r *RoutingPimsmInterfaceTemplateResource) Configure(_ context.Context, req
 
 func (r *RoutingPimsmInterfaceTemplateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Discovered; needs pimsm instance",
+		Description: "Manages the RouterOS `/routing/pimsm/interface-template` menu. Needs an existing PIM-SM instance.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"hello_delay": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hello-delay`.",
 			},
 			"hello_period": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hello-period`.",
 			},
 			"instance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"join_prune_period": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `join-prune-period`.",
 			},
 			"join_tracking_support": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `join-tracking-support`.",
 			},
 			"override_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `override-interval`.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"propagation_delay": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `propagation-delay`.",
 			},
 			"source_addresses": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `source-addresses`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -317,6 +314,10 @@ func (r *RoutingPimsmInterfaceTemplateResource) ImportState(ctx context.Context,
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/pimsm/interface-template matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -362,9 +363,9 @@ func routingPimsmInterfaceTemplateApply(ctx context.Context, obj client.Object, 
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["invalid"]; ok {

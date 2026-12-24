@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &IPSmbResource{}
 	_ resource.ResourceWithImportState = &IPSmbResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPSmbResource struct {
@@ -31,7 +28,7 @@ type IPSmbModel struct {
 	Domain     types.String `tfsdk:"domain"`
 	Enabled    types.String `tfsdk:"enabled"`
 	Interface  types.String `tfsdk:"interface"`
-	Interfaces types.String `tfsdk:"interfaces"`
+	Interfaces csvSetValue  `tfsdk:"interfaces"`
 	Status     types.String `tfsdk:"status"`
 	Router     types.String `tfsdk:"router"`
 }
@@ -52,11 +49,11 @@ func (r *IPSmbResource) Configure(_ context.Context, req resource.ConfigureReque
 
 func (r *IPSmbResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Requires SMB package/storage backend",
+		Description: "Manages the RouterOS `/ip/smb` menu. Needs the SMB package.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{Optional: true, Computed: true,
@@ -68,18 +65,20 @@ func (r *IPSmbResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"enabled": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "The default value is 'auto.' This means that the SMB server will automatically be enabled when the first non-disabled SMB share is configured under '/ip smb share'",
 			},
-			"interface": schema.StringAttribute{Optional: true, Computed: true,
+			"interface": schema.StringAttribute{Computed: true,
 				Description: "List of interfaces on which SMB service will be running. all - SMB will be available on all interfaces.",
 			},
-			"interfaces": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"interfaces": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `interfaces`.",
 			},
-			"status": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"status": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `status`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -182,7 +181,6 @@ func iPSmbUpsert(ctx context.Context, reg *client.Registry, plan, state *IPSmbMo
 func iPSmbApply(ctx context.Context, obj client.Object, m *IPSmbModel) {
 	_ = ctx
 	if v, ok := obj["comment"]; ok {
-		_ = v
 		if v != "" {
 			m.Comment = types.StringValue(v)
 		} else {
@@ -190,7 +188,6 @@ func iPSmbApply(ctx context.Context, obj client.Object, m *IPSmbModel) {
 		}
 	}
 	if v, ok := obj["domain"]; ok {
-		_ = v
 		if v != "" {
 			m.Domain = types.StringValue(v)
 		} else {
@@ -198,7 +195,6 @@ func iPSmbApply(ctx context.Context, obj client.Object, m *IPSmbModel) {
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.Enabled = types.StringValue(v)
 		} else {
@@ -206,7 +202,6 @@ func iPSmbApply(ctx context.Context, obj client.Object, m *IPSmbModel) {
 		}
 	}
 	if v, ok := obj["interface"]; ok {
-		_ = v
 		if v != "" {
 			m.Interface = types.StringValue(v)
 		} else {
@@ -214,15 +209,13 @@ func iPSmbApply(ctx context.Context, obj client.Object, m *IPSmbModel) {
 		}
 	}
 	if v, ok := obj["interfaces"]; ok {
-		_ = v
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if v != "" {
 			m.Status = types.StringValue(v)
 		} else {

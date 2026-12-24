@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiSecurityResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiSecurityResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiSecurityResource struct {
@@ -33,23 +29,23 @@ type InterfaceWifiSecurityModel struct {
 	FtReassociationDeadline  types.String `tfsdk:"ft_reassociation_deadline"`
 	FtPreserveVlanid         types.String `tfsdk:"ft_preserve_vlanid"`
 	Ft                       types.String `tfsdk:"ft"`
-	AuthenticationTypes      types.String `tfsdk:"authentication_types"`
+	AuthenticationTypes      csvSetValue  `tfsdk:"authentication_types"`
 	BeaconProtection         types.String `tfsdk:"beacon_protection"`
 	Ciphers                  types.String `tfsdk:"ciphers"`
 	Comment                  types.String `tfsdk:"comment"`
 	ConnectGroup             types.String `tfsdk:"connect_group"`
 	ConnectPriority          types.String `tfsdk:"connect_priority"`
-	DhGroups                 types.String `tfsdk:"dh_groups"`
+	DhGroups                 csvSetValue  `tfsdk:"dh_groups"`
 	DisablePmkid             types.String `tfsdk:"disable_pmkid"`
 	Disabled                 types.Bool   `tfsdk:"disabled"`
 	EAPAccounting            types.String `tfsdk:"eap_accounting"`
 	EAPAnonymousIdentity     types.String `tfsdk:"eap_anonymous_identity"`
 	EAPCertificateMode       types.String `tfsdk:"eap_certificate_mode"`
-	EAPMethods               types.String `tfsdk:"eap_methods"`
+	EAPMethods               csvSetValue  `tfsdk:"eap_methods"`
 	EAPPassword              types.String `tfsdk:"eap_password"`
 	EAPTLSCertificate        types.String `tfsdk:"eap_tls_certificate"`
 	EAPUsername              types.String `tfsdk:"eap_username"`
-	Encryption               types.String `tfsdk:"encryption"`
+	Encryption               csvSetValue  `tfsdk:"encryption"`
 	FtEnabled                types.String `tfsdk:"ft_enabled"`
 	FtMobilityDomain         types.String `tfsdk:"ft_mobility_domain"`
 	FtNasIdentifier          types.String `tfsdk:"ft_nas_identifier"`
@@ -88,11 +84,11 @@ func (r *InterfaceWifiSecurityResource) Configure(_ context.Context, req resourc
 
 func (r *InterfaceWifiSecurityResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/security`.",
+		Description: "Manages the RouterOS `/interface/wifi/security` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ft_reassociation_deadline": schema.StringAttribute{
@@ -111,6 +107,7 @@ func (r *InterfaceWifiSecurityResource) Schema(_ context.Context, _ resource.Sch
 				Description: "RouterOS `ft`.",
 			},
 			"authentication_types": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `authentication-types`.",
@@ -118,12 +115,12 @@ func (r *InterfaceWifiSecurityResource) Schema(_ context.Context, _ resource.Sch
 			"beacon_protection": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `beacon-protection`.",
 			},
 			"ciphers": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encryption`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -133,22 +130,23 @@ func (r *InterfaceWifiSecurityResource) Schema(_ context.Context, _ resource.Sch
 			"connect_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connect-group`.",
 			},
 			"connect_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connect-priority`.",
 			},
 			"dh_groups": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dh-groups`.",
 			},
 			"disable_pmkid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disable-pmkid`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -158,143 +156,145 @@ func (r *InterfaceWifiSecurityResource) Schema(_ context.Context, _ resource.Sch
 			"eap_accounting": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-accounting`.",
 			},
 			"eap_anonymous_identity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-anonymous-identity`.",
 			},
 			"eap_certificate_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-certificate-mode`.",
 			},
 			"eap_methods": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-methods`.",
 			},
 			"eap_password": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-password`.",
 			},
 			"eap_tls_certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-tls-certificate`.",
 			},
 			"eap_username": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-username`.",
 			},
 			"encryption": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encryption`.",
 			},
 			"ft_enabled": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft`.",
 			},
 			"ft_mobility_domain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft-mobility-domain`.",
 			},
 			"ft_nas_identifier": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft-nas-identifier`.",
 			},
 			"ft_over_ds": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft-over-ds`.",
 			},
 			"ft_r0_key_lifetime": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft-r0-key-lifetime`.",
 			},
 			"ft_reassoc_deadline": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ft-reassociation-deadline`.",
 			},
 			"group_encryption": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group-encryption`.",
 			},
 			"group_key_update": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group-key-update`.",
 			},
 			"management_encryption": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `management-encryption`.",
 			},
 			"management_protection": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `management-protection`.",
 			},
 			"multi_passphrase_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multi-passphrase-group`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"owe_transition_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `owe-transition-interface`.",
 			},
 			"passphrase": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `passphrase`.",
 			},
 			"sae_anti_clogging_threshold": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sae-anti-clogging-threshold`.",
 			},
 			"sae_max_failure_rate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sae-max-failure-rate`.",
 			},
 			"sae_pwe": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sae-pwe`.",
 			},
 			"types": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication-types`.",
 			},
 			"wps": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wps`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -647,6 +647,10 @@ func (r *InterfaceWifiSecurityResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/security matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -676,9 +680,9 @@ func interfaceWifiSecurityApply(ctx context.Context, obj client.Object, m *Inter
 		m.Ft = types.StringNull()
 	}
 	if v, ok := obj["authentication-types"]; ok && v != "" {
-		m.AuthenticationTypes = types.StringValue(v)
+		m.AuthenticationTypes = newCSVSetValue(v)
 	} else {
-		m.AuthenticationTypes = types.StringNull()
+		m.AuthenticationTypes = newCSVSetNull()
 	}
 	if v, ok := obj["beacon-protection"]; ok {
 		if v != "" {
@@ -717,9 +721,9 @@ func interfaceWifiSecurityApply(ctx context.Context, obj client.Object, m *Inter
 	}
 	if v, ok := obj["dh-groups"]; ok {
 		if v != "" {
-			m.DhGroups = types.StringValue(v)
+			m.DhGroups = newCSVSetValue(v)
 		} else {
-			m.DhGroups = types.StringNull()
+			m.DhGroups = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["disable-pmkid"]; ok {
@@ -761,9 +765,9 @@ func interfaceWifiSecurityApply(ctx context.Context, obj client.Object, m *Inter
 	}
 	if v, ok := obj["eap-methods"]; ok {
 		if v != "" {
-			m.EAPMethods = types.StringValue(v)
+			m.EAPMethods = newCSVSetValue(v)
 		} else {
-			m.EAPMethods = types.StringNull()
+			m.EAPMethods = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["eap-password"]; ok {
@@ -789,9 +793,9 @@ func interfaceWifiSecurityApply(ctx context.Context, obj client.Object, m *Inter
 	}
 	if v, ok := obj["encryption"]; ok {
 		if v != "" {
-			m.Encryption = types.StringValue(v)
+			m.Encryption = newCSVSetValue(v)
 		} else {
-			m.Encryption = types.StringNull()
+			m.Encryption = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["ft"]; ok {

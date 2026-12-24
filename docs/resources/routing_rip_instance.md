@@ -2,7 +2,7 @@
 subcategory: "RIP"
 page_title: "RouterOS: routeros_routing_rip_instance"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/routing/rip/instance` menu.
 ---
 
 # Resource: routeros_routing_rip_instance
@@ -18,15 +18,12 @@ resource "routeros_routing_rip_instance" "instance_example" {
 
   # Optional attributes (uncomment as needed):
   # afi = "replace-me"
-  # input_filter = "replace-me"
   # name = "tf-example"
   # originate_default = "replace-me"
-  # output_filter = "replace-me"
   # redistribute = "replace-me"
   # route_gc_timeout = "replace-me"
   # route_timeout = "replace-me"
   # routing_table = "main"
-  # select_output_filter = "replace-me"
   # update_interval = "replace-me"
   # vrf = "main"
 }
@@ -36,32 +33,33 @@ resource "routeros_routing_rip_instance" "instance_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `afi` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `afi` - (Optional) Type: `string`. RouterOS `afi`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `in_filter_chain` - (Optional) Type: `string`. RouterOS `in-filter-chain`.
-* `input_filter` - (Read-only) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `originate_default` - (Optional) Type: `string`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `originate_default` - (Optional) Type: `string`. RouterOS `originate-default`.
 * `out_filter_chain` - (Optional) Type: `string`. RouterOS `out-filter-chain`.
 * `out_filter_select` - (Optional) Type: `string`. RouterOS `out-filter-select`.
-* `output_filter` - (Read-only) Type: `string`.
-* `redistribute` - (Optional) Type: `string`.
-* `route_gc_timeout` - (Optional) Type: `string`.
-* `route_timeout` - (Optional) Type: `string`.
-* `routing_table` - (Optional) Type: `string`.
-* `select_output_filter` - (Read-only) Type: `string`.
-* `update_interval` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `redistribute` - (Optional) Type: `string`. RouterOS `redistribute`.
+* `route_gc_timeout` - (Optional) Type: `string`. RouterOS `route-gc-timeout`.
+* `route_timeout` - (Optional) Type: `string`. RouterOS `route-timeout`.
+* `routing_table` - (Optional) Type: `string`. RouterOS `routing-table`.
+* `update_interval` - (Optional) Type: `string`. RouterOS `update-interval`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `input_filter` - (Read-only) Type: `string`. RouterOS `input-filter`.
+* `output_filter` - (Read-only) Type: `string`. RouterOS `output-filter`.
+* `select_output_filter` - (Read-only) Type: `string`. RouterOS `select-output-filter`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -70,6 +68,6 @@ terraform import routeros_routing_rip_instance.example '*3'
 # Named router
 terraform import routeros_routing_rip_instance.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_routing_rip_instance.example 'home/my-resource-name'
 ```

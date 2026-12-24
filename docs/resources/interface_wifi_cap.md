@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_cap"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/cap` menu.
 ---
 
 # Resource: routeros_interface_wifi_cap
@@ -24,7 +24,7 @@ resource "routeros_interface_wifi_cap" "cap_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `caps_man_addresses` - (Optional) Type: `string`. Comma-separated list of CAPsMAN controller addresses to connect to. Without this the CAP relies on discovery over `discovery_interfaces`.
 * `caps_man_certificate_common_names` - (Optional) Type: `string`. Comma-separated list of controller certificate CommonNames to accept.
 * `caps_man_names` - (Optional) Type: `string`. Comma-separated list of CAPsMAN controller names to accept.
@@ -39,19 +39,20 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Rebuilding a CAP
 
 `enabled = true` on its own is not a working CAP. Unless the controller is
-discoverable on the same L2 segment, set `caps_man_addresses` too -- otherwise the
+discoverable on the same L2 segment, set `caps_man_addresses` too - otherwise the
 radios come up unmanaged after a rebuild and the provisioned SSIDs never appear.
 
 ```terraform
 resource "routeros_interface_wifi_cap" "this" {
   enabled            = true
-  caps_man_addresses = "192.168.10.1"
+  caps_man_addresses = "192.168.88.1"
   slaves_static      = false
 }
 ```
@@ -62,7 +63,7 @@ resource "routeros_interface_wifi_cap" "this" {
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_interface_wifi_cap.this 'home'

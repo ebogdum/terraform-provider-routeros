@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &UserSettingsResource{}
 	_ resource.ResourceWithImportState = &UserSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type UserSettingsResource struct {
@@ -48,22 +45,22 @@ func (r *UserSettingsResource) Configure(_ context.Context, req resource.Configu
 
 func (r *UserSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user/settings`.",
+		Description: "Manages the RouterOS `/user/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"minimum_categories": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `minimum-categories`.",
 			},
 			"minimum_password_length": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `minimum-password-length`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -160,7 +157,6 @@ func userSettingsUpsert(ctx context.Context, reg *client.Registry, plan, state *
 func userSettingsApply(ctx context.Context, obj client.Object, m *UserSettingsModel) {
 	_ = ctx
 	if v, ok := obj["minimum-categories"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MinimumCategories = types.Int64Value(n)
 		} else {
@@ -168,7 +164,6 @@ func userSettingsApply(ctx context.Context, obj client.Object, m *UserSettingsMo
 		}
 	}
 	if v, ok := obj["minimum-password-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MinimumPasswordLength = types.Int64Value(n)
 		} else {

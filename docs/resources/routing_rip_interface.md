@@ -2,12 +2,14 @@
 subcategory: "RIP"
 page_title: "RouterOS: routeros_routing_rip_interface"
 description: |-
-  Discovered; needs rip instance
+  Manages the RouterOS `/routing/rip/interface` menu.
 ---
 
 # Resource: routeros_routing_rip_interface
 
-Discovered; needs rip instance
+Manages the RouterOS `/routing/rip/interface` menu.
+
+Manages one existing interface, selected by `name`. RouterOS creates the rows.
 
 ## Example Usage
 
@@ -35,28 +37,29 @@ resource "routeros_routing_rip_interface" "interface_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `cost` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
-* `instance` - (Optional) Type: `string`.
-* `interfaces` - (Optional) Type: `string`.
-* `key_chain` - (Optional) Type: `string`.
-* `mode` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `password` - (Optional) Type: `string`. **Sensitive.**
-* `poison_reverse` - (Optional) Type: `string`.
-* `source_addresses` - (Optional) Type: `string`.
-* `split_horizon` - (Optional) Type: `string`.
-* `use_bfd` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `cost` - (Optional) Type: `string`. RouterOS `cost`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `instance` - (Optional) Type: `string`. RouterOS `instance`.
+* `interfaces` - (Optional) Type: `string`. RouterOS `interfaces`.
+* `key_chain` - (Optional) Type: `string`. RouterOS `key-chain`.
+* `mode` - (Optional) Type: `string`. RouterOS `mode`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `poison_reverse` - (Optional) Type: `string`. RouterOS `poison-reverse`.
+* `source_addresses` - (Optional) Type: `string`. RouterOS `source-addresses`.
+* `split_horizon` - (Optional) Type: `string`. RouterOS `split-horizon`.
+* `use_bfd` - (Optional) Type: `string`. RouterOS `use-bfd`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -65,6 +68,6 @@ terraform import routeros_routing_rip_interface.example '*3'
 # Named router
 terraform import routeros_routing_rip_interface.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_routing_rip_interface.example 'home/my-resource-name'
 ```

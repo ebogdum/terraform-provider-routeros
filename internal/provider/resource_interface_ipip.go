@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceIpipResource{}
 	_ resource.ResourceWithImportState = &InterfaceIpipResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceIpipResource struct {
@@ -63,11 +59,11 @@ func (r *InterfaceIpipResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceIpipResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/ipip`.",
+		Description: "Manages the RouterOS `/interface/ipip` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allow_fast_path": schema.StringAttribute{
@@ -137,8 +133,8 @@ func (r *InterfaceIpipResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -329,6 +325,10 @@ func (r *InterfaceIpipResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ipip matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -391,7 +391,6 @@ func interfaceIpipApply(ctx context.Context, obj client.Object, m *InterfaceIpip
 	// in m.IpsecSecret already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["ipsec-secret"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.IpsecSecret = types.StringValue(v)
 		} else {

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ToolRomonResource{}
 	_ resource.ResourceWithImportState = &ToolRomonResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolRomonResource struct {
@@ -49,22 +46,22 @@ func (r *ToolRomonResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *ToolRomonResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/romon`.",
+		Description: "Manages the RouterOS `/tool/romon` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"secrets": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `secrets`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -161,7 +158,6 @@ func toolRomonUpsert(ctx context.Context, reg *client.Registry, plan, state *Too
 func toolRomonApply(ctx context.Context, obj client.Object, m *ToolRomonModel) {
 	_ = ctx
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -171,7 +167,6 @@ func toolRomonApply(ctx context.Context, obj client.Object, m *ToolRomonModel) {
 		}
 	}
 	if v, ok := obj["secrets"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Secrets = types.StringValue(v)
 		} else {

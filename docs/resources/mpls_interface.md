@@ -2,7 +2,7 @@
 subcategory: "MPLS"
 page_title: "RouterOS: routeros_mpls_interface"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/mpls/interface` menu.
 ---
 
 # Resource: routeros_mpls_interface
@@ -20,7 +20,6 @@ resource "routeros_mpls_interface" "interface_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # builtin = false
   # input = "replace-me"
   # mpls_mtu = "replace-me"
 }
@@ -30,22 +29,23 @@ resource "routeros_mpls_interface" "interface_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `builtin` - (Read-only) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `input` - (Optional) Type: `string`.
-* `interface` - (Required) Type: `string`.
-* `mpls_mtu` - (Optional) Type: `string`.
+* `input` - (Optional) Type: `string`. RouterOS `input`.
+* `interface` - (Required) Type: `string`. RouterOS `interface`.
+* `mpls_mtu` - (Optional) Type: `string`. RouterOS `mpls-mtu`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `builtin` - (Read-only) Type: `bool`. RouterOS `builtin`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -53,7 +53,4 @@ terraform import routeros_mpls_interface.example '*3'
 
 # Named router
 terraform import routeros_mpls_interface.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_mpls_interface.example 'home/my-resource-name'
 ```

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceResource{}
 	_ resource.ResourceWithImportState = &InterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceResource struct {
@@ -98,24 +94,24 @@ func (r *InterfaceResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *InterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "/interface is mostly read-only — interfaces are created by their specific subtypes (/interface/bridge, /interface/wireguard, etc.).",
+		Description: "Manages the RouterOS `/interface` menu. Manages one existing interface, selected by `name`. To create an interface, use the resource for its type, such as `routeros_interface_bridge` or `routeros_interface_wireguard`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"actual_mtu": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `actual-mtu`.",
 			},
 			"answer_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `answer-time`.",
 			},
 			"caps": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `caps`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -124,69 +120,69 @@ func (r *InterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"default_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-name`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"fp_rps_drop": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-rps-drop`.",
 			},
 			"fp_rx_byte": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-rx-byte`.",
 			},
 			"fp_rx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-rx-packet`.",
 			},
 			"fp_tx_byte": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-byte`.",
 			},
 			"fp_tx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-packet`.",
 			},
 			"fp_tx_rx_packet_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-rx-packet-rate`.",
 			},
 			"fp_tx_rx_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-rx-rate`.",
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"last_link_down_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-link-down-time`.",
 			},
 			"last_link_up_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-link-up-time`.",
 			},
 			"link": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `link`.",
 			},
 			"link_downs": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `link-downs`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mtu": schema.StringAttribute{
@@ -197,112 +193,112 @@ func (r *InterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nodefname": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nodefname`.",
 			},
 			"notrunning": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `notrunning`.",
 			},
 			"passthrough": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `passthrough`.",
 			},
 			"reset_traffic_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-traffic-counters`.",
 			},
 			"running": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `running`.",
 			},
 			"rx_byte": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-byte`.",
 			},
 			"rx_drop": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-drop`.",
 			},
 			"rx_error": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-error`.",
 			},
 			"rx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-packet`.",
 			},
 			"slave": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave`.",
 			},
 			"torch": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `torch`.",
 			},
 			"tx_byte": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-byte`.",
 			},
 			"tx_drop": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-drop`.",
 			},
 			"tx_error": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-error`.",
 			},
 			"tx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-packet`.",
 			},
 			"tx_queue_drop": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-queue-drop`.",
 			},
 			"tx_queue_drops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-queue-drops`.",
 			},
 			"tx_rx_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-bytes`.",
 			},
 			"tx_rx_drops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-drops`.",
 			},
 			"tx_rx_errors": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-errors`.",
 			},
 			"tx_rx_packet_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-packet-rate`.",
 			},
 			"tx_rx_packets": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-packets`.",
 			},
 			"tx_rx_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-rate`.",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"vrf": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -331,7 +327,7 @@ func (r *InterfaceResource) Create(ctx context.Context, req resource.CreateReque
 	if !(plan.Name.IsNull() || plan.Name.IsUnknown()) {
 		body["name"] = plan.Name.ValueString()
 	}
-	obj, err := c.Add(ctx, "/interface", body)
+	obj, err := adoptRow(ctx, c, "/interface", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /interface failed", err.Error())
 		return
@@ -405,19 +401,7 @@ func (r *InterfaceResource) Update(ctx context.Context, req resource.UpdateReque
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *InterfaceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state InterfaceModel
-	if diags := req.State.Get(ctx, &state); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, state.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	if err := c.Remove(ctx, "/interface", state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Delete /interface failed", err.Error())
-	}
+func (r *InterfaceResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
 }
 
 func (r *InterfaceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -445,6 +429,10 @@ func (r *InterfaceResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -459,7 +447,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["actual-mtu"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.ActualMTU = types.Int64Value(n)
 		} else {
@@ -476,7 +463,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		}
 	}
 	if v, ok := obj["caps"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Caps = types.Int64Value(n)
 		} else {
@@ -518,7 +504,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		}
 	}
 	if v, ok := obj["fp-rps-drop"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FpRpsDrop = types.Int64Value(n)
 		} else {
@@ -528,7 +513,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.FpRpsDrop = types.Int64Null()
 	}
 	if v, ok := obj["fp-rx-byte"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FpRxByte = types.Int64Value(n)
 		} else {
@@ -538,7 +522,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.FpRxByte = types.Int64Null()
 	}
 	if v, ok := obj["fp-rx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FpRxPacket = types.Int64Value(n)
 		} else {
@@ -548,7 +531,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.FpRxPacket = types.Int64Null()
 	}
 	if v, ok := obj["fp-tx-byte"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FpTxByte = types.Int64Value(n)
 		} else {
@@ -558,7 +540,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.FpTxByte = types.Int64Null()
 	}
 	if v, ok := obj["fp-tx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FpTxPacket = types.Int64Value(n)
 		} else {
@@ -605,7 +586,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		}
 	}
 	if v, ok := obj["link"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Link = types.Int64Value(n)
 		} else {
@@ -615,7 +595,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.Link = types.Int64Null()
 	}
 	if v, ok := obj["link-downs"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.LinkDowns = types.Int64Value(n)
 		} else {
@@ -685,7 +664,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		}
 	}
 	if v, ok := obj["rx-byte"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxByte = types.Int64Value(n)
 		} else {
@@ -695,7 +673,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.RxByte = types.Int64Null()
 	}
 	if v, ok := obj["rx-drop"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxDrop = types.Int64Value(n)
 		} else {
@@ -705,7 +682,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.RxDrop = types.Int64Null()
 	}
 	if v, ok := obj["rx-error"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxError = types.Int64Value(n)
 		} else {
@@ -715,7 +691,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.RxError = types.Int64Null()
 	}
 	if v, ok := obj["rx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxPacket = types.Int64Value(n)
 		} else {
@@ -741,7 +716,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		}
 	}
 	if v, ok := obj["tx-byte"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxByte = types.Int64Value(n)
 		} else {
@@ -751,7 +725,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.TxByte = types.Int64Null()
 	}
 	if v, ok := obj["tx-drop"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxDrop = types.Int64Value(n)
 		} else {
@@ -761,7 +734,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.TxDrop = types.Int64Null()
 	}
 	if v, ok := obj["tx-error"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxError = types.Int64Value(n)
 		} else {
@@ -771,7 +743,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.TxError = types.Int64Null()
 	}
 	if v, ok := obj["tx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxPacket = types.Int64Value(n)
 		} else {
@@ -781,7 +752,6 @@ func interfaceApply(ctx context.Context, obj client.Object, m *InterfaceModel) {
 		m.TxPacket = types.Int64Null()
 	}
 	if v, ok := obj["tx-queue-drop"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxQueueDrop = types.Int64Value(n)
 		} else {

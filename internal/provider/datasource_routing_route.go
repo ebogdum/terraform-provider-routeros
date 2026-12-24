@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -13,15 +12,15 @@ import (
 
 var (
 	_ datasource.DataSource = &RoutingRouteDataSource{}
-	_                       = fmt.Sprintf
 )
 
 type RoutingRouteDataSource struct{ reg *client.Registry }
 
 type RoutingRouteDSModel struct {
-	Router  types.String `tfsdk:"router"`
-	Filter  types.Map    `tfsdk:"filter"`
-	Records types.List   `tfsdk:"records"`
+	Router   types.String `tfsdk:"router"`
+	Filter   types.Map    `tfsdk:"filter"`
+	Proplist types.List   `tfsdk:"proplist"`
+	Records  types.List   `tfsdk:"records"`
 }
 
 func NewRoutingRouteDataSource() datasource.DataSource { return &RoutingRouteDataSource{} }
@@ -40,7 +39,7 @@ func (d *RoutingRouteDataSource) Configure(_ context.Context, req datasource.Con
 
 func (d *RoutingRouteDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Lists records from /routing/route.",
+		Description: "Reads the RouterOS `/routing/route` menu.",
 		Attributes: map[string]schema.Attribute{
 			"router": schema.StringAttribute{
 				Optional:    true,
@@ -50,6 +49,11 @@ func (d *RoutingRouteDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 				Optional:    true,
 				ElementType: types.StringType,
 				Description: "Equality filters (?k=v).",
+			},
+			"proplist": schema.ListAttribute{
+				Optional:    true,
+				ElementType: types.StringType,
+				Description: "Columns to return. Omit to return every column.",
 			},
 			"records": schema.ListAttribute{
 				Computed:    true,
@@ -74,8 +78,21 @@ func (d *RoutingRouteDataSource) Read(ctx context.Context, req datasource.ReadRe
 	if !m.Filter.IsNull() && !m.Filter.IsUnknown() {
 		filt := map[string]string{}
 		resp.Diagnostics.Append(m.Filter.ElementsAs(ctx, &filt, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		for k, v := range filt {
 			opts = append(opts, client.WithFilter(k, v))
+		}
+	}
+	if !m.Proplist.IsNull() && !m.Proplist.IsUnknown() {
+		var props []string
+		resp.Diagnostics.Append(m.Proplist.ElementsAs(ctx, &props, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if len(props) > 0 {
+			opts = append(opts, client.WithProplist(props...))
 		}
 	}
 	rows, err := c.List(ctx, "/routing/route", opts...)

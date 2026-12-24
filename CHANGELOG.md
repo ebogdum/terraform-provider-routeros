@@ -1,11 +1,84 @@
 # Changelog
 
-All notable changes to this project are documented here.
+I list all notable changes to this project here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-24
+
+A major version because some configuration that 4.x accepted is now an error. I
+checked property names against a RouterOS 7.24.1 device. Older versions are
+covered by tests against a simulated router.
+
+### Breaking
+
+- `routeros_user_ssh_keys` requires `user`. Before, the key was sent without
+  saying whose it was. A changed key, user or comment replaces the resource,
+  because RouterOS cannot edit a key.
+- `params` and `output` of every action are sensitive. An output that uses them
+  needs `sensitive = true`.
+- `records` is sensitive on 7 more data sources that return keys or tokens.
+- Attributes that were accepted and never sent, or that no supported RouterOS
+  version takes, are read-only. Setting one is now an error instead of being
+  ignored.
+- Two attributes that write the same RouterOS property cannot both be set, for
+  example `ciphers` and `encryption` on `routeros_interface_wifi_security`.
+- The environment variables no longer add a router when the provider block has a
+  `routers` map and no `host`. An explicit `insecure` wins over
+  `ROUTEROS_INSECURE`.
+- The lockout guards refuse more changes than before. See Fixed.
+
+### Added
+
+- `routeros_rule_order` keeps new and existing rules of an ordered menu in a
+  given order.
+- `password_wo` and `password_wo_version` on `routeros_user`: a password that is
+  never stored in plan or state (#35).
+- Import of an SSH key can check its owner and public key (#34).
+- Resources for PoE settings, L3 hardware offloading settings and switch QoS (#8).
+- `routeros_interface_ethernet_switch_rule` can describe a rule; it had no usable
+  attribute before.
+- `place_before` works on `routeros_queue_simple`.
+- Provider settings `timeout` and `max_retries`. `ros_version` is used.
+- `proplist` on every data source.
+- The unit tests now run every resource through its whole life against an
+  in-process fake router.
+
+### Changed
+
+- Names that differ between RouterOS versions are translated both ways, so one
+  configuration works before and after a rename. Older versions keep their names.
+- The router decides which properties it accepts. The list of boards that refused
+  valid PoE and L3 offloading settings is gone.
+- An attribute removed from the configuration is cleared on the router when
+  RouterOS can unset it.
+- List attributes compare without regard to order.
+
+### Fixed
+
+- Importing without a router name planned a replacement (#27).
+- Properties removed on the router were not noticed.
+- Unchanged attributes were shown as "(known after apply)" (#28).
+- Updating a firewall rule erased its comment.
+- A new firewall rule with `position` landed after the final drop rule without a
+  word. It now warns and names `routeros_rule_order`.
+- The guards for `/ip/service`, for disabling an administrator and for the `full`
+  group did not fire. Rules that match everything through `0.0.0.0/0` or similar
+  are refused, and raw, NAT and bridge filter rules are checked too.
+- Updates of `routeros_user_manager_profile` and
+  `routeros_user_manager_profile_limitation` were not sent.
+- An import that matched several rows took the first one.
+- Changing `name` on a fixed-row resource edited the old row.
+- `routeros_interface`, `routeros_interface_lte`, `routeros_routing_filter_chain`
+  and `routeros_routing_rip_interface` manage the existing row called `name`;
+  they tried to add one, which RouterOS refuses. Four menus of records that
+  RouterOS creates itself say that they can only be imported.
+- An HTTP redirect turned a write into a read that looked successful.
+- Errors from RouterOS kept only the status code.
+- IPv6 addresses can be used as import ids.
+- SSH fingerprints have no padding, as OpenSSH prints them (#33).
+- Dependencies and Go toolchain with known vulnerabilities.
 
 ## [4.0.1] - 2026-08-21
 
@@ -25,7 +98,7 @@ Every behavioural claim below was verified against a live RouterOS 7.23.2 device
   it does not.
 - **`routeros_disk`: 42 attributes are read-only.** They are names RouterOS 7.23
   does not accept, so writing one was a guaranteed 400. Their working
-  equivalents already exist as separate attributes -- `swap` beside
+  equivalents already exist as separate attributes - `swap` beside
   `swap_enabled`, `tmpfs_max_size` beside `tmpfs`, `mount_read_only` beside
   `read_only`, `type` beside `raid_and_type`. `raid_role` is among them:
   `raid-role` is not a property of `/disk` at all, so its `OneOf(["spare"])`
@@ -53,9 +126,9 @@ Every behavioural claim below was verified against a live RouterOS 7.23.2 device
 - `proplist` on 51 data sources. The documentation had described this argument
   for some time; no data source implemented it.
 - A device schema collector, `tools/conformance/collect_schema.py`, and
-  `COLLECTING.md`. It records a router's menu tree -- names and structure only,
-  no values and no counts -- so the provider can be checked against hardware the
-  maintainers do not own.
+  `COLLECTING.md`. It records a router's menu tree - names and structure only,
+  no values and no counts - so I can check the provider against hardware I do
+  not own.
 - A board matrix. Three boards on RouterOS 7.23 spell one concept three ways:
   a hAP ax^3 has `mirror-source` and `mirror-target`, an RB5009UPr+S+ calls it
   `mirror-egress-target`, a CRS305-1G-4S+ has only `mirror-target`. Names are
@@ -85,7 +158,7 @@ Every behavioural claim below was verified against a live RouterOS 7.23.2 device
 - **`system_scheduler.start_time` rejected every value except `startup`** (#16).
 - **The ordering engine could send a rule to the bottom of the chain.**
   `PlaceOrdered` resolved "sorts last among managed rules" to an empty move
-  destination, which RouterOS reads as "send this to the bottom of the menu" --
+  destination, which RouterOS reads as "send this to the bottom of the menu" -
   past every rule Terraform does not manage. On a firewall that puts an accept
   below the drops.
 - **Durations and addresses compare semantically.** RouterOS rewrites `120` to
@@ -97,8 +170,8 @@ Every behavioural claim below was verified against a live RouterOS 7.23.2 device
 - **The schema audit could report a result it never measured.** With no
   ssh-agent loaded it classified every menu as absent, printed `AUDIT CLEAN` and
   exited 0. It now aborts. It also could not see a misnamed read key, which is
-  how `poe-v` -- RouterOS calls it `poe-voltage`, and it is an enum, not a bool
-  -- went unnoticed.
+  how `poe-v` - RouterOS calls it `poe-voltage`, and it is an enum, not a bool -
+  went unnoticed.
 
 ### Thanks
 
@@ -140,7 +213,7 @@ looks like when it bites, and asks people to open a PR when they hit one.
 
 ### Added
 
-`tools/conformance/` -- the harness that found these defects, made repeatable.
+`tools/conformance/` - the harness that found these defects, made repeatable.
 
 - `schema_audit.py` diffs every property name and every bool attribute in the
   provider against the live device's own schema, via `/console/inspect`. It
@@ -153,12 +226,12 @@ looks like when it bites, and asks people to open a PR when they hit one.
 The audit is the point. The acceptance suite was green through all of these:
 296 of its 364 files set no attribute at all, and a name that is never set is
 never put on the wire, while a wrong read key is a skipped branch that leaves
-the attribute null -- which is legal for `Optional + Computed`. Tests check
+the attribute null - which is legal for `Optional + Computed`. Tests check
 what they exercise; the audit checks the whole surface.
 
 ### Known
 
-67 names remain unresolved on four hardware-gated menus -- `/disk` (43),
+67 names remain unresolved on four hardware-gated menus - `/disk` (43),
 `/interface/ethernet/poe` (10), `/interface/ethernet` (10) and
 `/interface/ethernet/switch` (4). A hAP ax³ has no disk, no SFP cage, no PoE-in
 and a limited switch chip, so its schema cannot say whether those names are
@@ -172,7 +245,7 @@ hardware will settle them; guessing would risk breaking the people who do.
 Eight attributes were typed `bool` but hold a RouterOS enum. RouterOS answers a
 boolean write to any of them with HTTP 400 (`input does not match any value of
 tls`), and reports the current setting as a literal token rather than
-`true`/`false` -- so the non-boolean values were unconfigurable *and* a device
+`true`/`false` - so the non-boolean values were unconfigurable *and* a device
 already using one read back as null, leaving a permanent diff. All eight are now
 validated strings passed to the device verbatim.
 
@@ -181,16 +254,16 @@ audited against a live ROS 7.23.2 device using console argument completion, and
 cross-checked against the values the REST API reports; these eight are the
 complete set of mismatches.
 
-- `routeros_tool_e_mail.tls` -- `no` | `starttls` | `yes` (reported in #7)
-- `routeros_tool_e_mail.certificate_verification` -- `no` | `yes` |
+- `routeros_tool_e_mail.tls` - `no` | `starttls` | `yes` (reported in #7)
+- `routeros_tool_e_mail.certificate_verification` - `no` | `yes` |
   `yes-without-crl` (reported in #7)
-- `routeros_ip_ssh.forwarding_enabled` -- `no` | `local` | `remote` | `both`
-- `routeros_ip_settings.rp_filter` -- `no` | `loose` | `strict`
-- `routeros_interface_l2tp_server_server.use_ipsec` -- `no` | `yes` | `required`
-- `routeros_interface_sstp_server_server.pfs` -- `no` | `yes` | `required`
-- `routeros_interface_6to4.dont_fragment` -- `no` | `inherit`. This menu rejects
+- `routeros_ip_ssh.forwarding_enabled` - `no` | `local` | `remote` | `both`
+- `routeros_ip_settings.rp_filter` - `no` | `loose` | `strict`
+- `routeros_interface_l2tp_server_server.use_ipsec` - `no` | `yes` | `required`
+- `routeros_interface_sstp_server_server.pfs` - `no` | `yes` | `required`
+- `routeros_interface_6to4.dont_fragment` - `no` | `inherit`. This menu rejects
   `yes` outright (`must be either inherit or no`), so a `true` was a hard error.
-- `routeros_interface_ethernet_switch_port_isolation.forwarding_override` --
+- `routeros_interface_ethernet_switch_port_isolation.forwarding_override` -
   not an enum but a switch port name (e.g. `ether5`); a boolean write was
   refused with `input does not match any value of port`.
 
@@ -224,7 +297,7 @@ Three schema defects confirmed against a live gateway:
   and the attribute was read back as `null`, tainting the resource so every plan
   tried to replace it. `routing_ospf_area.no_summaries` was one such field. The
   whole class is now handled: every boolean Apply (652) treats a present but
-  empty value as `true`, the same shape as the `fib`/`blackhole` fixes — this
+  empty value as `true`, the same shape as the `fib`/`blackhole` fixes - this
   time applied across all boolean attributes rather than one at a time.
 
 ## [3.0.1] - 2026-08-01
@@ -262,7 +335,7 @@ certificate signing (a `/certificate/sign` action), and `/routing/rip`
 
 Defects found by an exhaustive conformance campaign against a live RouterOS
 7.23.2 hAP: a non-mutating audit of every writable attribute (4277 keys across
-308 menus) plus create/apply/destroy of ~200 resources — all 63 applicable
+308 menus) plus create/apply/destroy of ~200 resources - all 63 applicable
 singletons and ~135 collections spanning every value type, including the
 privileged firewall/address/route/user menus and multi-resource IPsec, OSPF
 and IS-IS chains. Every fix below was
@@ -301,7 +374,7 @@ reproduced against the device and re-verified:
 - **`routeros_interface` `type`, `routeros_interface_bridge_port` `role`/`status`**
   were typed as integers but hold strings (`ether`, `designated-port`,
   `in-bridge`), so they always read back null. Retyped to (read-only) strings.
-- **Full bool-string class swept from live-device data** — every string-typed
+- **Full bool-string class swept from live-device data** - every string-typed
   attribute RouterOS reports as `true`/`false` now uses the semantic type and
   keeps its configured value when the device omits the default: `bridge.dhcpv6_snooping`,
   `bridge_port.hw`/`trusted_dhcpv6`, `interface_vlan.use_service_tag`/`mvrp`,
@@ -341,10 +414,10 @@ reproduced against the device and re-verified:
 
 ### Removed
 
-- **`routeros_tool_graphing_interface` / `_queue` / `_resource`** `comment` —
+- **`routeros_tool_graphing_interface` / `_queue` / `_resource`** `comment` -
   the graphing menus silently accept but never store a comment, so it never
   round-tripped. Removed.
-- **`routeros_interface_ethernet_poe`** `export`, `monitor`, `duration` — these
+- **`routeros_interface_ethernet_poe`** `export`, `monitor`, `duration` - these
   are RouterOS CLI actions, not settable attributes; the device rejected them as
   unknown parameters. Removed.
 - **Phantom attributes that mapped to non-existent RouterOS keys.** A generator
@@ -358,11 +431,11 @@ reproduced against the device and re-verified:
   `qo_s_classifier` (→ `qos_classifier`) and `ft_preserve_vlan_id`
   (→ `ft_preserve_vlanid`) on the `interface_wifi*` resources.
 - **`routeros_system_backup`, `routeros_tool_sniffer_stop`,
-  `routeros_tool_profile_cpu`** (resources) — these map to RouterOS action
+  `routeros_tool_profile_cpu`** (resources) - these map to RouterOS action
   endpoints (`/system/backup`, `/tool/sniffer/stop`, `/tool/profile/cpu`), not
   manageable state; the device returns 400/500 on any read or add, so they could
   never apply. Removed (the matching action data sources were already dropped).
-- **`routeros_system_resource_hardware`** (resource) — the device exposes
+- **`routeros_system_resource_hardware`** (resource) - the device exposes
   `/system/resource/hardware` as read-only inventory that accepts neither Add
   nor Set, so the resource could never apply. Use the
   `routeros_system_resource_hardware` **data source**, which is unchanged.
@@ -399,8 +472,8 @@ mechanical fixes.
 
 - `routeros_ip_service` resource: enable, disable and reconfigure the
   RouterOS management services (`api`, `api-ssl`, `ftp`, `ssh`, `telnet`,
-  `winbox`, `www`, `www-ssl`). Rows are adopted by `name` — RouterOS does
-  not allow adding or removing them — and `terraform destroy` deliberately
+  `winbox`, `www`, `www-ssl`). Rows are adopted by `name` - RouterOS does
+  not allow adding or removing them - and `terraform destroy` deliberately
   leaves a disabled service disabled. The existing lockout guard is wired
   in: a change that would disable every management service is refused
   unless `lockout_ack = true`.
@@ -415,7 +488,7 @@ mechanical fixes.
   with no controller address and never adopted its provisioned SSIDs.
 - `routeros_ipv6_firewall_filter` gained `hop_limit`. Without it the
   default rfc4890 rule could only be expressed as "drop all ICMPv6"
-  instead of "drop ICMPv6 with hop-limit 1" — a silent widening of a
+  instead of "drop ICMPv6 with hop-limit 1" - a silent widening of a
   firewall rule.
 - `routeros_interface_ethernet` gained `bandwidth`, and
   `routeros_interface_vlan` gained `loop_protect`,
@@ -439,7 +512,7 @@ mechanical fixes.
   `routeros_tool_mac_server_mac_winbox`.
 - `ip_dhcp_client_option.code` accepts a word (`hostname`) as well as a
   number and is now a string. Its sibling `ip_dhcp_server_option.code` does
-  not, and was correctly left numeric — confirmed against the device.
+  not, and was correctly left numeric - confirmed against the device.
 - Eight more integer-typed attributes also accept a word on the device and
   could not hold their own valid values: `mtu` on `/interface`,
   `/interface/eoip`, `/interface/gre`, `/interface/ipip` and
@@ -452,14 +525,14 @@ mechanical fixes.
   failed the whole apply. Two shapes came out of it:
   `/routing/bgp/connection`, `/routing/bgp/template` and `/routing/bgp/vpn`
   use dotted sub-objects like the wifi menus (`input.filter`,
-  `input.accept-communities`, `export.route-targets`) — 33 keys remapped;
+  `input.accept-communities`, `export.route-targets`) - 33 keys remapped;
   and 302 keys were console commands or read-only state modelled as
   properties (`/ip/arp` `ping`/`torch`/`make-static`, `/certificate`
   `sign`/`import`/`revoke`, `/ip/dhcp-server/lease` `check-status`,
   `/system/script` `run-script`, `/user/group` `policies`). Those are no
   longer sent and their attributes are `Computed`-only.
 - Security: 17 secret-bearing attributes were not flagged sensitive and
-  leaked in cleartext into plan output, state and CLI display — including
+  leaked in cleartext into plan output, state and CLI display - including
   `certificate.private_key`, `ip_cloud.vpn_private_key` /
   `vpn_peer_private_key`, the `ipsec_secret` on EoIPv6/GRE6/IPIPv6/L2TP
   tunnels, `eap_password` on the wifi security/configuration menus,
@@ -482,7 +555,7 @@ mechanical fixes.
   corrected to `hotspot20`; and `routing_bgp_connection` `remote-port`
   becomes the dotted `remote.port` the device accepts. A `TestNoPhantomWrites`
   regression test pins every one.
-- Verified the provider against the machine-generated firmware CLI reference
+- Verified the provider against the RouterOS command reference
   and a live 7.22.3 hAP ax³: built an authoritative spec of 545 menus and
   5072 device-confirmed settable parameters. Every cleanly-expressible
   settable parameter is now covered (the only unmapped ones have a literal
@@ -493,7 +566,7 @@ mechanical fixes.
   defects.
 - Documentation is now a verified projection of the schema: all 389 resource
   docs regenerated so every attribute is documented with its real type,
-  required/optional/read-only status, sensitivity and description — no
+  required/optional/read-only status, sensitivity and description - no
   missing, invented, or mistyped entries. A `TestDocsMatchSchema` build-time
   test keeps them in sync.
 - Cross-checked every written key against the firmware's own CLI reference
@@ -501,12 +574,12 @@ mechanical fixes.
   the provider wrote but RouterOS rejects: read-only state on
   `interface_list_member` (`dynamic`), `interface_macsec_profile`
   (`default-name`) and `ip_cloud` (`dns-name`), now Computed-only; and the
-  identity field on three fixed-row menus — `ip_firewall_service_port` and
-  `ip_hotspot_service_port` (`name`), `queue_interface` (`interface`) —
+  identity field on three fixed-row menus - `ip_firewall_service_port` and
+  `ip_hotspot_service_port` (`name`), `queue_interface` (`interface`) -
   which are now adopted by that field (List+Set, like `ip_service`) instead
   of an `add` the device refuses, so those resources work at all.
 - Exhaustive coverage pass. Diffed every resource against MikroTik's
-  machine-generated CLI reference (auto-extracted from the firmware) and
+  RouterOS command reference and
   cross-verified each candidate against a live RouterOS 7.x device: 968
   settable arguments that no attribute could express are now present,
   including the dotted BGP and IS-IS sub-objects (`input.accept-communities`,
@@ -517,7 +590,7 @@ mechanical fixes.
   marked sensitive. Every added key was confirmed accepted by the device;
   hardware-only keys the CHR cannot expose were deliberately excluded.
 - `routeros_user_manager_user` and `routeros_ip_dhcp_server_option_sets`
-  declared no manageable attributes at all — only `id` and `router` — so
+  declared no manageable attributes at all - only `id` and `router` - so
   neither could express any configuration. The first now carries `name`,
   `password`, `group`, `shared_users`, `otp_secret`, `attributes` and
   `comment` (secrets marked sensitive); the second carries `name` and
@@ -564,13 +637,13 @@ mechanical fixes.
   they are deprecated and no longer sent.
 - `routeros_interface_wifi` and `routeros_interface_wifi_configuration`
   addressed sub-object properties by flat name, but RouterOS exposes them
-  under dotted REST keys — `configuration.ssid`, `security.passphrase`,
+  under dotted REST keys - `configuration.ssid`, `security.passphrase`,
   `channel.band` and so on. Neither read nor write matched what the device
   reports, so none of the wifi settings round-tripped and a CAP rebuilt
   from Terraform came up with no SSID and no passphrase. 292 field
   references across the two resources now use the dotted form. Terraform
-  attribute names are unchanged, so existing configurations keep working
-  — they simply reach the device now.
+  attribute names are unchanged, so existing configurations keep working -
+  they simply reach the device now.
   Note the two menus differ: on `/interface/wifi` the `configuration.*`
   members are sub-objects, while on `/interface/wifi/configuration` the
   same names (`ssid`, `mode`, `country`, `manager`) are genuine top-level
@@ -601,13 +674,13 @@ mechanical fixes.
   `ip_ipsec_policy.notemplate` (shadowing `template`) and
   `ppp_profile.def`. All are deprecated and no longer sent; the real
   properties were already wired and are unaffected.
-- `arp_timeout` rejected `auto` — the factory default on bridge, ethernet,
-  EoIP, mesh and VPLS interfaces — because it was validated as a plain
+- `arp_timeout` rejected `auto` - the factory default on bridge, ethernet,
+  EoIP, mesh and VPLS interfaces - because it was validated as a plain
   duration. It now accepts a duration or `auto`.
 - `ip_ipsec_profile.dpd_interval` accepted only `disable-dpd`, rejecting
   the `8s` default. It now accepts any duration or the keyword.
 - `snmp_community.authentication_protocol` and `encryption_protocol`
-  rejected `MD5` and `DES` — the exact values RouterOS reports. Matching
+  rejected `MD5` and `DES` - the exact values RouterOS reports. Matching
   is now case-insensitive and normalised to the device's spelling.
 
 ### Security

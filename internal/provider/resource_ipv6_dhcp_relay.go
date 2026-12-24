@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6DHCPRelayResource{}
 	_ resource.ResourceWithImportState = &IPV6DHCPRelayResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6DHCPRelayResource struct {
@@ -35,7 +31,7 @@ type IPV6DHCPRelayModel struct {
 	LinkAddress          types.String `tfsdk:"link_address"`
 	Interface            types.String `tfsdk:"interface"`
 	DhcpServer           types.String `tfsdk:"dhcp_server"`
-	DhcpOptions          types.String `tfsdk:"dhcp_options"`
+	DhcpOptions          csvSetValue  `tfsdk:"dhcp_options"`
 	DelayThreshold       types.String `tfsdk:"delay_threshold"`
 	Comment              types.String `tfsdk:"comment"`
 	Disabled             types.Bool   `tfsdk:"disabled"`
@@ -58,11 +54,11 @@ func (r *IPV6DHCPRelayResource) Configure(_ context.Context, req resource.Config
 
 func (r *IPV6DHCPRelayResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "server address validator rejects literal addresses on this ROS version. Skipped.",
+		Description: "Manages the RouterOS `/ipv6/dhcp-relay` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"store_relayed_bindings": schema.StringAttribute{
@@ -91,6 +87,7 @@ func (r *IPV6DHCPRelayResource) Schema(_ context.Context, _ resource.SchemaReque
 				Description: "RouterOS `dhcp-server`.",
 			},
 			"dhcp_options": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dhcp-options`.",
@@ -112,8 +109,8 @@ func (r *IPV6DHCPRelayResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -286,6 +283,10 @@ func (r *IPV6DHCPRelayResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/dhcp-relay matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -325,9 +326,9 @@ func iPV6DHCPRelayApply(ctx context.Context, obj client.Object, m *IPV6DHCPRelay
 		m.DhcpServer = types.StringNull()
 	}
 	if v, ok := obj["dhcp-options"]; ok && v != "" {
-		m.DhcpOptions = types.StringValue(v)
+		m.DhcpOptions = newCSVSetValue(v)
 	} else {
-		m.DhcpOptions = types.StringNull()
+		m.DhcpOptions = newCSVSetNull()
 	}
 	if v, ok := obj["delay-threshold"]; ok && v != "" {
 		m.DelayThreshold = types.StringValue(v)

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6SettingsResource{}
 	_ resource.ResourceWithImportState = &IPV6SettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPV6SettingsResource struct {
@@ -66,73 +63,73 @@ func (r *IPV6SettingsResource) Configure(_ context.Context, req resource.Configu
 
 func (r *IPV6SettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/settings`.",
+		Description: "Manages the RouterOS `/ipv6/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accept_redirects": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept-redirects`.",
 			},
 			"accept_router_advertisements": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept-router-advertisements`.",
 			},
 			"accept_router_advertisements_on": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept-router-advertisements-on`.",
 			},
 			"allow_fast_path": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allow-fast-path`.",
 			},
 			"disable_ipv6": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `disable-ipv6`.",
 			},
 			"disable_link_local_address": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `disable-link-local-address`.",
 			},
 			"forward": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `forward`.",
 			},
-			"ipv6_fast_path_active": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv6_fast_path_active": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `ipv6-fast-path-active`.",
 			},
-			"ipv6_fast_path_bytes": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv6_fast_path_bytes": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `ipv6-fast-path-bytes`.",
 			},
-			"ipv6_fast_path_packets": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv6_fast_path_packets": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `ipv6-fast-path-packets`.",
 			},
-			"ipv6_fasttrack_active": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"ipv6_fasttrack_active": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `ipv6-fasttrack-active`.",
 			},
 			"ipv6_fasttrack_bytes": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ipv6-fasttrack-bytes`.",
 			},
 			"ipv6_fasttrack_packets": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ipv6-fasttrack-packets`.",
 			},
 			"max_neighbor_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-neighbor-entries`.",
 			},
 			"min_neighbor_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `min-neighbor-entries`.",
 			},
 			"multipath_hash_policy": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `multipath-hash-policy`.",
 			},
 			"soft_max_neighbor_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `soft-max-neighbor-entries`.",
 			},
 			"stale_neighbor_detect_interval": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `stale-neighbor-detect-interval`.",
 			},
 			"stale_neighbor_timeout": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `stale-neighbor-timeout`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -262,7 +259,6 @@ func iPV6SettingsUpsert(ctx context.Context, reg *client.Registry, plan, state *
 func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsModel) {
 	_ = ctx
 	if v, ok := obj["accept-redirects"]; ok {
-		_ = v
 		if v != "" {
 			m.AcceptRedirects = types.StringValue(v)
 		} else {
@@ -270,7 +266,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["accept-router-advertisements"]; ok {
-		_ = v
 		if v != "" {
 			m.AcceptRouterAdvertisements = types.StringValue(v)
 		} else {
@@ -278,7 +273,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["accept-router-advertisements-on"]; ok {
-		_ = v
 		if v != "" {
 			m.AcceptRouterAdvertisementsOn = types.StringValue(v)
 		} else {
@@ -286,7 +280,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["allow-fast-path"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AllowFastPath = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -296,7 +289,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["disable-ipv6"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.DisableIPV6 = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -306,7 +298,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["disable-link-local-address"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.DisableLinkLocalAddress = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -316,7 +307,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["forward"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Forward = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -326,7 +316,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fast-path-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.IPV6FastPathActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -336,7 +325,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fast-path-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IPV6FastPathBytes = types.Int64Value(n)
 		} else {
@@ -344,7 +332,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fast-path-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IPV6FastPathPackets = types.Int64Value(n)
 		} else {
@@ -352,7 +339,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fasttrack-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.IPV6FasttrackActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -362,7 +348,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fasttrack-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IPV6FasttrackBytes = types.Int64Value(n)
 		} else {
@@ -370,7 +355,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["ipv6-fasttrack-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IPV6FasttrackPackets = types.Int64Value(n)
 		} else {
@@ -378,7 +362,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["max-neighbor-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxNeighborEntries = types.Int64Value(n)
 		} else {
@@ -386,7 +369,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["min-neighbor-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MinNeighborEntries = types.Int64Value(n)
 		} else {
@@ -394,7 +376,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["multipath-hash-policy"]; ok {
-		_ = v
 		if v != "" {
 			m.MultipathHashPolicy = types.StringValue(v)
 		} else {
@@ -402,7 +383,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["soft-max-neighbor-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SoftMaxNeighborEntries = types.Int64Value(n)
 		} else {
@@ -410,7 +390,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["stale-neighbor-detect-interval"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.StaleNeighborDetectInterval = types.Int64Value(n)
 		} else {
@@ -418,7 +397,6 @@ func iPV6SettingsApply(ctx context.Context, obj client.Object, m *IPV6SettingsMo
 		}
 	}
 	if v, ok := obj["stale-neighbor-timeout"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.StaleNeighborTimeout = types.Int64Value(n)
 		} else {

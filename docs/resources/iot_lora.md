@@ -2,12 +2,14 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_iot_lora"
 description: |-
-  Requires LoRa hardware/package
+  Manages the RouterOS `/iot/lora` menu.
 ---
 
 # Resource: routeros_iot_lora
 
-Requires LoRa hardware/package
+Manages the RouterOS `/iot/lora` menu.
+
+Needs the LoRa package and hardware.
 
 ## Example Usage
 
@@ -36,10 +38,10 @@ resource "routeros_iot_lora" "lora_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `alt` - (Optional) Type: `string`. RouterOS `alt`.
 * `antenna` - (Optional) Type: `string`. RouterOS `antenna`.
-* `antenna_gain` - (Optional) Type: `string`. Antenna gain in dBi. This value should be equal to setup-antenna-gain minus cable-loss . Using 6.5 dBi antenna, 6.5 is the value to be configured (not taking into account cable loss). Output power of the gateway is dictated by the server. The gateway will calculate its actual output power by subtracting antenna-gain setting from server_value (value received in the downlink message).
+* `antenna_gain` - (Optional) Type: `string`. Antenna gain in dBi. This value should be equal to  setup-antenna-gain minus cable-loss . Using 6.5 dBi antenna, 6.5 is the value to be configured (not taking into account cable loss).  Output power of the gateway is dictated by the server. The gateway will calculate its actual output power by subtracting antenna-gain setting from server_value (value received in the downlink message).
 * `channel_plan` - (Optional) Type: `string`. Frequency plans for various regions.
 * `disabled` - (Optional) Type: `string`. Whether LoRaWAN gateway is disabled.
 * `forward` - (Optional) Type: `string`. Defines what kind of packets should be forwarded to Network server: crc-validtaion - Forward valid packets with correct CRC. dev-addr-validtaion - Checks if DevAddr of the packet corresponds to the NetID and if not, drops the packet. The following sequence happens: 1) Dev. Addr value gets "obtained" from the received LoRa packet; 2) Dev. Addr is "compared" against "valid" Net IDs list; 3) If there is no Net ID for the Dev. Addr, the packet is not forwarded; 4) If Net ID is valid, Dev. Addr range is valid, the packet is forwarded. proprietary-traffic - Checks the content of the LoRa packet and if the "type" of the frame is "proprietary", the packet is not forwarded.
@@ -58,12 +60,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -72,6 +75,6 @@ terraform import routeros_iot_lora.example '*3'
 # Named router
 terraform import routeros_iot_lora.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_iot_lora.example 'home/my-resource-name'
 ```

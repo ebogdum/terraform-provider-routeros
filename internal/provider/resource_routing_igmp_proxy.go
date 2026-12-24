@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingIgmpProxyResource{}
 	_ resource.ResourceWithImportState = &RoutingIgmpProxyResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type RoutingIgmpProxyResource struct {
@@ -52,29 +49,29 @@ func (r *RoutingIgmpProxyResource) Configure(_ context.Context, req resource.Con
 
 func (r *RoutingIgmpProxyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/igmp-proxy`.",
+		Description: "Manages the RouterOS `/routing/igmp-proxy` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"query_interval": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `query-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"query_response_interval": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `query-response-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"quick_leave": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `quick-leave`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -174,7 +171,6 @@ func routingIgmpProxyUpsert(ctx context.Context, reg *client.Registry, plan, sta
 func routingIgmpProxyApply(ctx context.Context, obj client.Object, m *RoutingIgmpProxyModel) {
 	_ = ctx
 	if v, ok := obj["query-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.QueryInterval = newDurationValue(v)
 		} else {
@@ -182,7 +178,6 @@ func routingIgmpProxyApply(ctx context.Context, obj client.Object, m *RoutingIgm
 		}
 	}
 	if v, ok := obj["query-response-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.QueryResponseInterval = newDurationValue(v)
 		} else {
@@ -190,7 +185,6 @@ func routingIgmpProxyApply(ctx context.Context, obj client.Object, m *RoutingIgm
 		}
 	}
 	if v, ok := obj["quick-leave"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.QuickLeave = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

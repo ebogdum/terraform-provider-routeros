@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiDatapathResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiDatapathResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiDatapathResource struct {
@@ -61,32 +57,32 @@ func (r *InterfaceWifiDatapathResource) Configure(_ context.Context, req resourc
 
 func (r *InterfaceWifiDatapathResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/datapath`.",
+		Description: "Manages the RouterOS `/interface/wifi/datapath` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"bridge_cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-cost`.",
 			},
 			"bridge_horizon": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-horizon`.",
 			},
 			"client_isolation": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-isolation`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -101,34 +97,34 @@ func (r *InterfaceWifiDatapathResource) Schema(_ context.Context, _ resource.Sch
 			"interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface-list`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"open_flow_switch": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `open-flow-switch`.",
 			},
 			"openflow": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `openflow`.",
 			},
 			"traffic_processing": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `traffic-processing`.",
 			},
 			"vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-id`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -305,6 +301,10 @@ func (r *InterfaceWifiDatapathResource) ImportState(ctx context.Context, req res
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/datapath matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

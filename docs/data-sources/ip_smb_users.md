@@ -2,17 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_smb_users"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Reads the RouterOS `/ip/smb/users` menu.
 ---
 
 # Data Source: routeros_ip_smb_users
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Reads the RouterOS `/ip/smb/users` menu.
 
 ## Example Usage
 
@@ -28,20 +23,12 @@ data "routeros_ip_smb_users" "users_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `password` - (Optional) Type: `string`. **Sensitive.**
-* `read_only` - (Optional) Type: `bool`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.
-* `default` - Type: `bool`.
-* `dynamic` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`. Sensitive. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.

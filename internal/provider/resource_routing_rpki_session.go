@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingRpkiSessionResource{}
 	_ resource.ResourceWithImportState = &RoutingRpkiSessionResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingRpkiSessionResource struct {
@@ -59,60 +55,60 @@ func (r *RoutingRpkiSessionResource) Configure(_ context.Context, req resource.C
 
 func (r *RoutingRpkiSessionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Discovered; needs rpki backend",
+		Description: "Manages the RouterOS `/routing/rpki/session` menu. Read-only: RouterOS creates these rows itself, so they can only be imported.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"expires": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expires`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group`.",
 			},
 			"port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"serial": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `serial`.",
 			},
 			"session": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `session`.",
 			},
 			"state": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"idle", "connecting", "prepare", "loading", "sync", "error"}...)},
 			},
 			"version": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `version`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -153,7 +149,7 @@ func (r *RoutingRpkiSessionResource) Create(ctx context.Context, req resource.Cr
 	if !(plan.Version.IsNull() || plan.Version.IsUnknown()) {
 		body["version"] = client.FormatInt64(plan.Version.ValueInt64())
 	}
-	obj, err := c.Add(ctx, "/routing/rpki/session", body)
+	obj, err := adoptRow(ctx, c, "/routing/rpki/session", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /routing/rpki/session failed", err.Error())
 		return
@@ -239,19 +235,7 @@ func (r *RoutingRpkiSessionResource) Update(ctx context.Context, req resource.Up
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *RoutingRpkiSessionResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state RoutingRpkiSessionModel
-	if diags := req.State.Get(ctx, &state); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, state.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	if err := c.Remove(ctx, "/routing/rpki/session", state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Delete /routing/rpki/session failed", err.Error())
-	}
+func (r *RoutingRpkiSessionResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
 }
 
 func (r *RoutingRpkiSessionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -277,6 +261,10 @@ func (r *RoutingRpkiSessionResource) ImportState(ctx context.Context, req resour
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/rpki/session matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
@@ -314,7 +302,6 @@ func routingRpkiSessionApply(ctx context.Context, obj client.Object, m *RoutingR
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -324,7 +311,6 @@ func routingRpkiSessionApply(ctx context.Context, obj client.Object, m *RoutingR
 		m.Port = types.Int64Null()
 	}
 	if v, ok := obj["serial"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Serial = types.Int64Value(n)
 		} else {
@@ -334,7 +320,6 @@ func routingRpkiSessionApply(ctx context.Context, obj client.Object, m *RoutingR
 		m.Serial = types.Int64Null()
 	}
 	if v, ok := obj["session"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Session = types.Int64Value(n)
 		} else {
@@ -351,7 +336,6 @@ func routingRpkiSessionApply(ctx context.Context, obj client.Object, m *RoutingR
 		}
 	}
 	if v, ok := obj["version"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Version = types.Int64Value(n)
 		} else {

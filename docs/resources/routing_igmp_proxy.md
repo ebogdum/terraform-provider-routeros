@@ -2,7 +2,7 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_igmp_proxy"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/routing/igmp-proxy` menu.
 ---
 
 # Resource: routeros_routing_igmp_proxy
@@ -26,19 +26,20 @@ resource "routeros_routing_igmp_proxy" "igmp_proxy_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `query_interval` - (Optional) Type: `string`.
-* `query_response_interval` - (Optional) Type: `string`.
-* `quick_leave` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `query_interval` - (Optional) Type: `string`. RouterOS `query-interval`.
+* `query_response_interval` - (Optional) Type: `string`. RouterOS `query-response-interval`.
+* `quick_leave` - (Optional) Type: `bool`. RouterOS `quick-leave`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_routing_igmp_proxy.this 'home'

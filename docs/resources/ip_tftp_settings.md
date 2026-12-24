@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_tftp_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/tftp/settings` menu.
 ---
 
 # Resource: routeros_ip_tftp_settings
@@ -24,17 +24,18 @@ resource "routeros_ip_tftp_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `max_block_size` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `max_block_size` - (Optional) Type: `string`. RouterOS `max-block-size`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_tftp_settings.this 'home'

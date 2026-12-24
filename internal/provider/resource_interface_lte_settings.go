@@ -2,8 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -18,9 +16,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceLTESettingsResource{}
 	_ resource.ResourceWithImportState = &InterfaceLTESettingsResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceLTESettingsResource struct {
@@ -52,11 +47,11 @@ func (r *InterfaceLTESettingsResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceLTESettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/lte/settings`.",
+		Description: "Manages the RouterOS `/interface/lte/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"esim_channel": schema.StringAttribute{
@@ -81,8 +76,8 @@ func (r *InterfaceLTESettingsResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

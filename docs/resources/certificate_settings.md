@@ -2,7 +2,7 @@
 subcategory: "Certificates"
 page_title: "RouterOS: routeros_certificate_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/certificate/settings` menu.
 ---
 
 # Resource: routeros_certificate_settings
@@ -28,21 +28,22 @@ resource "routeros_certificate_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `builtin_trust_store` - (Optional) Type: `string`.
-* `crl_download` - (Optional) Type: `bool`.
-* `crl_store` - (Optional) Type: `string`.
-* `crl_use` - (Optional) Type: `bool`.
-* `current_defaults` - (Optional) Type: `list`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `builtin_trust_store` - (Optional) Type: `string`. RouterOS `builtin-trust-store`.
+* `crl_download` - (Optional) Type: `bool`. RouterOS `crl-download`.
+* `crl_store` - (Optional) Type: `string`. RouterOS `crl-store`.
+* `crl_use` - (Optional) Type: `bool`. RouterOS `crl-use`.
+* `current_defaults` - (Optional) Type: `list`. RouterOS `current-defaults`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_certificate_settings.this 'home'

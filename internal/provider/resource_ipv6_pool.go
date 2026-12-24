@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6PoolResource{}
 	_ resource.ResourceWithImportState = &IPV6PoolResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6PoolResource struct {
@@ -59,16 +55,16 @@ func (r *IPV6PoolResource) Configure(_ context.Context, req resource.ConfigureRe
 
 func (r *IPV6PoolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/pool`.",
+		Description: "Manages the RouterOS `/ipv6/pool` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"actual_prefix": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `actual-prefix`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -77,41 +73,41 @@ func (r *IPV6PoolResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"from_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `from-pool`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"preferred_lifetime": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preferred-lifetime`.",
 			},
 			"prefix": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `prefix`.",
 			},
 			"prefix_length": schema.Int64Attribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `prefix-length`.",
 			},
 			"valid_lifetime": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `valid-lifetime`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -260,6 +256,10 @@ func (r *IPV6PoolResource) ImportState(ctx context.Context, req resource.ImportS
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/pool matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -334,7 +334,6 @@ func iPV6PoolApply(ctx context.Context, obj client.Object, m *IPV6PoolModel) {
 		}
 	}
 	if v, ok := obj["prefix-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PrefixLength = types.Int64Value(n)
 		} else {

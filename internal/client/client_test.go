@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func newTestServer(t *testing.T, handler http.HandlerFunc) *Client {
@@ -147,5 +148,61 @@ func TestAPIError(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "Not Acceptable") || !strings.Contains(err.Error(), "no such argument") {
 		t.Fatalf("error format wrong: %v", err)
+	}
+}
+
+func TestRedirectsAreNotFollowed(t *testing.T) {
+	var methods []string
+	c := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		methods = append(methods, r.Method)
+		http.Redirect(w, r, "/elsewhere", http.StatusMovedPermanently)
+	})
+	if _, err := c.Add(context.Background(), "/x", Object{"a": "1"}); err == nil {
+		t.Fatal("a redirected write was reported as done")
+	}
+	for _, m := range methods {
+		if m == http.MethodGet {
+			t.Fatal("the redirect was followed")
+		}
+	}
+}
+
+func TestAServerErrorKeepsItsExplanation(t *testing.T) {
+	c := newTestServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"error":500,"message":"Internal Server Error","detail":"std failure: timeout"}`))
+	})
+	c.cfg.MaxRetries, c.cfg.RetryBackoff = 1, time.Millisecond
+	_, err := c.List(context.Background(), "/x")
+	if err == nil || !strings.Contains(err.Error(), "std failure: timeout") {
+		t.Fatalf("err = %v, want the router's explanation", err)
+	}
+}
+
+func TestARecordWithoutAnIDIsNeverAddressed(t *testing.T) {
+	c := newTestServer(t, func(_ http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("%s %s was sent", r.Method, r.URL.Path)
+		}
+	})
+	ctx := context.Background()
+	if _, err := c.GetByID(ctx, "/x", ""); err == nil {
+		t.Error("GetByID accepted an empty id")
+	}
+	if _, err := c.Set(ctx, "/x", "", Object{"a": "1"}); err == nil {
+		t.Error("Set accepted an empty id")
+	}
+	if err := c.Remove(ctx, "/x", ""); err == nil {
+		t.Error("Remove accepted an empty id")
+	}
+}
+
+func TestRetriesCanBeTurnedOff(t *testing.T) {
+	c, err := New(Config{Host: "https://192.0.2.1", MaxRetries: -1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.cfg.MaxRetries != 0 {
+		t.Errorf("MaxRetries = %d, want 0", c.cfg.MaxRetries)
 	}
 }

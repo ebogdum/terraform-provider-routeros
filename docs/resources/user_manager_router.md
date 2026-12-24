@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_manager_router"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/user-manager/router` menu.
 ---
 
 # Resource: routeros_user_manager_router
@@ -29,22 +29,23 @@ resource "routeros_user_manager_router" "router_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Optional) Type: `string`.
-* `coa_port` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `protocol` - (Optional) Type: `string`.
-* `shared_secret` - (Optional) Type: `string`. **Sensitive.**
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Optional) Type: `string`. RouterOS `address`.
+* `coa_port` - (Optional) Type: `string`. RouterOS `coa-port`.
+* `disabled` - (Optional) Type: `string`. Whether the entry is disabled.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `protocol` - (Optional) Type: `string`. RouterOS `protocol`.
+* `shared_secret` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -53,6 +54,6 @@ terraform import routeros_user_manager_router.example '*3'
 # Named router
 terraform import routeros_user_manager_router.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_user_manager_router.example 'home/my-resource-name'
 ```

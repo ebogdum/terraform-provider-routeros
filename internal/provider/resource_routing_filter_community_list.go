@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingFilterCommunityListResource{}
 	_ resource.ResourceWithImportState = &RoutingFilterCommunityListResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingFilterCommunityListResource struct {
@@ -32,7 +28,7 @@ type RoutingFilterCommunityListModel struct {
 	ID          types.String `tfsdk:"id"`
 	Regexp      types.String `tfsdk:"regexp"`
 	List        types.String `tfsdk:"list"`
-	Communities types.String `tfsdk:"communities"`
+	Communities csvSetValue  `tfsdk:"communities"`
 	Comment     types.String `tfsdk:"comment"`
 	Disabled    types.Bool   `tfsdk:"disabled"`
 	Router      types.String `tfsdk:"router"`
@@ -56,11 +52,11 @@ func (r *RoutingFilterCommunityListResource) Configure(_ context.Context, req re
 
 func (r *RoutingFilterCommunityListResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "7.x routing-filter community-list uses 'communities' field and rule chain semantics that vary across releases. Skipped.",
+		Description: "Manages the RouterOS `/routing/filter/community-list` menu. The properties differ between RouterOS versions.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"regexp": schema.StringAttribute{
@@ -74,6 +70,7 @@ func (r *RoutingFilterCommunityListResource) Schema(_ context.Context, _ resourc
 				Description: "RouterOS `list`.",
 			},
 			"communities": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `communities`.",
@@ -90,8 +87,8 @@ func (r *RoutingFilterCommunityListResource) Schema(_ context.Context, _ resourc
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -240,6 +237,10 @@ func (r *RoutingFilterCommunityListResource) ImportState(ctx context.Context, re
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/filter/community-list matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -264,9 +265,9 @@ func routingFilterCommunityListApply(ctx context.Context, obj client.Object, m *
 		m.List = types.StringNull()
 	}
 	if v, ok := obj["communities"]; ok && v != "" {
-		m.Communities = types.StringValue(v)
+		m.Communities = newCSVSetValue(v)
 	} else {
-		m.Communities = types.StringNull()
+		m.Communities = newCSVSetNull()
 	}
 	if v, ok := obj["comment"]; ok {
 		if v != "" {

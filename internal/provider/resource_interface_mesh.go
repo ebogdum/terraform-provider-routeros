@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceMeshResource{}
 	_ resource.ResourceWithImportState = &InterfaceMeshResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceMeshResource struct {
@@ -82,11 +78,11 @@ func (r *InterfaceMeshResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceMeshResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/mesh`.",
+		Description: "Manages the RouterOS `/interface/mesh` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{
@@ -153,19 +149,19 @@ func (r *InterfaceMeshResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"admin_mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `admin-mac-address`.",
 			},
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}...)},
 			},
 			"arp_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationOrKeyword("auto")},
 			},
 			"comment": schema.StringAttribute{
@@ -175,7 +171,7 @@ func (r *InterfaceMeshResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"default_hoplimit": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-hoplimit`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -184,69 +180,69 @@ func (r *InterfaceMeshResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 			},
 			"mesh_portal": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mesh-portal`.",
 			},
 			"mesh_traceroute": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mesh-traceroute`.",
 			},
 			"mtu": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"prep_lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `prep-lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"preq_destination_only": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preq-destination-only`.",
 			},
 			"preq_reply_and_forward": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preq-reply-and-forward`.",
 			},
 			"preq_retries": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preq-retries`.",
 			},
 			"preq_waiting_time": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preq-waiting-time`.",
 			},
 			"rann_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rann-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"rann_lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rann-lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"rann_propagation_delay": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rann-propagation-delay`.",
 			},
 			"reoptimize_paths": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reoptimize-paths`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -479,6 +475,10 @@ func (r *InterfaceMeshResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/mesh matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -581,7 +581,6 @@ func interfaceMeshApply(ctx context.Context, obj client.Object, m *InterfaceMesh
 		}
 	}
 	if v, ok := obj["default-hoplimit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DefaultHoplimit = types.Int64Value(n)
 		} else {
@@ -623,7 +622,6 @@ func interfaceMeshApply(ctx context.Context, obj client.Object, m *InterfaceMesh
 		}
 	}
 	if v, ok := obj["mtu"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MTU = types.Int64Value(n)
 		} else {
@@ -658,7 +656,6 @@ func interfaceMeshApply(ctx context.Context, obj client.Object, m *InterfaceMesh
 		}
 	}
 	if v, ok := obj["preq-retries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PreqRetries = types.Int64Value(n)
 		} else {
@@ -668,7 +665,6 @@ func interfaceMeshApply(ctx context.Context, obj client.Object, m *InterfaceMesh
 		m.PreqRetries = types.Int64Null()
 	}
 	if v, ok := obj["preq-waiting-time"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PreqWaitingTime = types.Int64Value(n)
 		} else {
@@ -692,7 +688,6 @@ func interfaceMeshApply(ctx context.Context, obj client.Object, m *InterfaceMesh
 		}
 	}
 	if v, ok := obj["rann-propagation-delay"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RannPropagationDelay = types.Int64Value(n)
 		} else {

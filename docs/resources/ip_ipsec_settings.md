@@ -2,7 +2,7 @@
 subcategory: "IPsec"
 page_title: "RouterOS: routeros_ip_ipsec_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/ipsec/settings` menu.
 ---
 
 # Resource: routeros_ip_ipsec_settings
@@ -27,20 +27,21 @@ resource "routeros_ip_ipsec_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accounting` - (Optional) Type: `bool`.
-* `ddos_cookie_threshold` - (Optional) Type: `int`.
-* `interim_update` - (Optional) Type: `string`.
-* `xauth_use_radius` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accounting` - (Optional) Type: `bool`. RouterOS `accounting`.
+* `ddos_cookie_threshold` - (Optional) Type: `number`. RouterOS `ddos-cookie-threshold`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `xauth_use_radius` - (Optional) Type: `bool`. RouterOS `xauth-use-radius`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_ipsec_settings.this 'home'

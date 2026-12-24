@@ -18,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallServicePortResource{}
 	_ resource.ResourceWithImportState = &IPFirewallServicePortResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPFirewallServicePortResource struct {
@@ -31,7 +28,7 @@ type IPFirewallServicePortModel struct {
 	ID             types.String `tfsdk:"id"`
 	Disabled       types.Bool   `tfsdk:"disabled"`
 	Name           types.String `tfsdk:"name"`
-	Ports          types.String `tfsdk:"ports"`
+	Ports          csvSetValue  `tfsdk:"ports"`
 	SipDirectMedia types.Bool   `tfsdk:"sip_direct_media"`
 	SipTimeout     types.String `tfsdk:"sip_timeout"`
 	Router         types.String `tfsdk:"router"`
@@ -53,17 +50,17 @@ func (r *IPFirewallServicePortResource) Configure(_ context.Context, req resourc
 
 func (r *IPFirewallServicePortResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/firewall/service-port`.",
+		Description: "Manages the RouterOS `/ip/firewall/service-port` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "RouterOS `disabled`.",
+				Description: "Whether the entry is disabled.",
 			},
 			"name": schema.StringAttribute{
 				Optional:      true,
@@ -72,6 +69,7 @@ func (r *IPFirewallServicePortResource) Schema(_ context.Context, _ resource.Sch
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"ports": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `ports`.",
@@ -88,8 +86,8 @@ func (r *IPFirewallServicePortResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -245,6 +243,10 @@ func (r *IPFirewallServicePortResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/firewall/service-port matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -268,9 +270,9 @@ func iPFirewallServicePortApply(ctx context.Context, obj client.Object, m *IPFir
 		m.Name = types.StringNull()
 	}
 	if v, ok := obj["ports"]; ok && v != "" {
-		m.Ports = types.StringValue(v)
+		m.Ports = newCSVSetValue(v)
 	} else {
-		m.Ports = types.StringNull()
+		m.Ports = newCSVSetNull()
 	}
 	if v, ok := obj["sip-direct-media"]; ok {
 		if b, err := client.ParseBool(v); err == nil {

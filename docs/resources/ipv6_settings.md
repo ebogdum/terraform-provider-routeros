@@ -2,7 +2,7 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/settings` menu.
 ---
 
 # Resource: routeros_ipv6_settings
@@ -36,35 +36,36 @@ resource "routeros_ipv6_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accept_redirects` - (Optional) Type: `string`.
-* `accept_router_advertisements` - (Optional) Type: `string`.
-* `accept_router_advertisements_on` - (Optional) Type: `string`.
-* `allow_fast_path` - (Optional) Type: `bool`.
-* `disable_ipv6` - (Optional) Type: `bool`.
-* `disable_link_local_address` - (Optional) Type: `bool`.
-* `forward` - (Optional) Type: `bool`.
-* `ipv6_fast_path_active` - (Optional) Type: `bool`.
-* `ipv6_fast_path_bytes` - (Optional) Type: `int`.
-* `ipv6_fast_path_packets` - (Optional) Type: `int`.
-* `ipv6_fasttrack_active` - (Optional) Type: `bool`.
-* `ipv6_fasttrack_bytes` - (Optional) Type: `int`.
-* `ipv6_fasttrack_packets` - (Optional) Type: `int`.
-* `max_neighbor_entries` - (Optional) Type: `int`.
-* `min_neighbor_entries` - (Optional) Type: `int`.
-* `multipath_hash_policy` - (Optional) Type: `string`.
-* `soft_max_neighbor_entries` - (Optional) Type: `int`.
-* `stale_neighbor_detect_interval` - (Optional) Type: `int`.
-* `stale_neighbor_timeout` - (Optional) Type: `int`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accept_redirects` - (Optional) Type: `string`. RouterOS `accept-redirects`.
+* `accept_router_advertisements` - (Optional) Type: `string`. RouterOS `accept-router-advertisements`.
+* `accept_router_advertisements_on` - (Optional) Type: `string`. RouterOS `accept-router-advertisements-on`.
+* `allow_fast_path` - (Optional) Type: `bool`. RouterOS `allow-fast-path`.
+* `disable_ipv6` - (Optional) Type: `bool`. RouterOS `disable-ipv6`.
+* `disable_link_local_address` - (Optional) Type: `bool`. RouterOS `disable-link-local-address`.
+* `forward` - (Optional) Type: `bool`. RouterOS `forward`.
+* `ipv6_fasttrack_bytes` - (Optional) Type: `number`. RouterOS `ipv6-fasttrack-bytes`.
+* `ipv6_fasttrack_packets` - (Optional) Type: `number`. RouterOS `ipv6-fasttrack-packets`.
+* `max_neighbor_entries` - (Optional) Type: `number`. RouterOS `max-neighbor-entries`.
+* `min_neighbor_entries` - (Optional) Type: `number`. RouterOS `min-neighbor-entries`.
+* `multipath_hash_policy` - (Optional) Type: `string`. RouterOS `multipath-hash-policy`.
+* `soft_max_neighbor_entries` - (Optional) Type: `number`. RouterOS `soft-max-neighbor-entries`.
+* `stale_neighbor_detect_interval` - (Optional) Type: `number`. RouterOS `stale-neighbor-detect-interval`.
+* `stale_neighbor_timeout` - (Optional) Type: `number`. RouterOS `stale-neighbor-timeout`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `ipv6_fast_path_active` - (Read-only) Type: `bool`. RouterOS `ipv6-fast-path-active`.
+* `ipv6_fast_path_bytes` - (Read-only) Type: `number`. RouterOS `ipv6-fast-path-bytes`.
+* `ipv6_fast_path_packets` - (Read-only) Type: `number`. RouterOS `ipv6-fast-path-packets`.
+* `ipv6_fasttrack_active` - (Read-only) Type: `bool`. RouterOS `ipv6-fasttrack-active`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ipv6_settings.this 'home'

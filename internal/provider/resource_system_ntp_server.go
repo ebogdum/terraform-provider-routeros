@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &SystemNTPServerResource{}
 	_ resource.ResourceWithImportState = &SystemNTPServerResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemNTPServerResource struct {
@@ -30,7 +27,7 @@ type SystemNTPServerModel struct {
 	ID                 types.String `tfsdk:"id"`
 	AuthKey            types.String `tfsdk:"auth_key"`
 	Broadcast          types.Bool   `tfsdk:"broadcast"`
-	BroadcastAddresses types.String `tfsdk:"broadcast_addresses"`
+	BroadcastAddresses csvSetValue  `tfsdk:"broadcast_addresses"`
 	Enabled            types.Bool   `tfsdk:"enabled"`
 	LocalClockStratum  types.Int64  `tfsdk:"local_clock_stratum"`
 	Manycast           types.Bool   `tfsdk:"manycast"`
@@ -56,43 +53,45 @@ func (r *SystemNTPServerResource) Configure(_ context.Context, req resource.Conf
 
 func (r *SystemNTPServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/ntp/server`.",
+		Description: "Manages the RouterOS `/system/ntp/server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"auth_key": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `auth-key`.",
 			},
 			"broadcast": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `broadcast`.",
 			},
-			"broadcast_addresses": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"broadcast_addresses": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `broadcast-addresses`.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"local_clock_stratum": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `local-clock-stratum`.",
 			},
 			"manycast": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `manycast`.",
 			},
 			"multicast": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `multicast`.",
 			},
 			"use_local_clock": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-local-clock`.",
 			},
 			"vrf": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -210,7 +209,6 @@ func systemNTPServerUpsert(ctx context.Context, reg *client.Registry, plan, stat
 func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPServerModel) {
 	_ = ctx
 	if v, ok := obj["auth-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.AuthKey = types.StringValue(v)
 		} else {
@@ -220,7 +218,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		m.AuthKey = types.StringNull()
 	}
 	if v, ok := obj["broadcast"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Broadcast = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -230,15 +227,13 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["broadcast-addresses"]; ok {
-		_ = v
 		if v != "" {
-			m.BroadcastAddresses = types.StringValue(v)
+			m.BroadcastAddresses = newCSVSetValue(v)
 		} else {
-			m.BroadcastAddresses = types.StringNull()
+			m.BroadcastAddresses = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -248,7 +243,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["local-clock-stratum"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.LocalClockStratum = types.Int64Value(n)
 		} else {
@@ -256,7 +250,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["manycast"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Manycast = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -266,7 +259,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["multicast"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Multicast = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -276,7 +268,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["use-local-clock"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseLocalClock = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -286,7 +277,6 @@ func systemNTPServerApply(ctx context.Context, obj client.Object, m *SystemNTPSe
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

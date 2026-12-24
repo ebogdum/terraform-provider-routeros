@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_radius_incoming"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/radius/incoming` menu.
 ---
 
 # Resource: routeros_radius_incoming
@@ -26,19 +26,20 @@ resource "routeros_radius_incoming" "incoming_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accept` - (Optional) Type: `bool`.
-* `port` - (Optional) Type: `int`.
-* `vrf` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accept` - (Optional) Type: `bool`. RouterOS `accept`.
+* `port` - (Optional) Type: `number`. RouterOS `port`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_radius_incoming.this 'home'

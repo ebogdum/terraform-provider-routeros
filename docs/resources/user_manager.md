@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_manager"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/user-manager` menu.
 ---
 
 # Resource: routeros_user_manager
@@ -30,23 +30,24 @@ resource "routeros_user_manager" "user_manager_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accounting_port` - (Optional) Type: `string`.
-* `authentication_port` - (Optional) Type: `string`.
-* `certificate` - (Optional) Type: `string`.
-* `enabled` - (Optional) Type: `string`.
-* `radsec_certificate` - (Optional) Type: `string`.
-* `require_message_auth` - (Optional) Type: `string`.
-* `use_profiles` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accounting_port` - (Optional) Type: `string`. RouterOS `accounting-port`.
+* `authentication_port` - (Optional) Type: `string`. RouterOS `authentication-port`.
+* `certificate` - (Optional) Type: `string`. RouterOS `certificate`.
+* `enabled` - (Optional) Type: `string`. RouterOS `enabled`.
+* `radsec_certificate` - (Optional) Type: `string`. RouterOS `radsec-certificate`.
+* `require_message_auth` - (Optional) Type: `string`. RouterOS `require-message-auth`.
+* `use_profiles` - (Optional) Type: `string`. RouterOS `use-profiles`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_user_manager.this 'home'

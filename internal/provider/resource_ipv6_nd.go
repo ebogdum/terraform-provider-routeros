@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6NdResource{}
 	_ resource.ResourceWithImportState = &IPV6NdResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6NdResource struct {
@@ -72,11 +68,11 @@ func (r *IPV6NdResource) Configure(_ context.Context, req resource.ConfigureRequ
 
 func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "ND config is per-interface and conflicts with defaults if the interface is already configured.",
+		Description: "Manages the RouterOS `/ipv6/nd` menu. An interface can have one entry. RouterOS ships one for all interfaces.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"pref64": schema.StringAttribute{
@@ -92,13 +88,13 @@ func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"advertise_dns": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `advertise-dns`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "self"}...)},
 			},
 			"advertise_mac_address": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `advertise-mac-address`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -107,16 +103,16 @@ func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dns_servers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dns-servers`.",
 			},
 			"hop_limit": schema.StringAttribute{
 				Optional:    true,
@@ -126,16 +122,16 @@ func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"managed_address_configuration": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `managed-address-configuration`.",
 			},
 			"mtu": schema.StringAttribute{
 				Optional:    true,
@@ -145,35 +141,35 @@ func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"other_configuration": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `other-configuration`.",
 			},
 			"pref64_prefixes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pref64-prefixes`.",
 			},
 			"ra_delay": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ra-delay`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"ra_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ra-interval`.",
 			},
 			"ra_lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ra-lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"ra_preference": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ra-preference`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"medium", "high", "low"}...)},
 			},
 			"reachable_time": schema.StringAttribute{
@@ -188,8 +184,8 @@ func (r *IPV6NdResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -408,6 +404,10 @@ func (r *IPV6NdResource) ImportState(ctx context.Context, req resource.ImportSta
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/nd matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

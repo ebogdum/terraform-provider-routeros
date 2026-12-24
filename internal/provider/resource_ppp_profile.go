@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &PPPProfileResource{}
 	_ resource.ResourceWithImportState = &PPPProfileResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type PPPProfileResource struct {
@@ -34,7 +30,7 @@ type PPPProfileModel struct {
 	ID                    types.String `tfsdk:"id"`
 	RateLimit             types.String `tfsdk:"rate_limit"`
 	QueueType             types.String `tfsdk:"queue_type"`
-	AddressList           types.String `tfsdk:"address_list"`
+	AddressList           csvSetValue  `tfsdk:"address_list"`
 	Bridge                types.String `tfsdk:"bridge"`
 	BridgeHorizon         types.String `tfsdk:"bridge_horizon"`
 	BridgeLearning        types.String `tfsdk:"bridge_learning"`
@@ -93,11 +89,11 @@ func (r *PPPProfileResource) Configure(_ context.Context, req resource.Configure
 
 func (r *PPPProfileResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ppp/profile`.",
+		Description: "Manages the RouterOS `/ppp/profile` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"rate_limit": schema.StringAttribute{
@@ -111,50 +107,51 @@ func (r *PPPProfileResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description: "RouterOS `queue-type`.",
 			},
 			"address_list": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list`.",
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"bridge_horizon": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-horizon`.",
 			},
 			"bridge_learning": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-learning`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "default"}...)},
 			},
 			"bridge_path_cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-path-cost`.",
 			},
 			"bridge_port_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-port-priority`.",
 			},
 			"bridge_port_trusted": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-port-trusted`.",
 			},
 			"bridge_port_vid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-port-vid`.",
 			},
 			"change_tcp_mss": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `change-tcp-mss`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "default"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -163,160 +160,159 @@ func (r *PPPProfileResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description: "Free-form comment.",
 			},
 			"def": schema.StringAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `def`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `default`); RouterOS rejects it. Read-only and ignored on write - use `default`.",
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"dhcpv6_lease_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcpv6-lease-time`.",
 			},
 			"dhcpv6_pd_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcpv6-pd-pool`.",
 			},
 			"dhcpv6_use_radius": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcpv6-use-radius`.",
 			},
 			"dns_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dns-server`.",
 			},
 			"idle_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `idle-timeout`.",
 			},
 			"incoming_filter": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `incoming-filter`.",
 			},
 			"insert_queue_before": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `insert-queue-before`.",
 			},
 			"interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface-list`.",
 			},
 			"ipv6": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv6`.",
 			},
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"on_down": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-down`.",
 			},
 			"on_up": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-up`.",
 			},
 			"only_one": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `only-one`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "default"}...)},
 			},
 			"outgoing_filter": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `outgoing-filter`.",
 			},
 			"parent_queue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `parent-queue`.",
 			},
 			"queue_type_rx_tx": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `queue-type-rx-tx`.",
 			},
 			"rate_limit_rx_tx": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rate-limit-rx-tx`.",
 			},
 			"remote_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-address`.",
 			},
 			"remote_ipv6_prefix_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-ipv6-prefix-pool`.",
 			},
 			"remote_ipv6_prefix_reuse": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-ipv6-prefix-reuse`.",
 			},
 			"session_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `session-timeout`.",
 			},
 			"use_compression": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-compression`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "default"}...)},
 			},
 			"use_encryption": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-encryption`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "required", "default"}...)},
 			},
 			"use_ipv6": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-ipv6`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "required", "default"}...)},
 			},
 			"use_mpls": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-mpls`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "required", "default"}...)},
 			},
 			"use_upnp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-upnp`.",
 			},
 			"wins_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wins-server`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -657,6 +653,10 @@ func (r *PPPProfileResource) ImportState(ctx context.Context, req resource.Impor
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ppp/profile matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -682,9 +682,9 @@ func pPPProfileApply(ctx context.Context, obj client.Object, m *PPPProfileModel)
 	}
 	if v, ok := obj["address-list"]; ok {
 		if v != "" {
-			m.AddressList = types.StringValue(v)
+			m.AddressList = newCSVSetValue(v)
 		} else {
-			m.AddressList = types.StringNull()
+			m.AddressList = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["bridge"]; ok {

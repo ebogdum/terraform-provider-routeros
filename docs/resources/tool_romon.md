@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_romon"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/romon` menu.
 ---
 
 # Resource: routeros_tool_romon
@@ -25,18 +25,19 @@ resource "routeros_tool_romon" "romon_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `enabled` - (Optional) Type: `bool`.
-* `secrets` - (Optional) Type: `string`. **Sensitive.**
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
+* `secrets` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_romon.this 'home'

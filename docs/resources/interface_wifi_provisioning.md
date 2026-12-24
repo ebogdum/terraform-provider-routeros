@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_provisioning"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/provisioning` menu.
 ---
 
 # Resource: routeros_interface_wifi_provisioning
@@ -38,30 +38,31 @@ resource "routeros_interface_wifi_provisioning" "provisioning_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `action` - (Required) Type: `string`.
-* `address_ranges` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `action` - (Required) Type: `string`. RouterOS `action`.
+* `address_ranges` - (Optional) Type: `string`. RouterOS `address-ranges`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `common_name_regexp` - (Optional) Type: `string`.
+* `common_name_regexp` - (Optional) Type: `string`. RouterOS `common-name-regexp`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `identity_regexp` - (Optional) Type: `string`.
-* `master_configuration` - (Optional) Type: `string`.
-* `multi_link_mode` - (Optional) Type: `string`.
-* `name_format` - (Optional) Type: `string`.
-* `radio_mac` - (Optional) Type: `string`.
-* `slave_configurations` - (Optional) Type: `string`.
-* `slave_name_format` - (Optional) Type: `string`.
-* `supported_bands` - (Optional) Type: `string`.
-* `supported_hw_caps` - (Optional) Type: `string`.
+* `identity_regexp` - (Optional) Type: `string`. RouterOS `identity-regexp`.
+* `master_configuration` - (Optional) Type: `string`. RouterOS `master-configuration`.
+* `multi_link_mode` - (Optional) Type: `string`. RouterOS `multi-link-mode`.
+* `name_format` - (Optional) Type: `string`. RouterOS `name-format`.
+* `radio_mac` - (Optional) Type: `string`. RouterOS `radio-mac`.
+* `slave_configurations` - (Optional) Type: `string`. RouterOS `slave-configurations`.
+* `slave_name_format` - (Optional) Type: `string`. RouterOS `slave-name-format`.
+* `supported_bands` - (Optional) Type: `string`. RouterOS `supported-bands`.
+* `supported_hw_caps` - (Optional) Type: `string`. RouterOS `supported-hw-caps`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -69,7 +70,4 @@ terraform import routeros_interface_wifi_provisioning.example '*3'
 
 # Named router
 terraform import routeros_interface_wifi_provisioning.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_interface_wifi_provisioning.example 'home/my-resource-name'
 ```

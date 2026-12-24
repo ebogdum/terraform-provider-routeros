@@ -2,7 +2,7 @@
 subcategory: "DNS"
 page_title: "RouterOS: routeros_ip_dns_adlist"
 description: |-
-  A DNS adlist (blocklist) entry in RouterOS /ip/dns/adlist.
+  Manages the RouterOS `/ip/dns/adlist` menu.
 ---
 
 # Resource: routeros_ip_dns_adlist
@@ -14,10 +14,10 @@ hosts-format or adblock-format list and answers matching queries with
 
 Supply exactly one of:
 
-* `url` — the router downloads and periodically refreshes the list, or
-* `file` — a list already stored on the router's filesystem.
+* `url` - the router downloads and periodically refreshes the list, or
+* `file` - a list already stored on the router's filesystem.
 
-The provider rejects a configuration that sets both or neither at plan time.
+Setting both, or neither, is an error at plan time.
 
 DNS caching must be enabled for adlists to take effect (see `routeros_ip_dns`).
 Large lists consume router RAM; check `name_count` after applying.
@@ -25,6 +25,9 @@ Large lists consume router RAM; check `name_count` after applying.
 ## Example Usage
 
 ```terraform
+# DNS adlists require RouterOS 7.15 or newer, and DNS caching must be enabled
+# (see routeros_ip_dns).
+
 resource "routeros_ip_dns_adlist" "stevenblack" {
   # router = "my-router"  # which router to target; omit for the default
   url        = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
@@ -50,19 +53,20 @@ resource "routeros_ip_dns_adlist" "staged" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the adlist entry is disabled.
 * `file` - (Optional) Type: `string`. Name of a blocklist file already present on the router. Mutually exclusive with `url`.
-* `match_count` - (Read-only) Type: `int`. Read-only: number of queries blocked by this list.
-* `name_count` - (Read-only) Type: `int`. Read-only: number of names loaded from this list.
 * `ssl_verify` - (Optional) Type: `bool`. Verify the TLS certificate when downloading `url`.
 * `url` - (Optional) Type: `string`. HTTP(S) URL of a hosts-format or adblock-format blocklist. Mutually exclusive with `file`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `match_count` - (Read-only) Type: `number`. Read-only: number of queries blocked by this list.
+* `name_count` - (Read-only) Type: `number`. Read-only: number of names loaded from this list.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 

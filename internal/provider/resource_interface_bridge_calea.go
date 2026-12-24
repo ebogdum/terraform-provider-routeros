@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeCaleaResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeCaleaResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeCaleaResource struct {
@@ -46,7 +42,7 @@ type InterfaceBridgeCaleaModel struct {
 	StpHelloTime      types.String `tfsdk:"stp_hello_time"`
 	StpForwardDelay   types.String `tfsdk:"stp_forward_delay"`
 	StpFlags          types.String `tfsdk:"stp_flags"`
-	SrcPort           types.String `tfsdk:"src_port"`
+	SrcPort           csvSetValue  `tfsdk:"src_port"`
 	SrcMacAddress     types.String `tfsdk:"src_mac_address"`
 	SrcAddress6       types.String `tfsdk:"src_address6"`
 	SrcAddress        types.String `tfsdk:"src_address"`
@@ -69,7 +65,7 @@ type InterfaceBridgeCaleaModel struct {
 	InInterface       types.String `tfsdk:"in_interface"`
 	InBridgeList      types.String `tfsdk:"in_bridge_list"`
 	InBridge          types.String `tfsdk:"in_bridge"`
-	DstPort           types.String `tfsdk:"dst_port"`
+	DstPort           csvSetValue  `tfsdk:"dst_port"`
 	DstMacAddress     types.String `tfsdk:"dst_mac_address"`
 	DstAddress6       types.String `tfsdk:"dst_address6"`
 	DstAddress        types.String `tfsdk:"dst_address"`
@@ -104,11 +100,11 @@ func (r *InterfaceBridgeCaleaResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceBridgeCaleaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Bridge CALEA creates a session that drops the management connection on CHR. Skipped.",
+		Description: "Manages the RouterOS `/interface/bridge/calea` menu. Lawful interception rules. Setting one up can drop your management connection.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vlan_priority": schema.StringAttribute{
@@ -192,6 +188,7 @@ func (r *InterfaceBridgeCaleaResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `stp-flags`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `src-port`.",
@@ -307,6 +304,7 @@ func (r *InterfaceBridgeCaleaResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `in-bridge`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dst-port`.",
@@ -388,8 +386,8 @@ func (r *InterfaceBridgeCaleaResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -838,6 +836,10 @@ func (r *InterfaceBridgeCaleaResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge/calea matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -932,9 +934,9 @@ func interfaceBridgeCaleaApply(ctx context.Context, obj client.Object, m *Interf
 		m.StpFlags = types.StringNull()
 	}
 	if v, ok := obj["src-port"]; ok && v != "" {
-		m.SrcPort = types.StringValue(v)
+		m.SrcPort = newCSVSetValue(v)
 	} else {
-		m.SrcPort = types.StringNull()
+		m.SrcPort = newCSVSetNull()
 	}
 	if v, ok := obj["src-mac-address"]; ok && v != "" {
 		m.SrcMacAddress = types.StringValue(v)
@@ -1047,9 +1049,9 @@ func interfaceBridgeCaleaApply(ctx context.Context, obj client.Object, m *Interf
 		m.InBridge = types.StringNull()
 	}
 	if v, ok := obj["dst-port"]; ok && v != "" {
-		m.DstPort = types.StringValue(v)
+		m.DstPort = newCSVSetValue(v)
 	} else {
-		m.DstPort = types.StringNull()
+		m.DstPort = newCSVSetNull()
 	}
 	if v, ok := obj["dst-mac-address"]; ok && v != "" {
 		m.DstMacAddress = types.StringValue(v)

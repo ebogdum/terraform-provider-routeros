@@ -2,12 +2,12 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_w60g"
 description: |-
-  Requires 60GHz wAP60G hardware
+  Reads the RouterOS `/interface/w60g` menu.
 ---
 
 # Data Source: routeros_interface_w60g
 
-Requires 60GHz wAP60G hardware
+Reads the RouterOS `/interface/w60g` menu.
 
 ## Example Usage
 
@@ -23,31 +23,12 @@ data "routeros_interface_w60g" "w60g_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `arp` - (Optional) Type: `string`. Read more >>.
-* `arp_timeout` - (Optional) Type: `string`. ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in /ip settings , default is 30s.
-* `comment` - (Optional) Type: `string`. Short description of the interface.
-* `disabled` - (Optional) Type: `string`. Whether interface is disabled.
-* `frequency` - (Optional) Type: `string`. Frequency used in communication (Only active on bridge device).
-* `isolate_stations` - (Optional) Type: `string`. Don't allow communication between connected clients (from RouterOS 6.41).
-* `l2mtu` - (Optional) Type: `string`. Layer2 Maximum transmission unit.
-* `mac_address` - (Optional) Type: `string`. MAC address of the radio interface.
-* `mdmg_fix` - (Optional) Type: `string`. Experimental feature working only on wAP60Gx3 devices, providing better point to multi point stability in some cases.
-* `mode` - (Optional) Type: `string`. Operation mode.
-* `mtu` - (Optional) Type: `string`. Layer3 Maximum transmission unit.
-* `name` - (Optional) Type: `string`. Name of the interface.
-* `password` - (Optional) Type: `string`. Password used for AES encryption. **Sensitive.**
-* `put_stations_in_bridge` - (Optional) Type: `string`. Put newly created station device interfaces in this bridge.
-* `region` - (Optional) Type: `string`. Parameter to limit frequency use.
-* `scan_list` - (Optional) Type: `string`. Scan list to limit connectivity over frequencies in station mode.
-* `ssid` - (Optional) Type: `string`. SSID (service set identifier) is a name that identifies wireless network.
-* `tx_sector` - (Optional) Type: `string`. Disables beamforming and locks to selected radiation pattern.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`. Sensitive. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.

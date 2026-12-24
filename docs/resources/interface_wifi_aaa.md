@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_aaa"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/aaa` menu.
 ---
 
 # Resource: routeros_interface_wifi_aaa
@@ -33,26 +33,27 @@ resource "routeros_interface_wifi_aaa" "aaa_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `called_format` - (Optional) Type: `string`.
-* `calling_format` - (Optional) Type: `string`.
-* `comment` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
-* `interim_update` - (Optional) Type: `string`.
-* `mac_caching` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `nas_identifier` - (Optional) Type: `string`.
-* `password_format` - (Optional) Type: `string`.
-* `username_format` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `called_format` - (Optional) Type: `string`. RouterOS `called-format`.
+* `calling_format` - (Optional) Type: `string`. RouterOS `calling-format`.
+* `comment` - (Optional) Type: `string`. Free-form comment.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `mac_caching` - (Optional) Type: `string`. RouterOS `mac-caching`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `nas_identifier` - (Optional) Type: `string`. RouterOS `nas-identifier`.
+* `password_format` - (Optional) Type: `string`. RouterOS `password-format`.
+* `username_format` - (Optional) Type: `string`. RouterOS `username-format`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -61,6 +62,6 @@ terraform import routeros_interface_wifi_aaa.example '*3'
 # Named router
 terraform import routeros_interface_wifi_aaa.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_wifi_aaa.example 'home/my-resource-name'
 ```

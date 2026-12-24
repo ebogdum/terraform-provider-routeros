@@ -2,12 +2,12 @@
 subcategory: "Firewall"
 page_title: "RouterOS: routeros_ip_firewall_address_list"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/firewall/address-list` menu.
 ---
 
 # Data Source: routeros_ip_firewall_address_list
 
-Manages the RouterOS `/ip/firewall/address-list` menu.
+Reads the RouterOS `/ip/firewall/address-list` menu.
 
 ## Example Usage
 
@@ -23,21 +23,12 @@ data "routeros_ip_firewall_address_list" "address_list_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `address` - (Required) Type: `string`. Default: `10.255.255.0/30`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `list` - (Required) Type: `string`. Default: `tf_acc_list`.
-* `parent` - (Optional) Type: `int`. Default: `4.294967295e+09`.
-* `timeout` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `creation_time` - Type: `string`.
-* `dynamic` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

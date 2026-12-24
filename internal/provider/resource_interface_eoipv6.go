@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceEoipv6Resource{}
 	_ resource.ResourceWithImportState = &InterfaceEoipv6Resource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceEoipv6Resource struct {
@@ -69,11 +65,11 @@ func (r *InterfaceEoipv6Resource) Configure(_ context.Context, req resource.Conf
 
 func (r *InterfaceEoipv6Resource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/eoipv6`.",
+		Description: "Manages the RouterOS `/interface/eoipv6` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"loop_protect_send_interval": schema.StringAttribute{
@@ -114,12 +110,12 @@ func (r *InterfaceEoipv6Resource) Schema(_ context.Context, _ resource.SchemaReq
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 			},
 			"arp_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -135,41 +131,41 @@ func (r *InterfaceEoipv6Resource) Schema(_ context.Context, _ resource.SchemaReq
 				Optional:    true,
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipsec-secret`.",
 			},
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"remote_address": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `remote-address`.",
 			},
 			"tunnel_id": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `tunnel-id`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -394,6 +390,10 @@ func (r *InterfaceEoipv6Resource) ImportState(ctx context.Context, req resource.
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/eoipv6 matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

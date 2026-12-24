@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPServerOptionResource{}
 	_ resource.ResourceWithImportState = &IPDHCPServerOptionResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPDHCPServerOptionResource struct {
@@ -55,16 +51,16 @@ func (r *IPDHCPServerOptionResource) Configure(_ context.Context, req resource.C
 
 func (r *IPDHCPServerOptionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/dhcp-server/option`.",
+		Description: "Manages the RouterOS `/ip/dhcp-server/option` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"code": schema.Int64Attribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `code`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -74,24 +70,24 @@ func (r *IPDHCPServerOptionResource) Schema(_ context.Context, _ resource.Schema
 			"force": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `force`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"raw_value": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raw-value`.",
 			},
 			"value": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `value`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -240,6 +236,10 @@ func (r *IPDHCPServerOptionResource) ImportState(ctx context.Context, req resour
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/dhcp-server/option matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -254,7 +254,6 @@ func iPDHCPServerOptionApply(ctx context.Context, obj client.Object, m *IPDHCPSe
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["code"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Code = types.Int64Value(n)
 		} else {

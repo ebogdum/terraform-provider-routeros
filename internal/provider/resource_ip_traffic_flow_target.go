@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPTrafficFlowTargetResource{}
 	_ resource.ResourceWithImportState = &IPTrafficFlowTargetResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPTrafficFlowTargetResource struct {
@@ -61,11 +57,11 @@ func (r *IPTrafficFlowTargetResource) Configure(_ context.Context, req resource.
 
 func (r *IPTrafficFlowTargetResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Discovered; required dst-address must be valid",
+		Description: "Manages the RouterOS `/ip/traffic-flow/target` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"v9_template_timeout": schema.StringAttribute{
@@ -81,45 +77,45 @@ func (r *IPTrafficFlowTargetResource) Schema(_ context.Context, _ resource.Schem
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"v9": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `v9`.",
 			},
 			"v9_ipfix_template_refresh": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `v9-ipfix-template-refresh`.",
 			},
 			"v9_ipfix_template_timeout": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `v9-ipfix-template-timeout`.",
 			},
 			"version": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `version`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"1", "5", "9", "ipfix"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -280,6 +276,10 @@ func (r *IPTrafficFlowTargetResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/traffic-flow/target matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -320,7 +320,6 @@ func iPTrafficFlowTargetApply(ctx context.Context, obj client.Object, m *IPTraff
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -344,7 +343,6 @@ func iPTrafficFlowTargetApply(ctx context.Context, obj client.Object, m *IPTraff
 		}
 	}
 	if v, ok := obj["v9-ipfix-template-refresh"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.V9IpfixTemplateRefresh = types.Int64Value(n)
 		} else {
@@ -354,7 +352,6 @@ func iPTrafficFlowTargetApply(ctx context.Context, obj client.Object, m *IPTraff
 		m.V9IpfixTemplateRefresh = types.Int64Null()
 	}
 	if v, ok := obj["v9-ipfix-template-timeout"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.V9IpfixTemplateTimeout = types.Int64Value(n)
 		} else {

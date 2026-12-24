@@ -2,12 +2,14 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wireless"
 description: |-
-  802.11abgn interface needs a master-interface from the physical wireless hardware. Skipped on CHR.
+  Manages the RouterOS `/interface/wireless` menu.
 ---
 
 # Resource: routeros_interface_wireless
 
-802.11abgn interface needs a master-interface from the physical wireless hardware. Skipped on CHR.
+Manages the RouterOS `/interface/wireless` menu.
+
+A virtual interface needs the `master_interface` of a physical one.
 
 ## Example Usage
 
@@ -113,7 +115,7 @@ resource "routeros_interface_wireless" "wireless_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `adaptive_noise_immunity` - (Optional) Type: `string`. This property is only effective for cards based on Atheros chipset.
 * `allow_sharedkey` - (Optional) Type: `string`. Allow WEP Shared Key clients to connect. Note that no authentication is done for these clients (WEP Shared keys are not compared to anything) - they are just accepted at once (if access list allows that)
 * `ampdu_priorities` - (Optional) Type: `string`. Frame priorities for which AMPDU sending (aggregating frames and sending using block acknowledgment) should get negotiated and used. Using AMPDUs will increase throughput, but may increase latency, therefore, may not be desirable for real-time traffic (voice, video). Due to this, by default AMPDUs are enabled only for best-effort traffic.
@@ -154,14 +156,14 @@ This resource supports the following arguments:
 * `hw_protection_threshold` - (Optional) Type: `string`. Frame protection support property read more >>
 * `hw_retries` - (Optional) Type: `string`. Number of times sending frame is retried without considering it a transmission failure. Data-rate is decreased upon failure and the frame is sent again. Three sequential failures on the lowest supported rate suspend transmission to this destination for the duration of on-fail-retry-time . After that, the frame is sent again. The frame is being retransmitted until transmission success, or until the client is disconnected after disconnect-timeout . The frame can be discarded during this time if frame-lifetime is exceeded.
 * `installation` - (Optional) Type: `string`. Adjusts scan-list to use indoor, outdoor or all frequencies for the country that is set.
-* `interworking_profile` - (Optional) Type: `string`.
+* `interworking_profile` - (Optional) Type: `string`. RouterOS `interworking-profile`.
 * `keepalive_frames` - (Optional) Type: `string`. Applies only if wireless interface is in mode= ap-bridge . If a client has not communicated for around 20 seconds, AP sends a "keepalive-frame". Note , disabling the feature can lead to "ghost" clients in registration-table.
-* `l2mtu` - (Optional) Type: `string`.
-* `mac_address` - (Optional) Type: `string`.
+* `l2mtu` - (Optional) Type: `string`. RouterOS `l2mtu`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
 * `master_interface` - (Optional) Type: `string`. Name of wireless interface that has virtual-ap capability. Virtual AP interface will only work if master interface is in ap-bridge , bridge , station or wds-slave mode. This property is only for virtual AP interfaces.
 * `max_station_count` - (Optional) Type: `string`. Maximum number of associated clients. WDS links also count toward this limit.
-* `mode` - (Optional) Type: `string`. Selection between different station and access point (AP) modes. : station - Basic station mode. Find and connect to acceptable AP. station-wds - Same as station , but create WDS link with AP, using proprietary extension. AP configuration has to allow WDS links with this device. Note that this mode does not use entries in wds. station-pseudobridge - Same as station , but additionally perform MAC address translation of all traffic. Allows interface to be bridged. station-pseudobridge-clone - Same as station-pseudobridge , but use station-bridge-clone-mac address to connect to AP. station-bridge - Provides support for transparent protocol-independent L2 bridging on the station device. RouterOS AP accepts clients in station-bridge mode when enabled using bridge-mode parameter. In this mode, the AP maintains a forwarding table with information on which MAC addresses are reachable over which station device. Only works with RouterOS APs. With station-bridge mode, it is not possible to connect to CAPsMAN controlled CAP. The 'wireless' station-bridge mode, is incompatible with APs running the newer 'wifi' package and vice versa. AP modes: ap-bridge - Basic access point mode. bridge - Same as ap-bridge , but limited to one associated client. wds-slave - Same as ap-bridge , but scan for AP with the same ssid and establishes WDS link. If this link is lost or cannot be established, then continue scanning. If dfs-mode is radar-detect , then APs with enabled hide-ssid will not be found during scanning. Special modes: alignment-only - Put the interface in a continuous transmit mode that is used for aiming the remote antenna. nstreme-dual-slave - allow this interface to be used in nstreme-dual setup. MAC address translation in pseudobridge modes works by inspecting packets and building a table of corresponding IP and MAC addresses. All packets are sent to AP with the MAC address used by pseudobridge, and MAC addresses of received packets are restored from the address translation table. There is a single entry in the address translation table for all non-IP packets, hence more than one host in the bridged network cannot reliably use non-IP protocols. Note: Currently IPv6 doesn't work over Pseudobridge
-* `mtu` - (Optional) Type: `string`.
+* `mode` - (Optional) Type: `string`. Selection between different station and access point (AP) modes. : station - Basic station mode. Find and connect to acceptable AP. station-wds - Same as station , but create WDS link with AP, using proprietary extension. AP configuration has to allow WDS links with this device. Note that this mode does not use entries in wds. station-pseudobridge - Same as station , but additionally perform MAC address translation of all traffic. Allows interface to be bridged. station-pseudobridge-clone - Same as station-pseudobridge , but use station-bridge-clone-mac address to connect to AP. station-bridge - Provides support for transparent protocol-independent L2 bridging on the station device. RouterOS AP accepts clients in station-bridge mode when enabled using bridge-mode parameter. In this mode, the AP maintains a forwarding table with information on which MAC addresses are reachable over which station device. Only works with RouterOS APs. With station-bridge mode, it is not possible to connect to CAPsMAN controlled CAP. The 'wireless' station-bridge mode,  is incompatible with APs running the newer 'wifi' package and vice versa. AP modes: ap-bridge - Basic access point mode. bridge - Same as ap-bridge , but limited to one associated client. wds-slave - Same as ap-bridge , but scan for AP with the same ssid and establishes WDS link. If this link is lost or cannot be established, then continue scanning. If dfs-mode is radar-detect , then APs with enabled hide-ssid will not be found during scanning. Special modes: alignment-only - Put the interface in a continuous transmit mode that is used for aiming the remote antenna. nstreme-dual-slave - allow this interface to be used in nstreme-dual setup. MAC address translation in pseudobridge modes works by inspecting packets and building a table of corresponding IP and MAC addresses. All packets are sent to AP with the MAC address used by pseudobridge, and MAC addresses of received packets are restored from the address translation table. There is a single entry in the address translation table for all non-IP packets, hence more than one host in the bridged network cannot reliably use non-IP protocols. Note: Currently IPv6 doesn't work over Pseudobridge
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
 * `multicast_buffering` - (Optional) Type: `string`. For a client that has power saving, buffer multicast packets until next beacon time. A client should wake up to receive a beacon, by receiving beacon it sees that there are multicast packets pending, and it should wait for multicast packets to be sent.
 * `multicast_helper` - (Optional) Type: `string`. When set to full , multicast packets will be sent with a unicast destination MAC address, resolving multicast problem on the wireless link. This option should be enabled only on the access point, clients should be configured in station-bridge mode. Available starting from v5.15. disabled - disables the helper and sends multicast packets with multicast destination MAC addresses dhcp - dhcp packet mac addresses are changed to unicast mac addresses prior to sending them out full - all multicast packet mac address are changed to unicast mac addresses prior to sending them out default - default choice that currently is set to dhcp . Value can be changed in future releases.
 * `name` - (Optional) Type: `string`. name of the interface
@@ -169,12 +171,12 @@ This resource supports the following arguments:
 * `nv2_cell_radius` - (Optional) Type: `string`. Setting affects the size of contention time slot that AP allocates for clients to initiate connection and also size of time slots used for estimating distance to client. When setting is too small, clients that are farther away may have trouble connecting and/or disconnect with "ranging timeout" error. Although during normal operation the effect of this setting should be negligible, in order to maintain maximum performance, it is advised to not increase this setting if not necessary, so AP is not reserving time that is actually never used, but instead allocates it for actual data transfer. on AP: distance to farthest client in km on station: no effect
 * `nv2_downlink_ratio` - (Optional) Type: `string`. RouterOS `nv2-downlink-ratio`.
 * `nv2_mode` - (Optional) Type: `string`. RouterOS `nv2-mode`.
-* `nv2_noise_floor_offset` - (Optional) Type: `string`.
-* `nv2_preshared_key` - (Optional) Type: `string`. **Sensitive.**
+* `nv2_noise_floor_offset` - (Optional) Type: `string`. RouterOS `nv2-noise-floor-offset`.
+* `nv2_preshared_key` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 * `nv2_qos` - (Optional) Type: `string`. Sets the packet priority mechanism, firstly data from high priority queue is sent, then lower queue priority data until 0 queue priority is reached. When link is full with high priority queue data, lower priority data is not sent. Use it very carefully, setting works on AP frame-priority - manual setting that can be tuned with Mangle rules. default - default setting where small packets receive priority for best latency
-* `nv2_queue_count` - (Optional) Type: `string`.
-* `nv2_security` - (Optional) Type: `string`.
-* `nv2_sync_secret` - (Optional) Type: `string`. RouterOS `nv2-sync-secret`. **Sensitive.**
+* `nv2_queue_count` - (Optional) Type: `string`. RouterOS `nv2-queue-count`.
+* `nv2_security` - (Optional) Type: `string`. RouterOS `nv2-security`.
+* `nv2_sync_secret` - (Optional, Sensitive) Type: `string`. RouterOS `nv2-sync-secret`. **Sensitive.**
 * `on_fail_retry_time` - (Optional) Type: `string`. After third sending failure on the lowest data rate, wait for specified time interval before retrying.
 * `preamble_mode` - (Optional) Type: `string`. Short preamble mode is an option of 802.11b standard that reduces per-frame overhead. On AP: long - Do not use short preamble. short - Announce short preamble capability. Do not accept connections from clients that do not have this capability. both - Announce short preamble capability. On station: long - do not use short preamble. short - do not connect to AP if it does not support short preamble. both - Use short preamble if AP supports it.
 * `prism_cardtype` - (Optional) Type: `string`. Specify type of the installed Prism wireless card.
@@ -182,8 +184,8 @@ This resource supports the following arguments:
 * `rate_selection` - (Optional) Type: `string`. Starting from v5.9 default value is advanced since legacy mode was inefficient.
 * `rate_set` - (Optional) Type: `string`. Two options are available: default - default basic and supported rate sets are used. Values from basic-rates and supported-rates parameters have no effect. configured - use values from basic-rates , supported-rates , basic-mcs , mcs . Read more >> .
 * `rx_chains` - (Optional) Type: `string`. Which antennas to use for receive. In current MikroTik routers, both RX and TX chain must be enabled, for the chain to be enabled.
-* `rx_ht_chain_names` - (Optional) Type: `string`.
-* `rx_ht_chains` - (Optional) Type: `string`.
+* `rx_ht_chain_names` - (Optional) Type: `string`. RouterOS `rx-ht-chain-names`.
+* `rx_ht_chains` - (Optional) Type: `string`. RouterOS `rx-ht-chains`.
 * `scan_list` - (Optional) Type: `string`. The default value is all channels from selected band that are supported by card and allowed by the country and frequency-mode settings (this list can be seen in info ). For default scan list in 5ghz band channels are taken with 20MHz step, in 5ghz-turbo band - with 40MHz step, for all other bands - with 5MHz step. If scan-list is specified manually, then all matching channels are taken. (Example: scan-list = default,5200-5245,2412-2427 - This will use the default value of scan list for current band, and add to it supported frequencies from 5200-5245 or 2412-2427 range.) Since RouterOS v6.0 with Winbox or Webfig, for inputting of multiple frequencies, add each frequency or range of frequencies into separate multiple scan-lists. Using a comma to separate frequencies is no longer supported in Winbox/Webfig since v6.0. Since RouterOS v6.35 (wireless-rep) scan-list support step feature where it is possible to manually specify the scan step. Example: scan-list = 5500-5600:20 will generate such scan-list values 5500,5520,5540,5560,5580,5600
 * `secondary_frequency` - (Optional) Type: `string`. RouterOS `secondary-frequency`.
 * `security_profile` - (Optional) Type: `string`. Name of profile from security-profiles
@@ -194,8 +196,8 @@ This resource supports the following arguments:
 * `supported_rates_b` - (Optional) Type: `string`. List of supported rates, used for 2ghz-b , 2ghz-b/g and 2ghz-b/g/n bands. Two devices will communicate only using rates that are supported by both devices. This property has effect only when value of rate-set is configured .
 * `tdma_period_size` - (Optional) Type: `string`. Specifies TDMA period in milliseconds. It could help on the longer distance links, it could slightly increase bandwidth, while latency is increased too.
 * `tx_chains` - (Optional) Type: `string`. Which antennas to use for transmitting. In current MikroTik routers, both RX and TX chain must be enabled, for the chain to be enabled.
-* `tx_ht_chain_names` - (Optional) Type: `string`.
-* `tx_ht_chains` - (Optional) Type: `string`.
+* `tx_ht_chain_names` - (Optional) Type: `string`. RouterOS `tx-ht-chain-names`.
+* `tx_ht_chains` - (Optional) Type: `string`. RouterOS `tx-ht-chains`.
 * `tx_power` - (Optional) Type: `string`. For 802.11ac wireless interface it's total power but for 802.11a/b/g/n it's power per chain.
 * `tx_power_mode` - (Optional) Type: `string`. sets up tx-power mode for wireless card default - use values stored in the card all-rates-fixed - use same transmit power for all data rates. Can damage the card if transmit power is set above rated value of the card for used rate. manual-table - define transmit power for each rate separately. Can damage the card if transmit power is set above rated value of the card for used rate. card-rates - use transmit power calculated for each rate based on value of tx-power parameter. Legacy mode only compatible with currently discontinued products.
 * `update_stats_interval` - (Optional) Type: `string`. How often to request update of signals strength and ccq values from clients. Access to registration-table also triggers update of these values. This is proprietary extension.
@@ -208,18 +210,19 @@ This resource supports the following arguments:
 * `wds_default_cost` - (Optional) Type: `string`. Initial bridge port cost of the WDS links.
 * `wds_ignore_ssid` - (Optional) Type: `string`. By default, WDS link between two APs can be created only when they work on the same frequency and have the same SSID value. If this property is set to yes , then SSID of the remote AP will not be checked. This property has no effect on connections from clients in station-wds mode. It also does not work if wds-mode is static-mesh or dynamic-mesh .
 * `wds_mode` - (Optional) Type: `string`. Controls how WDS links with other devices (APs and clients in station-wds mode) are established. disabled does not allow WDS links. static only allows WDS links that are manually configured in WDS dynamic also allows WDS links with devices that are not configured in WDS, by creating required entries dynamically. Such dynamic WDS entries are removed automatically after the connection with the other AP is lost. -mesh modes use different (better) method for establishing link between AP, that is not compatible with APs in non-mesh mode. This method avoids one-sided WDS links that are created only by one of the two APs. Such links cannot pass any data.When AP or station is establishing WDS connection with another AP, it uses connect-list to check whether this connection is allowed. If station in station-wds mode is establishing connection with AP, AP uses access-list to check whether this connection is allowed.If mode is station-wds, then this property has no effect.
-* `wireless_protocol` - (Optional) Type: `string`. Specifies protocol used on wireless interface; unspecified - protocol mode used on previous RouterOS versions (v3.x, v4.x). Nstreme is enabled by old enable-nstreme setting, Nv2 configuration is not possible. any : on AP - regular 802.11 Access Point or Nstreme Access Point; on station - selects Access Point without specific sequence, it could be changed by connect-list rules. nstreme - enables Nstreme protocol (the same as old enable-nstreme setting). nv2 - enables Nv2 protocol. nv2 nstreme : on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point. nv2 nstreme 802.11 - on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point, then for regular 802.11 Access Point. Warning! Nv2 doesn't have support for Virtual AP
-* `wmm_support` - (Optional) Type: `string`. Specifies whether to enable WMM . Only applies to bands B and G. Other bands will have it enabled regardless of this setting
+* `wireless_protocol` - (Optional) Type: `string`. Specifies protocol used on wireless interface; unspecified - protocol mode used on previous RouterOS versions (v3.x, v4.x). Nstreme is enabled by old enable-nstreme setting, Nv2 configuration is not possible. any  : on AP - regular 802.11 Access Point or Nstreme Access Point; on station - selects Access Point without specific sequence, it could be changed by connect-list rules. nstreme - enables Nstreme protocol (the same as old enable-nstreme setting). nv2 - enables Nv2 protocol. nv2 nstreme  : on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point. nv2 nstreme 802.11 - on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point, then for regular 802.11 Access Point. Warning! Nv2 doesn't have support for Virtual AP
+* `wmm_support` - (Optional) Type: `string`. Specifies whether to enable WMM .  Only applies to bands B and G. Other bands will have it enabled regardless of this setting
 * `wps_mode` - (Optional) Type: `string`. Read more >>
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -228,6 +231,6 @@ terraform import routeros_interface_wireless.example '*3'
 # Named router
 terraform import routeros_interface_wireless.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_wireless.example 'home/my-resource-name'
 ```

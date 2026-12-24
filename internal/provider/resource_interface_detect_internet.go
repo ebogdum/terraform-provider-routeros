@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -19,8 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceDetectInternetResource{}
 	_ resource.ResourceWithImportState = &InterfaceDetectInternetResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type InterfaceDetectInternetResource struct {
@@ -55,33 +52,33 @@ func (r *InterfaceDetectInternetResource) Configure(_ context.Context, req resou
 
 func (r *InterfaceDetectInternetResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/detect-internet`.",
+		Description: "Manages the RouterOS `/interface/detect-internet` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"detect_interface_list": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `detect-interface-list`.",
 			},
 			"internet_interface_list": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `internet-interface-list`.",
 			},
 			"lan_interface_list": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `lan-interface-list`.",
 			},
 			"request_interval": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `request-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"wan_interface_list": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `wan-interface-list`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -187,7 +184,6 @@ func interfaceDetectInternetUpsert(ctx context.Context, reg *client.Registry, pl
 func interfaceDetectInternetApply(ctx context.Context, obj client.Object, m *InterfaceDetectInternetModel) {
 	_ = ctx
 	if v, ok := obj["detect-interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.DetectInterfaceList = types.StringValue(v)
 		} else {
@@ -195,7 +191,6 @@ func interfaceDetectInternetApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["internet-interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.InternetInterfaceList = types.StringValue(v)
 		} else {
@@ -203,7 +198,6 @@ func interfaceDetectInternetApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["lan-interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.LanInterfaceList = types.StringValue(v)
 		} else {
@@ -211,7 +205,6 @@ func interfaceDetectInternetApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["request-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.RequestInterval = newDurationValue(v)
 		} else {
@@ -219,7 +212,6 @@ func interfaceDetectInternetApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["wan-interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.WanInterfaceList = types.StringValue(v)
 		} else {

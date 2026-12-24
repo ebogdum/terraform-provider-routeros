@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWireguardPeersResource{}
 	_ resource.ResourceWithImportState = &InterfaceWireguardPeersResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWireguardPeersResource struct {
@@ -32,7 +28,7 @@ type InterfaceWireguardPeersResource struct {
 
 type InterfaceWireguardPeersModel struct {
 	ID                     types.String  `tfsdk:"id"`
-	AllowedAddress         types.String  `tfsdk:"allowed_address"`
+	AllowedAddress         csvSetValue   `tfsdk:"allowed_address"`
 	ClientAddress          types.String  `tfsdk:"client_address"`
 	ClientAllowedAddress   types.String  `tfsdk:"client_allowed_address"`
 	ClientConfig           types.String  `tfsdk:"client_config"`
@@ -80,57 +76,58 @@ func (r *InterfaceWireguardPeersResource) Configure(_ context.Context, req resou
 
 func (r *InterfaceWireguardPeersResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Peer attached to a /interface/wireguard interface. Set the `interface`\nattribute to an existing WireGuard interface name.\n",
+		Description: "Manages the RouterOS `/interface/wireguard/peers` menu. Set `interface` to the name of an existing WireGuard interface.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allowed_address": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allowed-address`.",
 			},
 			"client_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-address`.",
 			},
 			"client_allowed_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-allowed-address`.",
 			},
 			"client_config": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-config`.",
 			},
 			"client_dns": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-dns`.",
 			},
 			"client_endpoint": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-endpoint`.",
 			},
 			"client_keepalive": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-keepalive`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"client_listen_port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-listen-port`.",
 			},
 			"client_qr": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-qr`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -139,11 +136,11 @@ func (r *InterfaceWireguardPeersResource) Schema(_ context.Context, _ resource.S
 			},
 			"current_endpoint_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `current-endpoint-address`.",
 			},
 			"current_endpoint_port": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `current-endpoint-port`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -152,79 +149,79 @@ func (r *InterfaceWireguardPeersResource) Schema(_ context.Context, _ resource.S
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"endpoint": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `endpoint`.",
 			},
 			"endpoint_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `endpoint-address`.",
 			},
 			"endpoint_port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `endpoint-port`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"last_handshake": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-handshake`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"persistent_keepalive": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `persistent-keepalive`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"preshared_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `preshared-key`.",
 			},
 			"private_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `private-key`.",
 			},
 			"public_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `public-key`.",
 			},
 			"responder": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `responder`.",
 			},
 			"rx": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx`.",
 			},
 			"tx": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -451,6 +448,10 @@ func (r *InterfaceWireguardPeersResource) ImportState(ctx context.Context, req r
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wireguard/peers matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -466,9 +467,9 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["allowed-address"]; ok {
 		if v != "" {
-			m.AllowedAddress = types.StringValue(v)
+			m.AllowedAddress = newCSVSetValue(v)
 		} else {
-			m.AllowedAddress = types.StringNull()
+			m.AllowedAddress = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["client-address"]; ok {
@@ -514,7 +515,6 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["client-listen-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.ClientListenPort = types.Int64Value(n)
 		} else {
@@ -545,7 +545,6 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["current-endpoint-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.CurrentEndpointPort = types.Int64Value(n)
 		} else {
@@ -587,7 +586,6 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["endpoint-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.EndpointPort = types.Int64Value(n)
 		} else {
@@ -629,7 +627,6 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 	// in m.PresharedKey already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["preshared-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.PresharedKey = types.StringValue(v)
 		} else {
@@ -643,7 +640,6 @@ func interfaceWireguardPeersApply(ctx context.Context, obj client.Object, m *Int
 	// in m.PrivateKey already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["private-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.PrivateKey = types.StringValue(v)
 		} else {

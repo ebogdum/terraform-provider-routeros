@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &FileResource{}
 	_ resource.ResourceWithImportState = &FileResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type FileResource struct {
@@ -70,103 +66,103 @@ func (r *FileResource) Configure(_ context.Context, req resource.ConfigureReques
 
 func (r *FileResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Creating a file via REST requires writing the contents in a follow-up call; not in the acc-test fast path.",
+		Description: "Manages the RouterOS `/file` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"backup": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `backup`.",
 			},
 			"basename": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `basename`.",
 			},
 			"container": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `container`.",
 			},
 			"contents": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `contents`.",
 			},
 			"directory": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `directory`.",
 			},
 			"family": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `family`.",
 			},
 			"file_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `file-name`.",
 			},
 			"file_share_url": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `file-share-url`.",
 			},
 			"hasvpn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hasvpn`.",
 			},
 			"invalid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"invalidfile": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalidfile`.",
 			},
 			"last_modified": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-modified`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nondir": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nondir`.",
 			},
 			"restore": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `restore`.",
 			},
 			"share": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `share`.",
 			},
 			"shared": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `shared`.",
 			},
 			"size": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `size`.",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"unshare": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `unshare`.",
 			},
 			"valid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `valid`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -297,6 +293,10 @@ func (r *FileResource) ImportState(ctx context.Context, req resource.ImportState
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /file matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -325,7 +325,6 @@ func fileApply(ctx context.Context, obj client.Object, m *FileModel) {
 		}
 	}
 	if v, ok := obj["container"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Container = types.Int64Value(n)
 		} else {
@@ -349,7 +348,6 @@ func fileApply(ctx context.Context, obj client.Object, m *FileModel) {
 		}
 	}
 	if v, ok := obj["family"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Family = types.Int64Value(n)
 		} else {

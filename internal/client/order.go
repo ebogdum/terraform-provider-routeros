@@ -2,27 +2,30 @@ package client
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
 	"sort"
 	"sync"
 )
 
-// orderLocks serialises PlaceOrdered per (router-name, menuPath) within a
-// single client. Keyed locally rather than globally so two clients pointing
-// at the same base URL but configured separately do not share a lock.
-func (c *Client) lockFor(router, menuPath string) *sync.Mutex {
+func (c *Client) lockFor(menuPath string) *sync.Mutex {
 	c.orderLocksMu.Lock()
 	defer c.orderLocksMu.Unlock()
 	if c.orderLocks == nil {
 		c.orderLocks = map[string]*sync.Mutex{}
 	}
-	k := router + "|" + menuPath
-	mu, ok := c.orderLocks[k]
+	mu, ok := c.orderLocks[menuPath]
 	if !ok {
 		mu = &sync.Mutex{}
-		c.orderLocks[k] = mu
+		c.orderLocks[menuPath] = mu
 	}
 	return mu
 }
+
+// ErrNoOrderedPeers means a rule could not be placed because no other rule with
+// a position was created or changed in the same run.
+var ErrNoOrderedPeers = errors.New("no other rule with a position was created or changed in this apply")
 
 // PlaceOrdered moves thisID into the correct slot within menuPath relative to
 // other Terraform-managed rules whose positions are recorded in the
@@ -41,8 +44,8 @@ func (c *Client) lockFor(router, menuPath string) *sync.Mutex {
 //
 // Nothing is written into rule comments. Position lives only in TF state +
 // the in-memory registry map.
-func (c *Client) PlaceOrdered(ctx context.Context, router, menuPath, thisID string, thisPosition int64, snapshot map[string]int64) error {
-	mu := c.lockFor(router, menuPath)
+func (c *Client) PlaceOrdered(ctx context.Context, menuPath, thisID string, thisPosition int64, snapshot map[string]int64) error {
+	mu := c.lockFor(menuPath)
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -77,6 +80,9 @@ func (c *Client) PlaceOrdered(ctx context.Context, router, menuPath, thisID stri
 
 	// A lone managed rule has no peer to sort against.
 	if len(desired) < 2 {
+		if len(rows) > 1 {
+			return ErrNoOrderedPeers
+		}
 		return nil
 	}
 
@@ -134,4 +140,67 @@ func (c *Client) moveAfter(ctx context.Context, menuPath string, rows []Object, 
 		}
 	}
 	return c.MoveToEnd(ctx, menuPath, thisID)
+}
+
+// ArrangeInOrder moves the listed rows so that they appear in ids' order. Rows
+// not listed keep their place relative to their neighbours.
+func (c *Client) ArrangeInOrder(ctx context.Context, menuPath string, ids []string) error {
+	for i, id := range ids {
+		if slices.Contains(ids[:i], id) {
+			return fmt.Errorf("routeros: %s: rule %s is listed twice", menuPath, id)
+		}
+	}
+	mu := c.lockFor(menuPath)
+	mu.Lock()
+	defer mu.Unlock()
+	current, err := c.OrderOf(ctx, menuPath, ids)
+	if err != nil {
+		return err
+	}
+	if len(current) != len(ids) {
+		return fmt.Errorf("routeros: %s has only %d of the %d listed rules: %v", menuPath, len(current), len(ids), current)
+	}
+	for i := len(ids) - 2; i >= 0; i-- {
+		at := slices.Index(current, ids[i])
+		if at+1 < len(current) && current[at+1] == ids[i+1] {
+			continue
+		}
+		if err := c.Move(ctx, menuPath, ids[i], ids[i+1]); err != nil {
+			return err
+		}
+		current = slices.Delete(current, at, at+1)
+		current = slices.Insert(current, slices.Index(current, ids[i+1]), ids[i])
+	}
+	return nil
+}
+
+// OrderOf returns the listed ids that exist, in the order the device has them.
+func (c *Client) OrderOf(ctx context.Context, menuPath string, ids []string) ([]string, error) {
+	rows, err := c.List(ctx, menuPath)
+	if err != nil {
+		return nil, err
+	}
+	return OrderIn(rows, ids), nil
+}
+
+// OrderIn returns the ids of the listed rows, in row order.
+func OrderIn(rows []Object, ids []string) []string {
+	out := []string{}
+	for _, r := range rows {
+		if slices.Contains(ids, r[".id"]) {
+			out = append(out, r[".id"])
+		}
+	}
+	return out
+}
+
+// StaticIDs returns the ids of all rows RouterOS did not create itself.
+func StaticIDs(rows []Object) []string {
+	out := []string{}
+	for _, r := range rows {
+		if dynamic, err := ParseBool(r["dynamic"]); err != nil || !dynamic {
+			out = append(out, r[".id"])
+		}
+	}
+	return out
 }

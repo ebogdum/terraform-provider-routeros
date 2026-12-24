@@ -10,7 +10,7 @@ description: |-
 Example: stand up a self-signed Certificate Authority on the router and
 sign a leaf certificate (suitable for HTTPS/WebFig, OVPN server, IPsec, etc.).
 
-The /certificate/sign action is per-row -- the cert to sign is selected
+The /certificate/sign action is per-row - the cert to sign is selected
 via the action's `target_id` attribute, which references the cert
 resource's `.id`. Change the action's `trigger` to "v2" etc. to re-sign.
 

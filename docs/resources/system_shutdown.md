@@ -2,14 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_shutdown"
 description: |-
-  Powers off the router. Verified working against a CHR VM. Skipped from the
+  Runs the RouterOS `/system/shutdown` command. Change `trigger` to run it again.
 ---
 
 # Resource: routeros_system_shutdown
 
-Powers off the router. Verified working against a CHR VM. Skipped from the
-general suite because it terminates the test target.
+Runs the RouterOS `/system/shutdown` command. Change `trigger` to run it again.
 
+Powers the router off. Someone has to switch it on again by hand.
 
 ## Example Usage
 
@@ -23,13 +23,14 @@ resource "routeros_system_shutdown" "shutdown_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `output` - (Read-only) Type: `list`. Server response rows.
-* `params` - (Optional) Type: `map`. Extra parameters forwarded to RouterOS verbatim. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
-* `target_id` - (Optional) Type: `string`. RouterOS .id of the row this action targets. Required by per-row actions (e.g. /certificate/sign, /interface/reset-counters, /disk/format).
-* `trigger` - (Optional) Type: `string`. Change to force re-execution.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `params` - (Optional, Sensitive) Type: `map`. Parameters of the command, sent to RouterOS as they are. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
+* `target_id` - (Optional) Type: `string`. RouterOS `.id` of the row the command works on. Commands that work on one row need it.
+* `trigger` - (Optional) Type: `string`. Change it to run the command again.
 
 ## Attribute Reference
 
-* `id` - Hash of the inputs that produced this run.
+This resource exports the following attributes in addition to the arguments above:
 
+* `output` - (Read-only, Sensitive) Type: `list`. Rows the command returned.
+* `id` - (Read-only) Type: `string`. Random identifier of this run.

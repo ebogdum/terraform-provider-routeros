@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &QueueTreeResource{}
 	_ resource.ResourceWithImportState = &QueueTreeResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type QueueTreeResource struct {
@@ -64,11 +60,11 @@ func (r *QueueTreeResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *QueueTreeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/queue/tree`.",
+		Description: "Manages the RouterOS `/queue/tree` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"bucket_size": schema.StringAttribute{
@@ -80,18 +76,18 @@ func (r *QueueTreeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-limit`.",
 			},
 			"burst_threshold": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-threshold`.",
 			},
 			"burst_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-time`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -107,50 +103,51 @@ func (r *QueueTreeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-at`.",
 			},
 			"max_limit": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-limit`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"packet_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packet-mark`.",
 			},
 			"parent": schema.StringAttribute{
 				Required:    true,
 				Description: "Parent queue (\"global\" for top-level, or another queue's name/id).",
 			},
 			"place_before_ros": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "",
+				Computed:           true,
+				Description:        "Never filled by RouterOS.",
+				DeprecationMessage: "RouterOS has no such property. Remove references to it.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"queue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `queue`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"place_before": schema.StringAttribute{
-				Computed:    true,
-				Description: "RouterOS .id (e.g. *3) of the entry this one should be moved before. Use to enforce explicit ordering on ordered menus.",
+				Computed:           true,
+				Description:        "Always null: RouterOS does not order the queue tree.",
+				DeprecationMessage: "RouterOS does not order the queue tree. Remove references to it.",
 			},
 		},
 	}
@@ -210,17 +207,6 @@ func (r *QueueTreeResource) Create(ctx context.Context, req resource.CreateReque
 	if err != nil {
 		resp.Diagnostics.AddError("Create /queue/tree failed", err.Error())
 		return
-	}
-	if !(plan.PlaceBefore.IsNull() || plan.PlaceBefore.IsUnknown() || plan.PlaceBefore.ValueString() == "") {
-		if err := c.Move(ctx, "/queue/tree", obj[".id"], plan.PlaceBefore.ValueString()); err != nil {
-			resp.Diagnostics.AddError("Move /queue/tree failed", err.Error())
-			return
-		}
-		obj, err = c.GetByID(ctx, "/queue/tree", obj[".id"])
-		if err != nil {
-			resp.Diagnostics.AddError("Re-read after move failed", err.Error())
-			return
-		}
 	}
 	queueTreeApply(ctx, obj, &plan)
 	nullifyUnknownAttrs(&plan)
@@ -314,12 +300,6 @@ func (r *QueueTreeResource) Update(ctx context.Context, req resource.UpdateReque
 	} else {
 		plan.ID = state.ID
 	}
-	if !plan.PlaceBefore.Equal(state.PlaceBefore) && !(plan.PlaceBefore.IsNull() || plan.PlaceBefore.IsUnknown() || plan.PlaceBefore.ValueString() == "") {
-		if err := c.Move(ctx, "/queue/tree", plan.ID.ValueString(), plan.PlaceBefore.ValueString()); err != nil {
-			resp.Diagnostics.AddError("Move /queue/tree failed", err.Error())
-			return
-		}
-	}
 	nullifyUnknownAttrs(&plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -364,6 +344,10 @@ func (r *QueueTreeResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /queue/tree matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -383,7 +367,6 @@ func queueTreeApply(ctx context.Context, obj client.Object, m *QueueTreeModel) {
 		m.BucketSize = types.StringNull()
 	}
 	if v, ok := obj["burst-limit"]; ok {
-		_ = v
 		if v != "" {
 			m.BurstLimit = newRosRateValue(v)
 		} else {
@@ -393,7 +376,6 @@ func queueTreeApply(ctx context.Context, obj client.Object, m *QueueTreeModel) {
 		m.BurstLimit = newRosRateNull()
 	}
 	if v, ok := obj["burst-threshold"]; ok {
-		_ = v
 		if v != "" {
 			m.BurstThreshold = newRosRateValue(v)
 		} else {
@@ -426,7 +408,6 @@ func queueTreeApply(ctx context.Context, obj client.Object, m *QueueTreeModel) {
 		}
 	}
 	if v, ok := obj["limit-at"]; ok {
-		_ = v
 		if v != "" {
 			m.LimitAt = newRosRateValue(v)
 		} else {
@@ -436,7 +417,6 @@ func queueTreeApply(ctx context.Context, obj client.Object, m *QueueTreeModel) {
 		m.LimitAt = newRosRateNull()
 	}
 	if v, ok := obj["max-limit"]; ok {
-		_ = v
 		if v != "" {
 			m.MaxLimit = newRosRateValue(v)
 		} else {
@@ -464,13 +444,6 @@ func queueTreeApply(ctx context.Context, obj client.Object, m *QueueTreeModel) {
 			m.Parent = types.StringValue(v)
 		} else {
 			m.Parent = types.StringNull()
-		}
-	}
-	if v, ok := obj["place_before"]; ok {
-		if v != "" {
-			m.PlaceBeforeRos = types.StringValue(v)
-		} else {
-			m.PlaceBeforeRos = types.StringNull()
 		}
 	}
 	if v, ok := obj["priority"]; ok {

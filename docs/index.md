@@ -1,14 +1,13 @@
 ---
 page_title: "Provider: RouterOS"
 description: |-
-  Manage MikroTik RouterOS 7.x devices through Terraform: every menu, every property, every action.
+  Manage MikroTik RouterOS 7.x devices with Terraform.
 ---
 
 # RouterOS Provider
 
-Manages MikroTik RouterOS 7.x devices over the device's REST API. It covers
-the menus RouterOS exposes: 310 resources, 285 data sources and 75 actions,
-with each property's schema validated against a live router.
+I built this provider to manage MikroTik RouterOS 7.x devices over their REST
+API. It has 320 resources, 286 data sources and 75 actions.
 
 One provider block can manage a single router or a whole fleet through a
 named `routers` map. Every resource, data source and action takes an optional
@@ -18,13 +17,13 @@ named `routers` map. Every resource, data source and action takes an optional
 
 RouterOS is not one API. It is one per board and one per release. A property
 that exists on a hAP ax³ running 7.23 can be missing on a CCR, read-only on a
-CRS, or renamed in the next stable. Whole menus for hardware you do not have
-(CAPsMAN, wireless, LTE, UPS, SFP) are simply absent. The schema here was
-validated against real hardware, but no single device exposes all of it, and
-MikroTik keeps moving things between releases.
+CRS, or renamed in the next stable. I translate the renames I know of for the router in
+use, and every write is first checked against the properties the router accepts. Whole menus for hardware you do not have
+(CAPsMAN, wireless, LTE, UPS, SFP) are simply absent. MikroTik keeps moving things between
+releases.
 
-So expect the occasional rough edge on a board or a RouterOS version that
-differs from the one a given property was checked against. It usually shows up
+I cannot test every board and version, so expect the occasional rough edge on one
+I do not have. It usually shows up
 as a 400 from the device on apply, an attribute that never stops showing a
 diff, or a value that reads back empty.
 
@@ -40,7 +39,7 @@ terraform {
   required_providers {
     routeros = {
       source  = "ebogdum/routeros"
-      version = "~> 3.0"
+      version = "~> 5.0"
     }
   }
 }
@@ -104,16 +103,28 @@ set in the provider block:
 | `ROUTEROS_INSECURE` | `insecure` |
 | `ROUTEROS_VERSION` | `ros_version` |
 
+They are ignored when the block has a `routers` map and no `host`.
+
+`timeout` sets the seconds to wait for one request (default 90). `max_retries`
+sets how often a failed request is repeated (default 3, 0 turns retries off).
+Both apply to all routers.
+
 ## Safety Guards
 
-Changes that would obviously sever management access are refused unless
-the resource sets `lockout_ack = true`:
+I added guards for changes that would cut off your access to the router. They
+refuse the change unless the resource sets `lockout_ack = true`:
 
-- `routeros_ip_firewall_filter` / `routeros_ipv6_firewall_filter` --
-  `chain=input|forward` + `action=drop|reject|tarpit` with no narrowing match
-- `routeros_user` -- deleting or disabling the last admin
-- `routeros_user_group` -- removing required policies from the `full` group
-- `routeros_tool_mac_server` -- emptying `allowed-interface-list`
+- firewall filter, raw, NAT and bridge filter rules that match everything and
+  drop or redirect it
+- `routeros_ip_service` - disabling the last management service
+- `routeros_user` - deleting, disabling or demoting the last administrator, or
+  the account the provider signs in with
+- `routeros_user_group` - taking a sign-in or write permission from the `full` group
+- `routeros_tool_mac_server` - emptying `allowed-interface-list`
+- `routeros_system_watchdog` - settings that make the router reboot itself
 
-Sensitive properties (passwords, secrets, keys, OTP, SIM PIN) are flagged
-so Terraform redacts them in plan output, state files, and CLI display.
+## Secrets
+
+Passwords, keys and tokens are hidden in plan output. **They are still plain
+text in the state file**, so encrypt the backend and restrict access to it.
+`routeros_user` has `password_wo`, which is never stored.

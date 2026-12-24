@@ -2,7 +2,7 @@
 subcategory: "IPsec"
 page_title: "RouterOS: routeros_ip_ipsec_peer"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/ipsec/peer` menu.
 ---
 
 # Resource: routeros_ip_ipsec_peer
@@ -25,7 +25,6 @@ resource "routeros_ip_ipsec_peer" "peer_example" {
   # passive = false
   # port = "443"
   # profile = "replace-me"
-  # responder = false
   # send_initial_contact = true
 }
 ```
@@ -34,29 +33,30 @@ resource "routeros_ip_ipsec_peer" "peer_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Optional) Type: `string`. RouterOS `address`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `bool`.
-* `exchange_mode` - (Optional) Type: `string`.
-* `local_address` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `passive` - (Optional) Type: `bool`.
-* `port` - (Optional) Type: `int`.
-* `ppk_secret` - (Optional) Type: `string`. RouterOS `ppk-secret`. **Sensitive.**
-* `profile` - (Optional) Type: `string`.
-* `responder` - (Read-only) Type: `bool`.
-* `send_initial_contact` - (Optional) Type: `bool`.
+* `exchange_mode` - (Optional) Type: `string`. RouterOS `exchange-mode`.
+* `local_address` - (Optional) Type: `string`. RouterOS `local-address`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `passive` - (Optional) Type: `bool`. RouterOS `passive`.
+* `port` - (Optional) Type: `number`. RouterOS `port`.
+* `ppk_secret` - (Optional, Sensitive) Type: `string`. RouterOS `ppk-secret`. **Sensitive.**
+* `profile` - (Optional) Type: `string`. RouterOS `profile`.
+* `send_initial_contact` - (Optional) Type: `bool`. RouterOS `send-initial-contact`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `responder` - (Read-only) Type: `bool`. RouterOS `responder`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -65,6 +65,6 @@ terraform import routeros_ip_ipsec_peer.example '*3'
 # Named router
 terraform import routeros_ip_ipsec_peer.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_ipsec_peer.example 'home/my-resource-name'
 ```

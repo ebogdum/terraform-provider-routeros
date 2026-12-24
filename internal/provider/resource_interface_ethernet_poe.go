@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceEthernetPoeResource{}
 	_ resource.ResourceWithImportState = &InterfaceEthernetPoeResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceEthernetPoeResource struct {
@@ -67,27 +63,27 @@ func (r *InterfaceEthernetPoeResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceEthernetPoeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Requires PoE-capable ethernet port",
+		Description: "Manages the RouterOS `/interface/ethernet/poe` menu. Needs a board with PoE ports.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"psu2_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `psu2-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"psu1_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `psu1-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"psu_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `psu-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"power_cycle_ping_timeout": schema.StringAttribute{
 				Optional:    true,
@@ -126,9 +122,9 @@ func (r *InterfaceEthernetPoeResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `poe-out`.",
 			},
 			"poe_in_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `poe-in-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
@@ -136,39 +132,39 @@ func (r *InterfaceEthernetPoeResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `name`.",
 			},
 			"jack2_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `jack2-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"jack1_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `jack1-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"jack_max_power": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `jack-max-power`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "`routeros_interface_ethernet_poe_settings` has it.",
 			},
 			"ether1_poe_in_long_cable": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "RouterOS `ether1-poe-in-long-cable`.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "RouterOS has no such property here.",
 			},
 			"power_cycle": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Disables PoE-Out power for a specified period of time.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "RouterOS has no such property here.",
 			},
 			"print": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Prints PoE-Out related settings.",
+				Computed:           true,
+				Description:        "Not a property of this menu.",
+				DeprecationMessage: "RouterOS has no such property here.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -185,29 +181,8 @@ func (r *InterfaceEthernetPoeResource) Create(ctx context.Context, req resource.
 		return
 	}
 	body := client.Object{}
-	if !(plan.PowerCycle.IsNull() || plan.PowerCycle.IsUnknown()) {
-		body["power-cycle"] = plan.PowerCycle.ValueString()
-	}
-	if !(plan.Print.IsNull() || plan.Print.IsUnknown()) {
-		body["print"] = plan.Print.ValueString()
-	}
-	if !(plan.Ether1PoeInLongCable.IsNull() || plan.Ether1PoeInLongCable.IsUnknown()) {
-		body["ether1-poe-in-long-cable"] = plan.Ether1PoeInLongCable.ValueString()
-	}
-	if !(plan.JackMaxPower.IsNull() || plan.JackMaxPower.IsUnknown()) {
-		body["jack-max-power"] = plan.JackMaxPower.ValueString()
-	}
-	if !(plan.Jack1MaxPower.IsNull() || plan.Jack1MaxPower.IsUnknown()) {
-		body["jack1-max-power"] = plan.Jack1MaxPower.ValueString()
-	}
-	if !(plan.Jack2MaxPower.IsNull() || plan.Jack2MaxPower.IsUnknown()) {
-		body["jack2-max-power"] = plan.Jack2MaxPower.ValueString()
-	}
 	if !(plan.Name.IsNull() || plan.Name.IsUnknown()) {
 		body["name"] = plan.Name.ValueString()
-	}
-	if !(plan.PoeInMaxPower.IsNull() || plan.PoeInMaxPower.IsUnknown()) {
-		body["poe-in-max-power"] = plan.PoeInMaxPower.ValueString()
 	}
 	if !(plan.PoeOut.IsNull() || plan.PoeOut.IsUnknown()) {
 		body["poe-out"] = plan.PoeOut.ValueString()
@@ -229,15 +204,6 @@ func (r *InterfaceEthernetPoeResource) Create(ctx context.Context, req resource.
 	}
 	if !(plan.PowerCyclePingTimeout.IsNull() || plan.PowerCyclePingTimeout.IsUnknown()) {
 		body["power-cycle-ping-timeout"] = plan.PowerCyclePingTimeout.ValueString()
-	}
-	if !(plan.PsuMaxPower.IsNull() || plan.PsuMaxPower.IsUnknown()) {
-		body["psu-max-power"] = plan.PsuMaxPower.ValueString()
-	}
-	if !(plan.Psu1MaxPower.IsNull() || plan.Psu1MaxPower.IsUnknown()) {
-		body["psu1-max-power"] = plan.Psu1MaxPower.ValueString()
-	}
-	if !(plan.Psu2MaxPower.IsNull() || plan.Psu2MaxPower.IsUnknown()) {
-		body["psu2-max-power"] = plan.Psu2MaxPower.ValueString()
 	}
 	rows, err := c.List(ctx, "/interface/ethernet/poe")
 	if err != nil {
@@ -305,29 +271,8 @@ func (r *InterfaceEthernetPoeResource) Update(ctx context.Context, req resource.
 		return
 	}
 	body := client.Object{}
-	if !plan.PowerCycle.Equal(state.PowerCycle) && !plan.PowerCycle.IsUnknown() {
-		body["power-cycle"] = plan.PowerCycle.ValueString()
-	}
-	if !plan.Print.Equal(state.Print) && !plan.Print.IsUnknown() {
-		body["print"] = plan.Print.ValueString()
-	}
-	if !plan.Ether1PoeInLongCable.Equal(state.Ether1PoeInLongCable) && !plan.Ether1PoeInLongCable.IsUnknown() {
-		body["ether1-poe-in-long-cable"] = plan.Ether1PoeInLongCable.ValueString()
-	}
-	if !plan.JackMaxPower.Equal(state.JackMaxPower) && !plan.JackMaxPower.IsUnknown() {
-		body["jack-max-power"] = plan.JackMaxPower.ValueString()
-	}
-	if !plan.Jack1MaxPower.Equal(state.Jack1MaxPower) && !plan.Jack1MaxPower.IsUnknown() {
-		body["jack1-max-power"] = plan.Jack1MaxPower.ValueString()
-	}
-	if !plan.Jack2MaxPower.Equal(state.Jack2MaxPower) && !plan.Jack2MaxPower.IsUnknown() {
-		body["jack2-max-power"] = plan.Jack2MaxPower.ValueString()
-	}
 	if !plan.Name.Equal(state.Name) && !plan.Name.IsUnknown() {
 		body["name"] = plan.Name.ValueString()
-	}
-	if !plan.PoeInMaxPower.Equal(state.PoeInMaxPower) && !plan.PoeInMaxPower.IsUnknown() {
-		body["poe-in-max-power"] = plan.PoeInMaxPower.ValueString()
 	}
 	if !plan.PoeOut.Equal(state.PoeOut) && !plan.PoeOut.IsUnknown() {
 		body["poe-out"] = plan.PoeOut.ValueString()
@@ -349,15 +294,6 @@ func (r *InterfaceEthernetPoeResource) Update(ctx context.Context, req resource.
 	}
 	if !plan.PowerCyclePingTimeout.Equal(state.PowerCyclePingTimeout) && !plan.PowerCyclePingTimeout.IsUnknown() {
 		body["power-cycle-ping-timeout"] = plan.PowerCyclePingTimeout.ValueString()
-	}
-	if !plan.PsuMaxPower.Equal(state.PsuMaxPower) && !plan.PsuMaxPower.IsUnknown() {
-		body["psu-max-power"] = plan.PsuMaxPower.ValueString()
-	}
-	if !plan.Psu1MaxPower.Equal(state.Psu1MaxPower) && !plan.Psu1MaxPower.IsUnknown() {
-		body["psu1-max-power"] = plan.Psu1MaxPower.ValueString()
-	}
-	if !plan.Psu2MaxPower.Equal(state.Psu2MaxPower) && !plan.Psu2MaxPower.IsUnknown() {
-		body["psu2-max-power"] = plan.Psu2MaxPower.ValueString()
 	}
 	if len(body) > 0 {
 		obj, err := c.Set(ctx, "/interface/ethernet/poe", state.ID.ValueString(), body)
@@ -404,6 +340,10 @@ func (r *InterfaceEthernetPoeResource) ImportState(ctx context.Context, req reso
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ethernet/poe matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

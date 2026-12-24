@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceEthernetSwitchPortIsolationResource{}
 	_ resource.ResourceWithImportState = &InterfaceEthernetSwitchPortIsolationResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceEthernetSwitchPortIsolationResource struct {
@@ -57,16 +53,16 @@ func (r *InterfaceEthernetSwitchPortIsolationResource) Configure(_ context.Conte
 
 func (r *InterfaceEthernetSwitchPortIsolationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/ethernet/switch/port-isolation`.",
+		Description: "Manages the RouterOS `/interface/ethernet/switch/port-isolation` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"forward_to": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `forward-to`.",
 			},
 			"forwarding_override": schema.StringAttribute{
 				Optional:    true,
@@ -75,25 +71,26 @@ func (r *InterfaceEthernetSwitchPortIsolationResource) Schema(_ context.Context,
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"name": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Port name of the fixed row to adopt (e.g. `ether1`).",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Optional:      true,
+				Computed:      true,
+				Description:   "Port name of the fixed row to adopt (e.g. `ether1`).",
 			},
 			"override": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `override`.",
 			},
 			"switch": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `switch`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -242,6 +239,10 @@ func (r *InterfaceEthernetSwitchPortIsolationResource) ImportState(ctx context.C
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ethernet/switch/port-isolation matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

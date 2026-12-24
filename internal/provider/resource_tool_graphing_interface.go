@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &ToolGraphingInterfaceResource{}
 	_ resource.ResourceWithImportState = &ToolGraphingInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type ToolGraphingInterfaceResource struct {
@@ -29,9 +25,13 @@ type ToolGraphingInterfaceResource struct {
 }
 
 type ToolGraphingInterfaceModel struct {
-	ID       types.String `tfsdk:"id"`
-	Disabled types.Bool   `tfsdk:"disabled"`
-	Router   types.String `tfsdk:"router"`
+	StoreOnDisk  types.Bool   `tfsdk:"store_on_disk"`
+	Interface    types.String `tfsdk:"interface"`
+	Comment      types.String `tfsdk:"comment"`
+	AllowAddress types.String `tfsdk:"allow_address"`
+	ID           types.String `tfsdk:"id"`
+	Disabled     types.Bool   `tfsdk:"disabled"`
+	Router       types.String `tfsdk:"router"`
 }
 
 func NewToolGraphingInterfaceResource() resource.Resource { return &ToolGraphingInterfaceResource{} }
@@ -50,11 +50,31 @@ func (r *ToolGraphingInterfaceResource) Configure(_ context.Context, req resourc
 
 func (r *ToolGraphingInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Graphing rules are unique per (interface, dest-addr) — running tests repeatedly hits \"already exists\" without explicit cleanup.",
+		Description: "Manages the RouterOS `/tool/graphing/interface` menu. Only one rule per interface and allowed address is possible.",
 		Attributes: map[string]schema.Attribute{
+			"store_on_disk": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `store-on-disk`.",
+			},
+			"interface": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `interface`.",
+			},
+			"comment": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Free-form comment.",
+			},
+			"allow_address": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `allow-address`.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disabled": schema.BoolAttribute{
@@ -64,8 +84,8 @@ func (r *ToolGraphingInterfaceResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -82,6 +102,18 @@ func (r *ToolGraphingInterfaceResource) Create(ctx context.Context, req resource
 		return
 	}
 	body := client.Object{}
+	if !(plan.StoreOnDisk.IsNull() || plan.StoreOnDisk.IsUnknown()) {
+		body["store-on-disk"] = client.FormatBool(plan.StoreOnDisk.ValueBool())
+	}
+	if !(plan.Interface.IsNull() || plan.Interface.IsUnknown()) {
+		body["interface"] = plan.Interface.ValueString()
+	}
+	if !(plan.Comment.IsNull() || plan.Comment.IsUnknown()) {
+		body["comment"] = plan.Comment.ValueString()
+	}
+	if !(plan.AllowAddress.IsNull() || plan.AllowAddress.IsUnknown()) {
+		body["allow-address"] = plan.AllowAddress.ValueString()
+	}
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -133,6 +165,18 @@ func (r *ToolGraphingInterfaceResource) Update(ctx context.Context, req resource
 		return
 	}
 	body := client.Object{}
+	if !plan.StoreOnDisk.Equal(state.StoreOnDisk) && !plan.StoreOnDisk.IsUnknown() {
+		body["store-on-disk"] = client.FormatBool(plan.StoreOnDisk.ValueBool())
+	}
+	if !plan.Interface.Equal(state.Interface) && !plan.Interface.IsUnknown() {
+		body["interface"] = plan.Interface.ValueString()
+	}
+	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
+		body["comment"] = plan.Comment.ValueString()
+	}
+	if !plan.AllowAddress.Equal(state.AllowAddress) && !plan.AllowAddress.IsUnknown() {
+		body["allow-address"] = plan.AllowAddress.ValueString()
+	}
 	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -190,6 +234,10 @@ func (r *ToolGraphingInterfaceResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /tool/graphing/interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -203,6 +251,18 @@ func toolGraphingInterfaceLookupByNaturalKey(ctx context.Context, c *client.Clie
 func toolGraphingInterfaceApply(ctx context.Context, obj client.Object, m *ToolGraphingInterfaceModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
+	if b, err := client.ParseBool(obj["store-on-disk"]); err == nil {
+		m.StoreOnDisk = types.BoolValue(b)
+	}
+	if v := obj["interface"]; v != "" {
+		m.Interface = types.StringValue(v)
+	}
+	if v := obj["comment"]; v != "" {
+		m.Comment = types.StringValue(v)
+	}
+	if v := obj["allow-address"]; v != "" {
+		m.AllowAddress = types.StringValue(v)
+	}
 	if v, ok := obj["disabled"]; ok {
 		if b, err := client.ParseBool(v); err == nil {
 			m.Disabled = types.BoolValue(b)

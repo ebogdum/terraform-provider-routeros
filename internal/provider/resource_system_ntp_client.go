@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &SystemNTPClientResource{}
 	_ resource.ResourceWithImportState = &SystemNTPClientResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemNTPClientResource struct {
@@ -53,34 +50,34 @@ func (r *SystemNTPClientResource) Configure(_ context.Context, req resource.Conf
 
 func (r *SystemNTPClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/ntp/client`.",
+		Description: "Manages the RouterOS `/system/ntp/client` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
-			"freq_drift": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"freq_drift": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `freq-drift`.",
 			},
 			"mode": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `mode`.",
 			},
 			"servers": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `servers`.",
 			},
-			"status": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"status": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `status`.",
 			},
 			"vrf": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -183,7 +180,6 @@ func systemNTPClientUpsert(ctx context.Context, reg *client.Registry, plan, stat
 func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPClientModel) {
 	_ = ctx
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -193,7 +189,6 @@ func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPCl
 		}
 	}
 	if v, ok := obj["freq-drift"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FreqDrift = types.Int64Value(n)
 		} else {
@@ -201,7 +196,6 @@ func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPCl
 		}
 	}
 	if v, ok := obj["mode"]; ok {
-		_ = v
 		if v != "" {
 			m.Mode = types.StringValue(v)
 		} else {
@@ -209,7 +203,6 @@ func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPCl
 		}
 	}
 	if v, ok := obj["servers"]; ok {
-		_ = v
 		if v != "" {
 			m.Servers = types.StringValue(v)
 		} else {
@@ -217,7 +210,6 @@ func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPCl
 		}
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if v != "" {
 			m.Status = types.StringValue(v)
 		} else {
@@ -225,7 +217,6 @@ func systemNTPClientApply(ctx context.Context, obj client.Object, m *SystemNTPCl
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

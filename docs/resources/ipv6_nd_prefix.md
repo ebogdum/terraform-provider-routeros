@@ -2,7 +2,7 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_nd_prefix"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/nd/prefix` menu.
 ---
 
 # Resource: routeros_ipv6_nd_prefix
@@ -19,9 +19,7 @@ resource "routeros_ipv6_nd_prefix" "prefix_example" {
   # Optional attributes (uncomment as needed):
   # x6to4_interface = "4.294967295e+09"
   # autonomous = true
-  # dhcpv6_pd_preferred = false
   # interface = "ether1"
-  # no6to4 = "replace-me"
   # on_link = true
   # preferred_lifetime = "604800"
   # prefix = "replace-me"
@@ -33,29 +31,30 @@ resource "routeros_ipv6_nd_prefix" "prefix_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `autonomous` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `autonomous` - (Optional) Type: `bool`. RouterOS `autonomous`.
 * `dhcp6_pd_preferred` - (Optional) Type: `string`. RouterOS `dhcp6-pd-preferred`.
-* `dhcpv6_pd_preferred` - (Read-only) Type: `bool`.
-* `disabled` - (Optional) Type: `bool`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `interface` - (Optional) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `no6to4` - (Read-only) Type: `string`.
-* `on_link` - (Optional) Type: `bool`.
-* `preferred_lifetime` - (Optional) Type: `string`.
-* `prefix` - (Optional) Type: `string`.
-* `valid_lifetime` - (Optional) Type: `string`.
-* `x6to4_interface` - (Optional) Type: `string`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `on_link` - (Optional) Type: `bool`. RouterOS `on-link`.
+* `preferred_lifetime` - (Optional) Type: `string`. RouterOS `preferred-lifetime`.
+* `prefix` - (Optional) Type: `string`. RouterOS `prefix`.
+* `valid_lifetime` - (Optional) Type: `string`. RouterOS `valid-lifetime`.
+* `x6to4_interface` - (Optional) Type: `string`. RouterOS `6to4-interface`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dhcpv6_pd_preferred` - (Read-only) Type: `bool`. RouterOS `dhcpv6-pd-preferred`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `no6to4` - (Read-only) Type: `string`. RouterOS `no6to4`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -63,7 +62,4 @@ terraform import routeros_ipv6_nd_prefix.example '*3'
 
 # Named router
 terraform import routeros_ipv6_nd_prefix.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ipv6_nd_prefix.example 'home/my-resource-name'
 ```

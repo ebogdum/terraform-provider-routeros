@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_nat_pmp"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/nat-pmp` menu.
 ---
 
 # Resource: routeros_ip_nat_pmp
@@ -24,17 +24,18 @@ resource "routeros_ip_nat_pmp" "nat_pmp_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `enabled` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_nat_pmp.this 'home'

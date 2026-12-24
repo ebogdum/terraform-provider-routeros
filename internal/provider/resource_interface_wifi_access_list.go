@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiAccessListResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiAccessListResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiAccessListResource struct {
@@ -32,7 +28,7 @@ type InterfaceWifiAccessListResource struct {
 
 type InterfaceWifiAccessListModel struct {
 	ID                    types.String `tfsdk:"id"`
-	Days                  types.String `tfsdk:"days"`
+	Days                  csvSetValue  `tfsdk:"days"`
 	Action                types.String `tfsdk:"action"`
 	AllowSignalOutOfRange types.String `tfsdk:"allow_signal_out_of_range"`
 	ClientIsolation       types.String `tfsdk:"client_isolation"`
@@ -73,14 +69,15 @@ func (r *InterfaceWifiAccessListResource) Configure(_ context.Context, req resou
 
 func (r *InterfaceWifiAccessListResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/access-list`.",
+		Description: "Manages the RouterOS `/interface/wifi/access-list` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"days": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `days`.",
@@ -88,17 +85,17 @@ func (r *InterfaceWifiAccessListResource) Schema(_ context.Context, _ resource.S
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 			},
 			"allow_signal_out_of_range": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-signal-out-of-range`.",
 			},
 			"client_isolation": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-isolation`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -113,77 +110,77 @@ func (r *InterfaceWifiAccessListResource) Schema(_ context.Context, _ resource.S
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"last_logged_in": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-logged-in`.",
 			},
 			"last_logged_out": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-logged-out`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mac_address_mask": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address-mask`.",
 			},
 			"multi_passphrase_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multi-passphrase-group`.",
 			},
 			"passphrase": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `passphrase`.",
 			},
 			"radius_accounting": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radius-accounting`.",
 			},
 			"signal_range": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `signal-range`.",
 			},
 			"ssid_regexp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ssid-regexp`.",
 			},
 			"time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `time`.",
 			},
 			"times_matched": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `times-matched`.",
 			},
 			"vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-id`.",
 			},
 			"weekdays": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `days`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -404,6 +401,10 @@ func (r *InterfaceWifiAccessListResource) ImportState(ctx context.Context, req r
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/access-list matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -418,9 +419,9 @@ func interfaceWifiAccessListApply(ctx context.Context, obj client.Object, m *Int
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["days"]; ok && v != "" {
-		m.Days = types.StringValue(v)
+		m.Days = newCSVSetValue(v)
 	} else {
-		m.Days = types.StringNull()
+		m.Days = newCSVSetNull()
 	}
 	if v, ok := obj["action"]; ok {
 		if v != "" {
@@ -506,7 +507,6 @@ func interfaceWifiAccessListApply(ctx context.Context, obj client.Object, m *Int
 	// in m.Passphrase already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["passphrase"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Passphrase = types.StringValue(v)
 		} else {

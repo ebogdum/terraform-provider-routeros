@@ -7,13 +7,10 @@ resource "routeros_ip_ipsec_profile" "profile_example" {
   # dpd_interval = "disable-dpd"
   # dpd_maximum_failures = 4
   # enc_algorithm = []
-  # encryption_algorithm = "12"
   # hash_algorithm = "replace-me"
-  # hash_algorithms = "sha256"
   # lifebytes = 0
   # lifetime = "86400"
   # nat_traversal = true
   # ppk = "no"
-  # prf_algorithms = "auto"
   # proposal_check = "obey"
 }

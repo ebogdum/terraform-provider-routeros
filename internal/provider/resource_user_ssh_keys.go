@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &UserSSHKeysResource{}
 	_ resource.ResourceWithImportState = &UserSSHKeysResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type UserSSHKeysResource struct {
@@ -62,69 +58,71 @@ func (r *UserSSHKeysResource) Configure(_ context.Context, req resource.Configur
 
 func (r *UserSSHKeysResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "SSH key import requires a real key file already uploaded to /file. Skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/user/ssh-keys` menu. Set `user` to the owner of the key and `key` to the public key.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"bits": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bits`.",
 			},
 			"comment": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Free-form comment.",
+				Optional:      true,
+				Computed:      true,
+				Description:   "Free-form comment. RouterOS cannot change it later, so a new comment replaces the resource.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
 			},
+
 			"disabled": schema.BoolAttribute{
-				Optional:    true,
 				Computed:    true,
 				Description: "Whether the entry is disabled.",
 			},
 			"fingerprint": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fingerprint`.",
 			},
 			"import_ssh_key": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `import-ssh-key`.",
 			},
 			"info": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `info`.",
 			},
 			"key": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Sensitive:   true,
-				Description: "",
+				Optional:      true,
+				Computed:      true,
+				Sensitive:     true,
+				Description:   "Public key in OpenSSH form (`ssh-ed25519 AAAA... comment`). Required to create the resource. RouterOS never returns it. A changed key replaces the resource.",
+				PlanModifiers: []planmodifier.String{replaceOnKeyChange()},
 			},
+
 			"key_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"rsa", "ed25519", "ed25519-sk"}...)},
 			},
 			"newk": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `newk`.",
 			},
 			"oldk": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `oldk`.",
 			},
 			"user": schema.StringAttribute{
-				Computed:    true,
-				Description: "",
+				Required:      true,
+				Description:   "User who signs in with this key.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
+
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -140,24 +138,16 @@ func (r *UserSSHKeysResource) Create(ctx context.Context, req resource.CreateReq
 	if c == nil {
 		return
 	}
-	body := client.Object{}
+	if plan.Key.ValueString() == "" {
+		resp.Diagnostics.AddError("key is required", "Set `key` to the public key to add for this user.")
+		return
+	}
+	body := client.Object{"user": plan.User.ValueString()}
 	if !(plan.Comment.IsNull() || plan.Comment.IsUnknown()) {
 		body["comment"] = plan.Comment.ValueString()
 	}
-	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
-		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
-	}
-	if !(plan.ImportSSHKey.IsNull() || plan.ImportSSHKey.IsUnknown()) {
-		body["import-ssh-key"] = plan.ImportSSHKey.ValueString()
-	}
 	if !(plan.Key.IsNull() || plan.Key.IsUnknown()) {
 		body["key"] = plan.Key.ValueString()
-	}
-	if !(plan.Newk.IsNull() || plan.Newk.IsUnknown()) {
-		body["newk"] = plan.Newk.ValueString()
-	}
-	if !(plan.Oldk.IsNull() || plan.Oldk.IsUnknown()) {
-		body["oldk"] = plan.Oldk.ValueString()
 	}
 	obj, err := c.Add(ctx, "/user/ssh-keys", body)
 	if err != nil {
@@ -202,39 +192,7 @@ func (r *UserSSHKeysResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.Append(diags...)
 		return
 	}
-	c := pickClient(r.reg, plan.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	body := client.Object{}
-	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
-		body["comment"] = plan.Comment.ValueString()
-	}
-	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
-		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
-	}
-	if !plan.ImportSSHKey.Equal(state.ImportSSHKey) && !plan.ImportSSHKey.IsUnknown() {
-		body["import-ssh-key"] = plan.ImportSSHKey.ValueString()
-	}
-	if !plan.Key.Equal(state.Key) && !plan.Key.IsUnknown() {
-		body["key"] = plan.Key.ValueString()
-	}
-	if !plan.Newk.Equal(state.Newk) && !plan.Newk.IsUnknown() {
-		body["newk"] = plan.Newk.ValueString()
-	}
-	if !plan.Oldk.Equal(state.Oldk) && !plan.Oldk.IsUnknown() {
-		body["oldk"] = plan.Oldk.ValueString()
-	}
-	if len(body) > 0 {
-		obj, err := c.Set(ctx, "/user/ssh-keys", state.ID.ValueString(), body)
-		if err != nil {
-			resp.Diagnostics.AddError("Update /user/ssh-keys failed", err.Error())
-			return
-		}
-		userSSHKeysApply(ctx, obj, &plan)
-	} else {
-		plan.ID = state.ID
-	}
+	plan.ID = state.ID
 	nullifyUnknownAttrs(&plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -260,7 +218,16 @@ func (r *UserSSHKeysResource) ImportState(ctx context.Context, req resource.Impo
 	//   <router>/*<id>                   -> .id on the named router
 	//   <router>/<naturalkey>            -> resolved via List + filter
 	//   <naturalkey>                     -> resolved on the default router
-	routerName, id := parseImportID(r.reg, req.ID)
+	rawID, expected, err := parseSSHKeyImport(req.ID)
+	if err != nil {
+		resp.Diagnostics.AddError("Unexpected import id", err.Error())
+		return
+	}
+	routerName, id := parseImportID(r.reg, rawID)
+	if expected != nil {
+		r.importVerified(ctx, routerName, id, expected, resp)
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("router"), types.StringValue(routerName))...)
 	if strings.HasPrefix(id, "*") {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
@@ -279,6 +246,10 @@ func (r *UserSSHKeysResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /user/ssh-keys matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -293,7 +264,6 @@ func userSSHKeysApply(ctx context.Context, obj client.Object, m *UserSSHKeysMode
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["bits"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Bits = types.Int64Value(n)
 		} else {
@@ -320,7 +290,7 @@ func userSSHKeysApply(ctx context.Context, obj client.Object, m *UserSSHKeysMode
 	}
 	if v, ok := obj["fingerprint"]; ok {
 		if v != "" {
-			m.Fingerprint = types.StringValue(v)
+			m.Fingerprint = types.StringValue(strings.TrimRight(v, "="))
 		} else {
 			m.Fingerprint = types.StringNull()
 		}

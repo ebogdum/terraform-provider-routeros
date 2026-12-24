@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingRipInstanceResource{}
 	_ resource.ResourceWithImportState = &RoutingRipInstanceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingRipInstanceResource struct {
@@ -33,13 +29,13 @@ type RoutingRipInstanceModel struct {
 	OutFilterSelect    types.String `tfsdk:"out_filter_select"`
 	OutFilterChain     types.String `tfsdk:"out_filter_chain"`
 	InFilterChain      types.String `tfsdk:"in_filter_chain"`
-	Afi                types.String `tfsdk:"afi"`
+	Afi                csvSetValue  `tfsdk:"afi"`
 	Disabled           types.Bool   `tfsdk:"disabled"`
 	InputFilter        types.String `tfsdk:"input_filter"`
 	Name               types.String `tfsdk:"name"`
 	OriginateDefault   types.String `tfsdk:"originate_default"`
 	OutputFilter       types.String `tfsdk:"output_filter"`
-	Redistribute       types.String `tfsdk:"redistribute"`
+	Redistribute       csvSetValue  `tfsdk:"redistribute"`
 	RouteGcTimeout     types.String `tfsdk:"route_gc_timeout"`
 	RouteTimeout       types.String `tfsdk:"route_timeout"`
 	RoutingTable       types.String `tfsdk:"routing_table"`
@@ -65,11 +61,11 @@ func (r *RoutingRipInstanceResource) Configure(_ context.Context, req resource.C
 
 func (r *RoutingRipInstanceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/rip/instance`.",
+		Description: "Manages the RouterOS `/routing/rip/instance` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"out_filter_select": schema.StringAttribute{
@@ -88,71 +84,73 @@ func (r *RoutingRipInstanceResource) Schema(_ context.Context, _ resource.Schema
 				Description: "RouterOS `in-filter-chain`.",
 			},
 			"afi": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `afi`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"input_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input-filter`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"originate_default": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `originate-default`.",
 			},
 			"output_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output-filter`.",
 			},
 			"redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `redistribute`.",
 			},
 			"route_gc_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `route-gc-timeout`.",
 			},
 			"route_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `route-timeout`.",
 			},
 			"routing_table": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-table`.",
 			},
 			"select_output_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `select-output-filter`.",
 			},
 			"update_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `update-interval`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -349,6 +347,10 @@ func (r *RoutingRipInstanceResource) ImportState(ctx context.Context, req resour
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/rip/instance matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -379,9 +381,9 @@ func routingRipInstanceApply(ctx context.Context, obj client.Object, m *RoutingR
 	}
 	if v, ok := obj["afi"]; ok {
 		if v != "" {
-			m.Afi = types.StringValue(v)
+			m.Afi = newCSVSetValue(v)
 		} else {
-			m.Afi = types.StringNull()
+			m.Afi = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["disabled"]; ok {
@@ -423,9 +425,9 @@ func routingRipInstanceApply(ctx context.Context, obj client.Object, m *RoutingR
 	}
 	if v, ok := obj["redistribute"]; ok {
 		if v != "" {
-			m.Redistribute = types.StringValue(v)
+			m.Redistribute = newCSVSetValue(v)
 		} else {
-			m.Redistribute = types.StringNull()
+			m.Redistribute = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["route-gc-timeout"]; ok {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingOSPFInterfaceTemplateResource{}
 	_ resource.ResourceWithImportState = &RoutingOSPFInterfaceTemplateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingOSPFInterfaceTemplateResource struct {
@@ -37,19 +33,19 @@ type RoutingOSPFInterfaceTemplateModel struct {
 	Area               types.String  `tfsdk:"area"`
 	AuthID             types.String  `tfsdk:"auth_id"`
 	AuthKey            types.String  `tfsdk:"auth_key"`
-	Authentication     types.String  `tfsdk:"authentication"`
+	Authentication     csvSetValue   `tfsdk:"authentication"`
 	Comment            types.String  `tfsdk:"comment"`
 	Cost               types.Int64   `tfsdk:"cost"`
 	DeadInterval       durationValue `tfsdk:"dead_interval"`
 	Disabled           types.Bool    `tfsdk:"disabled"`
 	HelloInterval      durationValue `tfsdk:"hello_interval"`
 	InstanceID         types.Int64   `tfsdk:"instance_id"`
-	Interfaces         types.String  `tfsdk:"interfaces"`
+	Interfaces         csvSetValue   `tfsdk:"interfaces"`
 	Invalid            types.Bool    `tfsdk:"invalid"`
 	NetworkType        types.String  `tfsdk:"network_type"`
 	Networks           types.String  `tfsdk:"networks"`
 	Passive            types.Bool    `tfsdk:"passive"`
-	PrefixList         types.String  `tfsdk:"prefix_list"`
+	PrefixList         csvSetValue   `tfsdk:"prefix_list"`
 	Priority           types.Int64   `tfsdk:"priority"`
 	RetransmitInterval durationValue `tfsdk:"retransmit_interval"`
 	TransmitDelay      types.Int64   `tfsdk:"transmit_delay"`
@@ -77,11 +73,11 @@ func (r *RoutingOSPFInterfaceTemplateResource) Configure(_ context.Context, req 
 
 func (r *RoutingOSPFInterfaceTemplateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "References an existing ospf area; auto-test can't synthesise.",
+		Description: "Manages the RouterOS `/routing/ospf/interface-template` menu. Needs an existing OSPF area.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"type": schema.StringAttribute{
@@ -97,22 +93,23 @@ func (r *RoutingOSPFInterfaceTemplateResource) Schema(_ context.Context, _ resou
 			"area": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `area`.",
 			},
 			"auth_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auth-id`.",
 			},
 			"auth_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `auth-key`.",
 			},
 			"authentication": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -122,13 +119,13 @@ func (r *RoutingOSPFInterfaceTemplateResource) Schema(_ context.Context, _ resou
 			"cost": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cost`.",
 			},
 			"dead_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dead-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"disabled": schema.BoolAttribute{
@@ -140,77 +137,79 @@ func (r *RoutingOSPFInterfaceTemplateResource) Schema(_ context.Context, _ resou
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hello-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"instance_id": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance-id`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"network_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `network-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"broadcast", "nbma", "ptp", "ptp-unnumbered", "ptmp", "virtual-link", "ptmp-broadcast"}...)},
 			},
 			"networks": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `networks`.",
 			},
 			"passive": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `passive`.",
 			},
 			"prefix_list": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `prefix-list`.",
 			},
 			"priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"retransmit_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `retransmit-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"transmit_delay": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `transmit-delay`.",
 			},
 			"use_bfd": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-bfd`.",
 			},
 			"vlink_neighbor_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlink-neighbor-id`.",
 			},
 			"vlink_transit_area": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlink-transit-area`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -443,6 +442,10 @@ func (r *RoutingOSPFInterfaceTemplateResource) ImportState(ctx context.Context, 
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/ospf/interface-template matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -485,7 +488,6 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 	// in m.AuthKey already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["auth-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.AuthKey = types.StringValue(v)
 		} else {
@@ -496,9 +498,9 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 	}
 	if v, ok := obj["authentication"]; ok {
 		if v != "" {
-			m.Authentication = types.StringValue(v)
+			m.Authentication = newCSVSetValue(v)
 		} else {
-			m.Authentication = types.StringNull()
+			m.Authentication = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {
@@ -509,7 +511,6 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["cost"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Cost = types.Int64Value(n)
 		} else {
@@ -542,7 +543,6 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["instance-id"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.InstanceID = types.Int64Value(n)
 		} else {
@@ -553,9 +553,9 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["invalid"]; ok {
@@ -582,20 +582,18 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["passive"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Passive = types.BoolValue(b)
 		}
 	}
 	if v, ok := obj["prefix-list"]; ok {
 		if v != "" {
-			m.PrefixList = types.StringValue(v)
+			m.PrefixList = newCSVSetValue(v)
 		} else {
-			m.PrefixList = types.StringNull()
+			m.PrefixList = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Priority = types.Int64Value(n)
 		} else {
@@ -612,7 +610,6 @@ func routingOSPFInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["transmit-delay"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TransmitDelay = types.Int64Value(n)
 		} else {

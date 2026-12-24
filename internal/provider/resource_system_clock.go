@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &SystemClockResource{}
 	_ resource.ResourceWithImportState = &SystemClockResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemClockResource struct {
@@ -53,34 +50,34 @@ func (r *SystemClockResource) Configure(_ context.Context, req resource.Configur
 
 func (r *SystemClockResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Setting clock outside automated test scope — would skew router time.",
+		Description: "Manages the RouterOS `/system/clock` menu. Changing the clock can break TLS certificate checks on the next request.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"date": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `date`.",
 			},
-			"dst_active": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"dst_active": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `dst-active`.",
 			},
-			"gmt_offset": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"gmt_offset": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `gmt-offset`.",
 			},
 			"time": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `time`.",
 			},
 			"time_zone_autodetect": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `time-zone-autodetect`.",
 			},
 			"time_zone_name": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `time-zone-name`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -183,7 +180,6 @@ func systemClockUpsert(ctx context.Context, reg *client.Registry, plan, state *S
 func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockModel) {
 	_ = ctx
 	if v, ok := obj["date"]; ok {
-		_ = v
 		if v != "" {
 			m.Date = types.StringValue(v)
 		} else {
@@ -191,7 +187,6 @@ func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockMode
 		}
 	}
 	if v, ok := obj["dst-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.DstActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -201,7 +196,6 @@ func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockMode
 		}
 	}
 	if v, ok := obj["gmt-offset"]; ok {
-		_ = v
 		if v != "" {
 			m.GmtOffset = types.StringValue(v)
 		} else {
@@ -209,7 +203,6 @@ func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockMode
 		}
 	}
 	if v, ok := obj["time"]; ok {
-		_ = v
 		if v != "" {
 			m.Time = types.StringValue(v)
 		} else {
@@ -217,7 +210,6 @@ func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockMode
 		}
 	}
 	if v, ok := obj["time-zone-autodetect"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.TimeZoneAutodetect = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -227,7 +219,6 @@ func systemClockApply(ctx context.Context, obj client.Object, m *SystemClockMode
 		}
 	}
 	if v, ok := obj["time-zone-name"]; ok {
-		_ = v
 		if v != "" {
 			m.TimeZoneName = types.StringValue(v)
 		} else {

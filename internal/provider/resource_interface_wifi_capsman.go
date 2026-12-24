@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiCapsmanResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiCapsmanResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type InterfaceWifiCapsmanResource struct {
@@ -31,7 +28,7 @@ type InterfaceWifiCapsmanModel struct {
 	UpgradePolicy          types.String `tfsdk:"upgrade_policy"`
 	RequirePeerCertificate types.String `tfsdk:"require_peer_certificate"`
 	PackagePath            types.String `tfsdk:"package_path"`
-	Interfaces             types.String `tfsdk:"interfaces"`
+	Interfaces             csvSetValue  `tfsdk:"interfaces"`
 	Certificate            types.String `tfsdk:"certificate"`
 	CaCertificate          types.String `tfsdk:"ca_certificate"`
 	Enabled                types.Bool   `tfsdk:"enabled"`
@@ -54,11 +51,11 @@ func (r *InterfaceWifiCapsmanResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceWifiCapsmanResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/capsman`.",
+		Description: "Manages the RouterOS `/interface/wifi/capsman` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"upgrade_policy": schema.StringAttribute{
@@ -77,6 +74,7 @@ func (r *InterfaceWifiCapsmanResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `package-path`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `interfaces`.",
@@ -92,11 +90,11 @@ func (r *InterfaceWifiCapsmanResource) Schema(_ context.Context, _ resource.Sche
 				Description: "RouterOS `ca-certificate`.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -223,9 +221,9 @@ func interfaceWifiCapsmanApply(ctx context.Context, obj client.Object, m *Interf
 		m.PackagePath = types.StringNull()
 	}
 	if v, ok := obj["interfaces"]; ok && v != "" {
-		m.Interfaces = types.StringValue(v)
+		m.Interfaces = newCSVSetValue(v)
 	} else {
-		m.Interfaces = types.StringNull()
+		m.Interfaces = newCSVSetNull()
 	}
 	if v, ok := obj["certificate"]; ok && v != "" {
 		m.Certificate = types.StringValue(v)
@@ -238,7 +236,6 @@ func interfaceWifiCapsmanApply(ctx context.Context, obj client.Object, m *Interf
 		m.CaCertificate = types.StringNull()
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

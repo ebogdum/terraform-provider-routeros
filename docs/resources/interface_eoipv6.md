@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_eoipv6"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/eoipv6` menu.
 ---
 
 # Resource: routeros_interface_eoipv6
@@ -35,34 +35,35 @@ resource "routeros_interface_eoipv6" "eoipv6_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `arp` - (Optional) Type: `string`.
-* `arp_timeout` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `arp` - (Optional) Type: `string`. RouterOS `arp`.
+* `arp_timeout` - (Optional) Type: `string`. RouterOS `arp-timeout`.
 * `clamp_tcp_mss` - (Optional) Type: `string`. RouterOS `clamp-tcp-mss`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `dont_fragment` - (Optional) Type: `string`. RouterOS `dont-fragment`.
 * `dscp` - (Optional) Type: `string`. RouterOS `dscp`.
-* `ipsec_secret` - (Optional) Type: `string`. **Sensitive.**
+* `ipsec_secret` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 * `keepalive` - (Optional) Type: `string`. RouterOS `keepalive`.
-* `local_address` - (Optional) Type: `string`.
+* `local_address` - (Optional) Type: `string`. RouterOS `local-address`.
 * `loop_protect` - (Optional) Type: `string`. RouterOS `loop-protect`.
 * `loop_protect_disable_time` - (Optional) Type: `string`. RouterOS `loop-protect-disable-time`.
 * `loop_protect_send_interval` - (Optional) Type: `string`. RouterOS `loop-protect-send-interval`.
-* `mac_address` - (Optional) Type: `string`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `remote_address` - (Required) Type: `string`.
-* `tunnel_id` - (Required) Type: `string`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `remote_address` - (Required) Type: `string`. RouterOS `remote-address`.
+* `tunnel_id` - (Required) Type: `string`. RouterOS `tunnel-id`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -71,6 +72,6 @@ terraform import routeros_interface_eoipv6.example '*3'
 # Named router
 terraform import routeros_interface_eoipv6.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_eoipv6.example 'home/my-resource-name'
 ```

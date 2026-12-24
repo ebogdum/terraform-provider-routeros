@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_aaa"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/user/aaa` menu.
 ---
 
 # Resource: routeros_user_aaa
@@ -28,21 +28,22 @@ resource "routeros_user_aaa" "aaa_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accounting` - (Optional) Type: `bool`.
-* `default_group` - (Optional) Type: `string`.
-* `exclude_groups` - (Optional) Type: `string`.
-* `interim_update` - (Optional) Type: `string`.
-* `use_radius` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accounting` - (Optional) Type: `bool`. RouterOS `accounting`.
+* `default_group` - (Optional) Type: `string`. RouterOS `default-group`.
+* `exclude_groups` - (Optional) Type: `string`. RouterOS `exclude-groups`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `use_radius` - (Optional) Type: `bool`. RouterOS `use-radius`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_user_aaa.this 'home'

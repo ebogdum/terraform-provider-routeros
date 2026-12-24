@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemGpsResource{}
 	_ resource.ResourceWithImportState = &SystemGpsResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemGpsResource struct {
@@ -36,7 +32,7 @@ type SystemGpsModel struct {
 	GpsAntennaSelect types.String `tfsdk:"gps_antenna_select"`
 	InitChannel      types.String `tfsdk:"init_channel"`
 	InitString       types.String `tfsdk:"init_string"`
-	Port             types.String `tfsdk:"port"`
+	Port             csvSetValue  `tfsdk:"port"`
 	SetSystemTime    types.String `tfsdk:"set_system_time"`
 	Router           types.String `tfsdk:"router"`
 }
@@ -57,11 +53,11 @@ func (r *SystemGpsResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *SystemGpsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Requires GPS hardware/package",
+		Description: "Manages the RouterOS `/system/gps` menu. Needs the GPS package and hardware.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"channel": schema.StringAttribute{
@@ -95,6 +91,7 @@ func (r *SystemGpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Description: "AT init string for GPS initialization",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Name of the USB/Serial port where the GPS receiver is connected",
@@ -106,8 +103,8 @@ func (r *SystemGpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -274,6 +271,10 @@ func (r *SystemGpsResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/gps matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -331,9 +332,9 @@ func systemGpsApply(ctx context.Context, obj client.Object, m *SystemGpsModel) {
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["set-system-time"]; ok {

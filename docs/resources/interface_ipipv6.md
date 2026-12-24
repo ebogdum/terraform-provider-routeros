@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_ipipv6"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/ipipv6` menu.
 ---
 
 # Resource: routeros_interface_ipipv6
@@ -30,27 +30,28 @@ resource "routeros_interface_ipipv6" "ipipv6_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `clamp_tcp_mss` - (Optional) Type: `string`. RouterOS `clamp-tcp-mss`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `dont_fragment` - (Optional) Type: `string`. RouterOS `dont-fragment`.
 * `dscp` - (Optional) Type: `string`. RouterOS `dscp`.
-* `ipsec_secret` - (Optional) Type: `string`. **Sensitive.**
+* `ipsec_secret` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 * `keepalive` - (Optional) Type: `string`. RouterOS `keepalive`.
-* `local_address` - (Optional) Type: `string`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `remote_address` - (Optional) Type: `string`.
+* `local_address` - (Optional) Type: `string`. RouterOS `local-address`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `remote_address` - (Optional) Type: `string`. RouterOS `remote-address`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -59,6 +60,6 @@ terraform import routeros_interface_ipipv6.example '*3'
 # Named router
 terraform import routeros_interface_ipipv6.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_ipipv6.example 'home/my-resource-name'
 ```

@@ -2,12 +2,12 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_nd_prefix_default"
 description: |-
-  Mirrors RouterOS /ipv6/nd/prefix/default.
+  Manages the RouterOS `/ipv6/nd/prefix/default` menu.
 ---
 
 # Resource: routeros_ipv6_nd_prefix_default
 
-Mirrors RouterOS `/ipv6/nd/prefix/default`.
+Manages the RouterOS `/ipv6/nd/prefix/default` menu.
 
 ## Example Usage
 
@@ -27,7 +27,7 @@ resource "routeros_ipv6_nd_prefix_default" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `autonomous` - (Optional) Type: `bool`. RouterOS `autonomous`.
 * `dhcp6_pd_preferred` - (Optional) Type: `bool`. RouterOS `dhcp6-pd-preferred`.
 * `preferred_lifetime` - (Optional) Type: `string`. RouterOS `preferred-lifetime`.
@@ -35,12 +35,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ipv6_nd_prefix_default.this 'home'

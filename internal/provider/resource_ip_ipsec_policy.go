@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecPolicyResource{}
 	_ resource.ResourceWithImportState = &IPIpsecPolicyResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPIpsecPolicyResource struct {
@@ -76,22 +72,22 @@ func (r *IPIpsecPolicyResource) Configure(_ context.Context, req resource.Config
 
 func (r *IPIpsecPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/ip/ipsec/policy` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"discard", "none", "encrypt"}...)},
 			},
 			"active": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -100,119 +96,118 @@ func (r *IPIpsecPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dst_address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"dst_port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"ipsec_protocols": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipsec-protocols`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "ah", "esp"}...)},
 			},
 			"level": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `level`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"use", "require", "unique"}...)},
 			},
 			"nopeer": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nopeer`.",
 			},
 			"notemplate": schema.StringAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `notemplate`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `template`); RouterOS rejects it. Read-only and ignored on write - use `template`.",
 			},
 			"peer": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `peer`.",
 			},
 			"ph2_count": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ph2-count`.",
 			},
 			"ph2_state": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ph2-state`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"spawning", "starting", "message-1-received", "message-1-sent", "message-2-received", "message-2-sent", "message-3-received", "message-3-sent", "message-4-received", "established", "expired", "no-phase1", "eap", "crypto", "qkd"}...)},
 			},
 			"proposal": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `proposal`.",
 			},
 			"protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"icmp", "igmp", "ggp", "ip-encap", "tcp", "egp", "udp", "ipsec", "all"}...)},
+				Description: "RouterOS `protocol`.",
+				Validators:  []validator.String{schemautil.OneOf([]string{"all", "dccp", "ddp", "egp", "encap", "etherip", "ggp", "gre", "hmp", "icmp", "icmpv6", "idpr-cmtp", "igmp", "ipencap", "ipip", "ipsec-ah", "ipsec-esp", "ipv6-encap", "ipv6-frag", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "iso-tp4", "l2tp", "ospf", "pim", "pup", "rdp", "rspf", "rsvp", "sctp", "st", "tcp", "udp", "udp-lite", "vmtp", "vrrp", "xns-idp", "xtp", "ip-encap", "ipsec"}...)},
 			},
 			"sa_dst_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sa-dst-address`.",
 			},
 			"sa_src_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sa-src-address`.",
 			},
 			"src_address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"src_port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-port`.",
 			},
 			"template": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `template`.",
 			},
 			"tunnel": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tunnel`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -421,6 +416,10 @@ func (r *IPIpsecPolicyResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/ipsec/policy matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -483,7 +482,6 @@ func iPIpsecPolicyApply(ctx context.Context, obj client.Object, m *IPIpsecPolicy
 		}
 	}
 	if v, ok := obj["dst-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DstPort = types.Int64Value(n)
 		} else {
@@ -553,7 +551,6 @@ func iPIpsecPolicyApply(ctx context.Context, obj client.Object, m *IPIpsecPolicy
 		}
 	}
 	if v, ok := obj["ph2-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Ph2Count = types.Int64Value(n)
 		} else {
@@ -605,7 +602,6 @@ func iPIpsecPolicyApply(ctx context.Context, obj client.Object, m *IPIpsecPolicy
 		}
 	}
 	if v, ok := obj["src-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SrcPort = types.Int64Value(n)
 		} else {

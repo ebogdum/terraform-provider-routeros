@@ -2,12 +2,12 @@
 subcategory: "IPsec"
 page_title: "RouterOS: routeros_ip_ipsec_peer"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/ipsec/peer` menu.
 ---
 
 # Data Source: routeros_ip_ipsec_peer
 
-Manages the RouterOS `/ip/ipsec/peer` menu.
+Reads the RouterOS `/ip/ipsec/peer` menu.
 
 ## Example Usage
 
@@ -23,25 +23,12 @@ data "routeros_ip_ipsec_peer" "peer_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `address` - (Optional) Type: `string`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `exchange_mode` - (Optional) Type: `enum(base|main|aggressive|ike2)`. Default: `2`.
-* `local_address` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `passive` - (Optional) Type: `bool`.
-* `port` - (Optional) Type: `int`.
-* `profile` - (Optional) Type: `string`.
-* `responder` - (Optional) Type: `bool`.
-* `send_initial_contact` - (Optional) Type: `bool`. Default: `1`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.
-* `dynamic` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`. Sensitive. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.

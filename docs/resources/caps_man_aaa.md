@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_aaa"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/aaa` menu.
 ---
 
 # Resource: routeros_caps_man_aaa
@@ -28,21 +28,22 @@ resource "routeros_caps_man_aaa" "aaa_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `called_format` - (Optional) Type: `string`.
-* `interim_update` - (Optional) Type: `string`.
-* `mac_caching` - (Optional) Type: `string`.
-* `mac_format` - (Optional) Type: `string`.
-* `mac_mode` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `called_format` - (Optional) Type: `string`. RouterOS `called-format`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `mac_caching` - (Optional) Type: `string`. RouterOS `mac-caching`.
+* `mac_format` - (Optional) Type: `string`. RouterOS `mac-format`.
+* `mac_mode` - (Optional) Type: `string`. RouterOS `mac-mode`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_caps_man_aaa.this 'home'

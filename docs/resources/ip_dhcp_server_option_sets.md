@@ -2,12 +2,14 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_option_sets"
 description: |-
-  Sets reference existing /ip/dhcp-server/option entries; skipped from automated acc tests.
+  Manages the RouterOS `/ip/dhcp-server/option/sets` menu.
 ---
 
 # Resource: routeros_ip_dhcp_server_option_sets
 
-Sets reference existing /ip/dhcp-server/option entries; skipped from automated acc tests.
+Manages the RouterOS `/ip/dhcp-server/option/sets` menu.
+
+Needs existing options, see `routeros_ip_dhcp_server_option`.
 
 ## Example Usage
 
@@ -21,18 +23,19 @@ resource "routeros_ip_dhcp_server_option_sets" "sets_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `name` - (Optional) Type: `string`. Name of the option set, referenced by `/ip/dhcp-server` `dhcp-option-set`.
 * `options` - (Optional) Type: `string`. Comma-separated list of `/ip/dhcp-server/option` names in this set.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -41,6 +44,6 @@ terraform import routeros_ip_dhcp_server_option_sets.example '*3'
 # Named router
 terraform import routeros_ip_dhcp_server_option_sets.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_dhcp_server_option_sets.example 'home/my-resource-name'
 ```

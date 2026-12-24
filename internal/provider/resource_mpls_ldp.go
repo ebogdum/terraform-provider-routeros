@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSLdpResource{}
 	_ resource.ResourceWithImportState = &MPLSLdpResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type MPLSLdpResource struct {
@@ -39,7 +35,7 @@ type MPLSLdpModel struct {
 	LoopDetect           types.String `tfsdk:"loop_detect"`
 	HopLimit             types.String `tfsdk:"hop_limit"`
 	DistributeForDefault types.String `tfsdk:"distribute_for_default"`
-	Afi                  types.String `tfsdk:"afi"`
+	Afi                  csvSetValue  `tfsdk:"afi"`
 	Comment              types.String `tfsdk:"comment"`
 	Disabled             types.Bool   `tfsdk:"disabled"`
 	Router               types.String `tfsdk:"router"`
@@ -61,11 +57,11 @@ func (r *MPLSLdpResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *MPLSLdpResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "LDP allows one active instance per VRF; if one already exists this fails.",
+		Description: "Manages the RouterOS `/mpls/ldp` menu. A VRF can have one active instance.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vrf": schema.StringAttribute{
@@ -114,6 +110,7 @@ func (r *MPLSLdpResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description: "RouterOS `distribute-for-default`.",
 			},
 			"afi": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `afi`.",
@@ -130,8 +127,8 @@ func (r *MPLSLdpResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -322,6 +319,10 @@ func (r *MPLSLdpResource) ImportState(ctx context.Context, req resource.ImportSt
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /mpls/ldp matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -381,9 +382,9 @@ func mPLSLdpApply(ctx context.Context, obj client.Object, m *MPLSLdpModel) {
 		m.DistributeForDefault = types.StringNull()
 	}
 	if v, ok := obj["afi"]; ok && v != "" {
-		m.Afi = types.StringValue(v)
+		m.Afi = newCSVSetValue(v)
 	} else {
-		m.Afi = types.StringNull()
+		m.Afi = newCSVSetNull()
 	}
 	if v, ok := obj["comment"]; ok {
 		if v != "" {

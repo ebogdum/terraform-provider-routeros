@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_package"
 description: |-
-  Installed RouterOS packages. Managed by /system/upgrade and /system/package/update actions, not directly.
+  Reads the RouterOS `/system/package` menu.
 ---
 
 # Data Source: routeros_system_package
 
-Installed RouterOS packages. Managed by /system/upgrade and /system/package/update actions, not directly.
+Reads the RouterOS `/system/package` menu.
 
 ## Example Usage
 
@@ -23,31 +23,12 @@ data "routeros_system_package" "package_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `apply_changes` - (Optional) Type: `string`.
-* `available` - (Optional) Type: `bool`.
-* `build_time` - (Optional) Type: `string`.
-* `bundle` - (Optional) Type: `int`.
-* `check_for_updates` - (Optional) Type: `string`.
-* `check_installation` - (Optional) Type: `string`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disable` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
-* `downgrade` - (Optional) Type: `string`.
-* `enable` - (Optional) Type: `string`.
-* `installed` - (Optional) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `scheduled` - (Optional) Type: `enum(|scheduled-for-uninstall|scheduled-for-disable|scheduled-for-enable|scheduled-for-install)`.
-* `size` - (Optional) Type: `int`.
-* `uninstall` - (Optional) Type: `string`.
-* `unschedule` - (Optional) Type: `string`.
-* `version` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

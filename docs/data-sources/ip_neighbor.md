@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_neighbor"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/neighbor` menu.
 ---
 
 # Data Source: routeros_ip_neighbor
 
-Manages the RouterOS `/ip/neighbor` menu.
+Reads the RouterOS `/ip/neighbor` menu.
 
 ## Example Usage
 
@@ -23,34 +23,12 @@ data "routeros_ip_neighbor" "neighbor_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `address` - (Optional) Type: `ip`.
-* `address4` - (Optional) Type: `ip`.
-* `address6` - (Optional) Type: `ip`.
-* `age` - (Optional) Type: `duration`.
-* `board` - (Optional) Type: `string`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `discovered_by` - (Optional) Type: `list`.
-* `identity` - (Optional) Type: `string`.
-* `interface` - (Optional) Type: `string`.
-* `interface_name` - (Optional) Type: `string`.
-* `ipv6` - (Optional) Type: `bool`.
-* `mac_address` - (Optional) Type: `mac`.
-* `platform` - (Optional) Type: `string`.
-* `running` - (Optional) Type: `string`.
-* `software_id` - (Optional) Type: `string`.
-* `system_caps` - (Optional) Type: `string`.
-* `system_caps_enabled` - (Optional) Type: `string`.
-* `unpack` - (Optional) Type: `string`.
-* `uptime` - (Optional) Type: `duration`.
-* `version` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

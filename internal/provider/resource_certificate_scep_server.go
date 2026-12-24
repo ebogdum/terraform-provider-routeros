@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &CertificateScepServerResource{}
 	_ resource.ResourceWithImportState = &CertificateScepServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CertificateScepServerResource struct {
@@ -59,11 +55,11 @@ func (r *CertificateScepServerResource) Configure(_ context.Context, req resourc
 
 func (r *CertificateScepServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "SCEP server references an existing CA cert. Skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/certificate/scep-server` menu. Needs a CA certificate that is already on the router.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"next_ca_cert": schema.StringAttribute{
@@ -78,12 +74,12 @@ func (r *CertificateScepServerResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"ca_certificate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ca-certificate`.",
 			},
 			"days_valid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `days-valid`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -92,24 +88,24 @@ func (r *CertificateScepServerResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"next_ca_certificate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `next-ca-certificate`.",
 			},
 			"path": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `path`.",
 			},
 			"request_lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `request-lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -264,6 +260,10 @@ func (r *CertificateScepServerResource) ImportState(ctx context.Context, req res
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /certificate/scep-server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -295,7 +295,6 @@ func certificateScepServerApply(ctx context.Context, obj client.Object, m *Certi
 		}
 	}
 	if v, ok := obj["days-valid"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DaysValid = types.Int64Value(n)
 		} else {

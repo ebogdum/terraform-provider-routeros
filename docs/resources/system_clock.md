@@ -2,12 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_clock"
 description: |-
-  Setting clock outside automated test scope — would skew router time.
+  Manages the RouterOS `/system/clock` menu.
 ---
 
 # Resource: routeros_system_clock
 
-Setting clock outside automated test scope — would skew router time.
+Manages the RouterOS `/system/clock` menu.
+
+Changing the clock can break TLS certificate checks on the next request.
 
 ## Example Usage
 
@@ -27,22 +29,23 @@ resource "routeros_system_clock" "clock_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `date` - (Optional) Type: `string`.
-* `dst_active` - (Optional) Type: `bool`.
-* `gmt_offset` - (Optional) Type: `string`.
-* `time` - (Optional) Type: `string`.
-* `time_zone_autodetect` - (Optional) Type: `bool`.
-* `time_zone_name` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `date` - (Optional) Type: `string`. RouterOS `date`.
+* `time` - (Optional) Type: `string`. RouterOS `time`.
+* `time_zone_autodetect` - (Optional) Type: `bool`. RouterOS `time-zone-autodetect`.
+* `time_zone_name` - (Optional) Type: `string`. RouterOS `time-zone-name`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `dst_active` - (Read-only) Type: `bool`. RouterOS `dst-active`.
+* `gmt_offset` - (Read-only) Type: `string`. RouterOS `gmt-offset`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_clock.this 'home'

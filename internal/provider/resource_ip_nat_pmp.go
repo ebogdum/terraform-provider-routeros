@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPNATPmpResource{}
 	_ resource.ResourceWithImportState = &IPNATPmpResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPNATPmpResource struct {
@@ -48,19 +45,19 @@ func (r *IPNATPmpResource) Configure(_ context.Context, req resource.ConfigureRe
 
 func (r *IPNATPmpResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/nat-pmp`.",
+		Description: "Manages the RouterOS `/ip/nat-pmp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -154,7 +151,6 @@ func iPNATPmpUpsert(ctx context.Context, reg *client.Registry, plan, state *IPNA
 func iPNATPmpApply(ctx context.Context, obj client.Object, m *IPNATPmpModel) {
 	_ = ctx
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

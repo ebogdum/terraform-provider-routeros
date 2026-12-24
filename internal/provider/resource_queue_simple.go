@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &QueueSimpleResource{}
 	_ resource.ResourceWithImportState = &QueueSimpleResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type QueueSimpleResource struct {
@@ -49,7 +45,7 @@ type QueueSimpleModel struct {
 	LimitAt             rosRateValue `tfsdk:"limit_at"`
 	MaxLimit            rosRateValue `tfsdk:"max_limit"`
 	Name                types.String `tfsdk:"name"`
-	PacketMarks         types.String `tfsdk:"packet_marks"`
+	PacketMarks         csvSetValue  `tfsdk:"packet_marks"`
 	Parent              types.String `tfsdk:"parent"`
 	PlaceBeforeRos      types.String `tfsdk:"place_before_ros"`
 	Priority            types.String `tfsdk:"priority"`
@@ -75,11 +71,11 @@ func (r *QueueSimpleResource) Configure(_ context.Context, req resource.Configur
 
 func (r *QueueSimpleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/queue/simple`.",
+		Description: "Manages the RouterOS `/queue/simple` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"total_queue": schema.StringAttribute{
@@ -145,18 +141,18 @@ func (r *QueueSimpleResource) Schema(_ context.Context, _ resource.SchemaRequest
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-limit`.",
 			},
 			"burst_threshold": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-threshold`.",
 			},
 			"burst_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `burst-time`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -172,55 +168,56 @@ func (r *QueueSimpleResource) Schema(_ context.Context, _ resource.SchemaRequest
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-at`.",
 			},
 			"max_limit": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-limit`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"packet_marks": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packet-marks`.",
 			},
 			"parent": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `parent`.",
 			},
 			"place_before_ros": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "",
+				Computed:           true,
+				Description:        "Never filled by RouterOS.",
+				DeprecationMessage: "RouterOS has no such property. Remove references to it.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"queue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `queue`.",
 			},
 			"target": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `target`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"place_before": schema.StringAttribute{
-				Computed:    true,
-				Description: "RouterOS .id (e.g. *3) of the entry this one should be moved before. Use to enforce explicit ordering on ordered menus.",
+				Optional:    true,
+				Description: "RouterOS `.id` (e.g. `*3`) of the queue this one is moved before. The first matching queue wins, so order matters. Use `routeros_rule_order` to order several queues.",
 			},
 		},
 	}
@@ -316,14 +313,22 @@ func (r *QueueSimpleResource) Create(ctx context.Context, req resource.CreateReq
 	}
 	if !(plan.PlaceBefore.IsNull() || plan.PlaceBefore.IsUnknown() || plan.PlaceBefore.ValueString() == "") {
 		if err := c.Move(ctx, "/queue/simple", obj[".id"], plan.PlaceBefore.ValueString()); err != nil {
+			queueSimpleApply(ctx, obj, &plan)
+			plan.PlaceBefore = types.StringNull()
+			nullifyUnknownAttrs(&plan)
+			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Move /queue/simple failed", err.Error())
 			return
 		}
-		obj, err = c.GetByID(ctx, "/queue/simple", obj[".id"])
-		if err != nil {
-			resp.Diagnostics.AddError("Re-read after move failed", err.Error())
+		moved, rerr := c.GetByID(ctx, "/queue/simple", obj[".id"])
+		if rerr != nil {
+			queueSimpleApply(ctx, obj, &plan)
+			nullifyUnknownAttrs(&plan)
+			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+			resp.Diagnostics.AddError("Re-read after move failed", rerr.Error())
 			return
 		}
+		obj = moved
 	}
 	queueSimpleApply(ctx, obj, &plan)
 	nullifyUnknownAttrs(&plan)
@@ -452,6 +457,9 @@ func (r *QueueSimpleResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 	if !plan.PlaceBefore.Equal(state.PlaceBefore) && !(plan.PlaceBefore.IsNull() || plan.PlaceBefore.IsUnknown() || plan.PlaceBefore.ValueString() == "") {
 		if err := c.Move(ctx, "/queue/simple", plan.ID.ValueString(), plan.PlaceBefore.ValueString()); err != nil {
+			plan.PlaceBefore = state.PlaceBefore
+			nullifyUnknownAttrs(&plan)
+			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Move /queue/simple failed", err.Error())
 			return
 		}
@@ -498,6 +506,10 @@ func (r *QueueSimpleResource) ImportState(ctx context.Context, req resource.Impo
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /queue/simple matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
@@ -569,7 +581,6 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 		m.BucketSize = types.StringNull()
 	}
 	if v, ok := obj["burst-limit"]; ok {
-		_ = v
 		if v != "" {
 			m.BurstLimit = newRosRateValue(v)
 		} else {
@@ -579,7 +590,6 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 		m.BurstLimit = newRosRateNull()
 	}
 	if v, ok := obj["burst-threshold"]; ok {
-		_ = v
 		if v != "" {
 			m.BurstThreshold = newRosRateValue(v)
 		} else {
@@ -612,7 +622,6 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 		}
 	}
 	if v, ok := obj["limit-at"]; ok {
-		_ = v
 		if v != "" {
 			m.LimitAt = newRosRateValue(v)
 		} else {
@@ -622,7 +631,6 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 		m.LimitAt = newRosRateNull()
 	}
 	if v, ok := obj["max-limit"]; ok {
-		_ = v
 		if v != "" {
 			m.MaxLimit = newRosRateValue(v)
 		} else {
@@ -640,9 +648,9 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 	}
 	if v, ok := obj["packet-marks"]; ok {
 		if v != "" {
-			m.PacketMarks = types.StringValue(v)
+			m.PacketMarks = newCSVSetValue(v)
 		} else {
-			m.PacketMarks = types.StringNull()
+			m.PacketMarks = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["parent"]; ok {
@@ -650,13 +658,6 @@ func queueSimpleApply(ctx context.Context, obj client.Object, m *QueueSimpleMode
 			m.Parent = types.StringValue(v)
 		} else {
 			m.Parent = types.StringNull()
-		}
-	}
-	if v, ok := obj["place_before"]; ok {
-		if v != "" {
-			m.PlaceBeforeRos = types.StringValue(v)
-		} else {
-			m.PlaceBeforeRos = types.StringNull()
 		}
 	}
 	if v, ok := obj["priority"]; ok {

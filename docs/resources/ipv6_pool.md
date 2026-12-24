@@ -2,7 +2,7 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_pool"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/pool` menu.
 ---
 
 # Resource: routeros_ipv6_pool
@@ -29,26 +29,27 @@ resource "routeros_ipv6_pool" "pool_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `actual_prefix` - (Read-only) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `dynamic` - (Read-only) Type: `bool`.
-* `from_pool` - (Optional) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Required) Type: `string`.
-* `preferred_lifetime` - (Read-only) Type: `string`.
-* `prefix` - (Required) Type: `string`.
-* `prefix_length` - (Required) Type: `int`.
-* `valid_lifetime` - (Read-only) Type: `string`.
+* `from_pool` - (Optional) Type: `string`. RouterOS `from-pool`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `prefix` - (Required) Type: `string`. RouterOS `prefix`.
+* `prefix_length` - (Required) Type: `number`. RouterOS `prefix-length`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `actual_prefix` - (Read-only) Type: `string`. RouterOS `actual-prefix`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `preferred_lifetime` - (Read-only) Type: `string`. RouterOS `preferred-lifetime`.
+* `valid_lifetime` - (Read-only) Type: `string`. RouterOS `valid-lifetime`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -57,6 +58,6 @@ terraform import routeros_ipv6_pool.example '*3'
 # Named router
 terraform import routeros_ipv6_pool.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ipv6_pool.example 'home/my-resource-name'
 ```

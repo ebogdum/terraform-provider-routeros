@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6RouteResource{}
 	_ resource.ResourceWithImportState = &IPV6RouteResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6RouteResource struct {
@@ -68,11 +64,11 @@ func (r *IPV6RouteResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *IPV6RouteResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/route`.",
+		Description: "Manages the RouterOS `/ipv6/route` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vrf_interface": schema.StringAttribute{
@@ -97,7 +93,7 @@ func (r *IPV6RouteResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"active": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -106,7 +102,7 @@ func (r *IPV6RouteResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"connect": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connect`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -116,51 +112,51 @@ func (r *IPV6RouteResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			"distance": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `distance`.",
 			},
 			"dst_address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"gateway": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `gateway`.",
 			},
 			"immediate_gw": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `immediate-gw`.",
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"routing_table": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-table`.",
 			},
 			"scope": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scope`.",
 			},
 			"target_scope": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `target-scope`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -351,6 +347,10 @@ func (r *IPV6RouteResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/route matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -425,7 +425,6 @@ func iPV6RouteApply(ctx context.Context, obj client.Object, m *IPV6RouteModel) {
 		}
 	}
 	if v, ok := obj["distance"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Distance = types.Int64Value(n)
 		} else {
@@ -481,7 +480,6 @@ func iPV6RouteApply(ctx context.Context, obj client.Object, m *IPV6RouteModel) {
 		}
 	}
 	if v, ok := obj["scope"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Scope = types.Int64Value(n)
 		} else {
@@ -491,7 +489,6 @@ func iPV6RouteApply(ctx context.Context, obj client.Object, m *IPV6RouteModel) {
 		m.Scope = types.Int64Null()
 	}
 	if v, ok := obj["target-scope"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TargetScope = types.Int64Value(n)
 		} else {

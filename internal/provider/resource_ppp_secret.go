@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &PPPSecretResource{}
 	_ resource.ResourceWithImportState = &PPPSecretResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type PPPSecretResource struct {
@@ -49,7 +45,7 @@ type PPPSecretModel struct {
 	RemoteAddress        types.String  `tfsdk:"remote_address"`
 	RemoteIPV6Prefix     hostAddrValue `tfsdk:"remote_ipv6_prefix"`
 	Routes               types.String  `tfsdk:"routes"`
-	Service              types.String  `tfsdk:"service"`
+	Service              csvSetValue   `tfsdk:"service"`
 	Router               types.String  `tfsdk:"router"`
 }
 
@@ -69,17 +65,17 @@ func (r *PPPSecretResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *PPPSecretResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ppp/secret`.",
+		Description: "Manages the RouterOS `/ppp/secret` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"caller_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `caller-id`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -93,84 +89,85 @@ func (r *PPPSecretResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"ipv6": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv6`.",
 			},
 			"ipv6_routes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv6-routes`.",
 			},
 			"last_caller_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-caller-id`.",
 			},
 			"last_disconnect_reason": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-disconnect-reason`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "peer-request", "hung-up", "idle-timeout", "session-timeout", "reset", "reboot", "port-error", "nas-error", "nas-request"}...)},
 			},
 			"last_logged_out": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-logged-out`.",
 			},
 			"limit_bytes_in": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-bytes-in`.",
 			},
 			"limit_bytes_out": schema.StringAttribute{
 				CustomType:  rosRateType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-bytes-out`.",
 			},
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"remote_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-address`.",
 			},
 			"remote_ipv6_prefix": schema.StringAttribute{
 				CustomType:  hostAddrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-ipv6-prefix`.",
 			},
 			"routes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routes`.",
 			},
 			"service": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"any", "async", "pptp", "pppoe", "l2tp", "ovpn", "sstp"}...)},
+				Description: "RouterOS `service`.",
+				Validators:  []validator.String{schemautil.ListOf([]string{"any", "async", "pptp", "pppoe", "l2tp", "ovpn", "sstp"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -373,6 +370,10 @@ func (r *PPPSecretResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ppp/secret matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -445,7 +446,6 @@ func pPPSecretApply(ctx context.Context, obj client.Object, m *PPPSecretModel) {
 		}
 	}
 	if v, ok := obj["limit-bytes-in"]; ok {
-		_ = v
 		if v != "" {
 			m.LimitBytesIn = newRosRateValue(v)
 		} else {
@@ -455,7 +455,6 @@ func pPPSecretApply(ctx context.Context, obj client.Object, m *PPPSecretModel) {
 		m.LimitBytesIn = newRosRateNull()
 	}
 	if v, ok := obj["limit-bytes-out"]; ok {
-		_ = v
 		if v != "" {
 			m.LimitBytesOut = newRosRateValue(v)
 		} else {
@@ -483,7 +482,6 @@ func pPPSecretApply(ctx context.Context, obj client.Object, m *PPPSecretModel) {
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {
@@ -507,7 +505,6 @@ func pPPSecretApply(ctx context.Context, obj client.Object, m *PPPSecretModel) {
 		}
 	}
 	if v, ok := obj["remote-ipv6-prefix"]; ok {
-		_ = v
 		if v != "" {
 			m.RemoteIPV6Prefix = newHostAddrValue(v)
 		} else {
@@ -525,9 +522,9 @@ func pPPSecretApply(ctx context.Context, obj client.Object, m *PPPSecretModel) {
 	}
 	if v, ok := obj["service"]; ok {
 		if v != "" {
-			m.Service = types.StringValue(v)
+			m.Service = newCSVSetValue(v)
 		} else {
-			m.Service = types.StringNull()
+			m.Service = newCSVSetNull()
 		}
 	}
 }

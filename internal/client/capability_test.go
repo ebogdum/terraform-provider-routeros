@@ -119,8 +119,8 @@ func TestMenuArgsAreFetchedOncePerMenu(t *testing.T) {
 func TestAnEmptyBodyIsNeverChecked(t *testing.T) {
 	f := &capFake{args: []string{"name"}}
 	c := f.client(t)
-	if err := c.CheckWritable(context.Background(), "/x", "set", Object{}); err != nil {
-		t.Fatalf("CheckWritable on an empty body: %v", err)
+	if _, _, err := c.prepareWrite(context.Background(), "/x", "set", Object{}); err != nil {
+		t.Fatalf("an empty body: %v", err)
 	}
 	if f.inspects != 0 {
 		t.Errorf("inspects = %d, want 0", f.inspects)

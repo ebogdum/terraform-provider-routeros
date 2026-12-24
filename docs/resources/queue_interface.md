@@ -2,12 +2,12 @@
 subcategory: "Queue"
 page_title: "RouterOS: routeros_queue_interface"
 description: |-
-  Mirrors RouterOS /queue/interface.
+  Manages the RouterOS `/queue/interface` menu.
 ---
 
 # Resource: routeros_queue_interface
 
-Mirrors RouterOS `/queue/interface`.
+Manages the RouterOS `/queue/interface` menu.
 
 ## Example Usage
 
@@ -25,18 +25,19 @@ resource "routeros_queue_interface" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `interface` - (Optional) Type: `string`. RouterOS `interface`.
 * `queue` - (Optional) Type: `string`. RouterOS `queue`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_queue_interface.example 'home::*3'

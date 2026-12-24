@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -20,9 +19,6 @@ import (
 var (
 	_ resource.Resource                = &UserGroupResource{}
 	_ resource.ResourceWithImportState = &UserGroupResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type UserGroupResource struct {
@@ -57,11 +53,11 @@ func (r *UserGroupResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *UserGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user/group`.",
+		Description: "Manages the RouterOS `/user/group` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -71,31 +67,31 @@ func (r *UserGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"policies": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `policies`.",
 			},
 			"policy": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `policy`.",
 			},
 			"skin": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `skin`.",
 			},
 			"system": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `system`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"lockout_ack": schema.BoolAttribute{
 				Optional:    true,
@@ -129,7 +125,7 @@ func (r *UserGroupResource) Create(ctx context.Context, req resource.CreateReque
 	if !(plan.Skin.IsNull() || plan.Skin.IsUnknown()) {
 		body["skin"] = plan.Skin.ValueString()
 	}
-	if err := schemautil.CheckUserGroupPolicyLockout("/user/group", body, !plan.LockoutAck.IsNull() && plan.LockoutAck.ValueBool()); err != nil {
+	if err := schemautil.CheckUserGroupPolicyLockout(plan.Name.ValueString(), "", body["policy"], plan.LockoutAck.ValueBool()); err != nil {
 		resp.Diagnostics.AddError("Refusing user-group change", err.Error())
 		return
 	}
@@ -193,7 +189,9 @@ func (r *UserGroupResource) Update(ctx context.Context, req resource.UpdateReque
 	if !plan.Skin.Equal(state.Skin) && !plan.Skin.IsUnknown() {
 		body["skin"] = plan.Skin.ValueString()
 	}
-	if err := schemautil.CheckUserGroupPolicyLockout("/user/group", body, !plan.LockoutAck.IsNull() && plan.LockoutAck.ValueBool()); err != nil {
+	_, regrants := body["policy"]
+	current := encodeStringSet(ctx, state.Policy, &resp.Diagnostics)
+	if err := schemautil.CheckUserGroupPolicyLockout(state.Name.ValueString(), current, body["policy"], !regrants || plan.LockoutAck.ValueBool()); err != nil {
 		resp.Diagnostics.AddError("Refusing user-group change", err.Error())
 		return
 	}
@@ -251,6 +249,10 @@ func (r *UserGroupResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /user/group matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -291,7 +293,6 @@ func userGroupApply(ctx context.Context, obj client.Object, m *UserGroupModel) {
 		}
 	}
 	if v, ok := obj["policy"]; ok {
-		_ = v
 		m.Policy = decodePolicySet(ctx, v)
 	} else {
 		m.Policy = types.SetNull(types.StringType)

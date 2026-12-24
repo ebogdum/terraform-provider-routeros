@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPARPResource{}
 	_ resource.ResourceWithImportState = &IPARPResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPARPResource struct {
@@ -72,21 +68,21 @@ func (r *IPARPResource) Configure(_ context.Context, req resource.ConfigureReque
 
 func (r *IPARPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/arp`.",
+		Description: "Manages the RouterOS `/ip/arp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"bridge_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge-port`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -95,86 +91,86 @@ func (r *IPARPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			},
 			"complete": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `complete`.",
 			},
 			"dhcp": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"host_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `host-name`.",
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"ip_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mac_ping": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-ping`.",
 			},
 			"mac_telnet": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-telnet`.",
 			},
 			"make_static": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `make-static`.",
 			},
 			"ping": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ping`.",
 			},
 			"published": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `published`.",
 			},
 			"status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status`.",
 			},
 			"telnet": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `telnet`.",
 			},
 			"torch": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `torch`.",
 			},
 			"vrf": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -327,6 +323,10 @@ func (r *IPARPResource) ImportState(ctx context.Context, req resource.ImportStat
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/arp matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

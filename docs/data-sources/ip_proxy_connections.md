@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_proxy_connections"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/proxy/connections` menu.
 ---
 
 # Data Source: routeros_ip_proxy_connections
 
-Manages the RouterOS `/ip/proxy/connections` menu.
+Reads the RouterOS `/ip/proxy/connections` menu.
 
 ## Example Usage
 
@@ -23,22 +23,12 @@ data "routeros_ip_proxy_connections" "connections_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `client` - (Optional) Type: `bool`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `dst_address` - (Optional) Type: `string`.
-* `last_protocol` - (Optional) Type: `enum(|http/1.0|http/1.1|ftp)`.
-* `rx_bytes` - (Optional) Type: `string`.
-* `server` - (Optional) Type: `bool`.
-* `src_address` - (Optional) Type: `string`.
-* `state` - (Optional) Type: `enum(rx-header|resolving|connecting|waiting|rx-body|tx-header, ...)`.
-* `tx_bytes` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

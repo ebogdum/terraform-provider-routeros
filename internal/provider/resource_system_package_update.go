@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &SystemPackageUpdateResource{}
 	_ resource.ResourceWithImportState = &SystemPackageUpdateResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemPackageUpdateResource struct {
@@ -51,11 +48,11 @@ func (r *SystemPackageUpdateResource) Configure(_ context.Context, req resource.
 
 func (r *SystemPackageUpdateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/package/update`.",
+		Description: "Manages the RouterOS `/system/package/update` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"mode": schema.StringAttribute{
@@ -74,14 +71,14 @@ func (r *SystemPackageUpdateResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `check-certificate`.",
 			},
 			"channel": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
-			"installed_version": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"installed_version": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `installed-version`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -199,7 +196,6 @@ func systemPackageUpdateApply(ctx context.Context, obj client.Object, m *SystemP
 		m.CheckCertificate = types.StringNull()
 	}
 	if v, ok := obj["channel"]; ok {
-		_ = v
 		if v != "" {
 			m.Channel = types.StringValue(v)
 		} else {
@@ -207,7 +203,6 @@ func systemPackageUpdateApply(ctx context.Context, obj client.Object, m *SystemP
 		}
 	}
 	if v, ok := obj["installed-version"]; ok {
-		_ = v
 		if v != "" {
 			m.InstalledVersion = types.StringValue(v)
 		} else {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeVLANResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeVLANResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeVLANResource struct {
@@ -32,15 +28,15 @@ type InterfaceBridgeVLANModel struct {
 	ID              types.String `tfsdk:"id"`
 	Bridge          types.String `tfsdk:"bridge"`
 	Comment         types.String `tfsdk:"comment"`
-	CurrentTagged   types.String `tfsdk:"current_tagged"`
-	CurrentUntagged types.String `tfsdk:"current_untagged"`
+	CurrentTagged   csvSetValue  `tfsdk:"current_tagged"`
+	CurrentUntagged csvSetValue  `tfsdk:"current_untagged"`
 	Disabled        types.Bool   `tfsdk:"disabled"`
 	Dynamic         types.Bool   `tfsdk:"dynamic"`
 	MvrpAttributes  types.String `tfsdk:"mvrp_attributes"`
-	MvrpForbidden   types.String `tfsdk:"mvrp_forbidden"`
-	Tagged          types.String `tfsdk:"tagged"`
-	Untagged        types.String `tfsdk:"untagged"`
-	VLANIds         types.String `tfsdk:"vlan_ids"`
+	MvrpForbidden   csvSetValue  `tfsdk:"mvrp_forbidden"`
+	Tagged          csvSetValue  `tfsdk:"tagged"`
+	Untagged        csvSetValue  `tfsdk:"untagged"`
+	VLANIds         csvSetValue  `tfsdk:"vlan_ids"`
 	Router          types.String `tfsdk:"router"`
 }
 
@@ -60,17 +56,17 @@ func (r *InterfaceBridgeVLANResource) Configure(_ context.Context, req resource.
 
 func (r *InterfaceBridgeVLANResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/interface/bridge/vlan` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -78,12 +74,14 @@ func (r *InterfaceBridgeVLANResource) Schema(_ context.Context, _ resource.Schem
 				Description: "Free-form comment.",
 			},
 			"current_tagged": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `current-tagged`.",
 			},
 			"current_untagged": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `current-untagged`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -92,36 +90,40 @@ func (r *InterfaceBridgeVLANResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"mvrp_attributes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mvrp-attributes`.",
 			},
 			"mvrp_forbidden": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mvrp-forbidden`.",
 			},
 			"tagged": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tagged`.",
 			},
 			"untagged": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `untagged`.",
 			},
 			"vlan_ids": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-ids`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -282,6 +284,10 @@ func (r *InterfaceBridgeVLANResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge/vlan matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -311,16 +317,16 @@ func interfaceBridgeVLANApply(ctx context.Context, obj client.Object, m *Interfa
 	}
 	if v, ok := obj["current-tagged"]; ok {
 		if v != "" {
-			m.CurrentTagged = types.StringValue(v)
+			m.CurrentTagged = newCSVSetValue(v)
 		} else {
-			m.CurrentTagged = types.StringNull()
+			m.CurrentTagged = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["current-untagged"]; ok {
 		if v != "" {
-			m.CurrentUntagged = types.StringValue(v)
+			m.CurrentUntagged = newCSVSetValue(v)
 		} else {
-			m.CurrentUntagged = types.StringNull()
+			m.CurrentUntagged = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["disabled"]; ok {
@@ -350,30 +356,30 @@ func interfaceBridgeVLANApply(ctx context.Context, obj client.Object, m *Interfa
 	}
 	if v, ok := obj["mvrp-forbidden"]; ok {
 		if v != "" {
-			m.MvrpForbidden = types.StringValue(v)
+			m.MvrpForbidden = newCSVSetValue(v)
 		} else {
-			m.MvrpForbidden = types.StringNull()
+			m.MvrpForbidden = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["tagged"]; ok {
 		if v != "" {
-			m.Tagged = types.StringValue(preferSetSpelling(m.Tagged.ValueString(), v))
+			m.Tagged = newCSVSetValue(v)
 		} else {
-			m.Tagged = types.StringNull()
+			m.Tagged = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["untagged"]; ok {
 		if v != "" {
-			m.Untagged = types.StringValue(preferSetSpelling(m.Untagged.ValueString(), v))
+			m.Untagged = newCSVSetValue(v)
 		} else {
-			m.Untagged = types.StringNull()
+			m.Untagged = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["vlan-ids"]; ok {
 		if v != "" {
-			m.VLANIds = types.StringValue(preferSetSpelling(m.VLANIds.ValueString(), v))
+			m.VLANIds = newCSVSetValue(v)
 		} else {
-			m.VLANIds = types.StringNull()
+			m.VLANIds = newCSVSetNull()
 		}
 	}
 }

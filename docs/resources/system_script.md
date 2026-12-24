@@ -2,7 +2,7 @@
 subcategory: "Scripts & scheduler"
 page_title: "RouterOS: routeros_system_script"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/system/script` menu.
 ---
 
 # Resource: routeros_system_script
@@ -22,7 +22,6 @@ resource "routeros_system_script" "script_example" {
   # Optional attributes (uncomment as needed):
   # dont_require_permissions = false
   # policy = []
-  # run_script = "replace-me"
 }
 ```
 
@@ -30,26 +29,27 @@ resource "routeros_system_script" "script_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `dont_require_permissions` - (Optional) Type: `bool`.
-* `invalid` - (Read-only) Type: `bool`.
-* `last_time_started` - (Read-only) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `owner` - (Read-only) Type: `string`.
-* `policy` - (Optional) Type: `list`.
-* `run_count` - (Read-only) Type: `int`.
-* `run_script` - (Read-only) Type: `string`.
-* `source` - (Required) Type: `string`.
+* `dont_require_permissions` - (Optional) Type: `bool`. RouterOS `dont-require-permissions`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `policy` - (Optional) Type: `set`. RouterOS `policy`.
+* `source` - (Required) Type: `string`. RouterOS `source`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `last_time_started` - (Read-only) Type: `string`. RouterOS `last-time-started`.
+* `owner` - (Read-only) Type: `string`. RouterOS `owner`.
+* `run_count` - (Read-only) Type: `number`. RouterOS `run-count`.
+* `run_script` - (Read-only) Type: `string`. RouterOS `run-script`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -58,6 +58,6 @@ terraform import routeros_system_script.example '*3'
 # Named router
 terraform import routeros_system_script.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_system_script.example 'home/my-resource-name'
 ```

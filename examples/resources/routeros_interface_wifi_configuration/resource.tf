@@ -6,7 +6,6 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # x2g_probe_delay = "replace-me"
   # x3gpp_info = "replace-me"
   # x3gpp_info_raw = "replace-me"
   # aaa = "replace-me"
@@ -78,8 +77,6 @@ resource "routeros_interface_wifi_configuration" "configuration_example" {
   # nas_identifier = "replace-me"
   # neighbor_group = "replace-me"
   # network_type = "replace-me"
-  # open_flow_switch = "replace-me"
-  # openflow = "replace-me"
   # operational_classes = "replace-me"
   # operator_names = "replace-me"
   # owe_transition_interface = "replace-me"

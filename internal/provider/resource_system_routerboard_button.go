@@ -88,7 +88,7 @@ func (r *SystemRouterboardButtonResource) Schema(_ context.Context, _ resource.S
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
@@ -96,15 +96,15 @@ func (r *SystemRouterboardButtonResource) Schema(_ context.Context, _ resource.S
 			},
 			"hold_time": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "How long the button must be held for the event to fire, as a RouterOS " +
-					"range -- e.g. `0s..1m`. Not a plain duration.",
+					"range - e.g. `0s..1m`. Not a plain duration.",
 			},
 			"on_event": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Name of the script to run, or a built-in event such as `dark-mode` or " +
 					"`wps-accept`. Empty means nothing is bound.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

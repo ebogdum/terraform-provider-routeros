@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPUpnpResource{}
 	_ resource.ResourceWithImportState = &IPUpnpResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPUpnpResource struct {
@@ -50,25 +47,25 @@ func (r *IPUpnpResource) Configure(_ context.Context, req resource.ConfigureRequ
 
 func (r *IPUpnpResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/upnp`.",
+		Description: "Manages the RouterOS `/ip/upnp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allow_disable_external_interface": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allow-disable-external-interface`.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"show_dummy_rule": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `show-dummy-rule`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -168,7 +165,6 @@ func iPUpnpUpsert(ctx context.Context, reg *client.Registry, plan, state *IPUpnp
 func iPUpnpApply(ctx context.Context, obj client.Object, m *IPUpnpModel) {
 	_ = ctx
 	if v, ok := obj["allow-disable-external-interface"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AllowDisableExternalInterface = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -178,7 +174,6 @@ func iPUpnpApply(ctx context.Context, obj client.Object, m *IPUpnpModel) {
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -188,7 +183,6 @@ func iPUpnpApply(ctx context.Context, obj client.Object, m *IPUpnpModel) {
 		}
 	}
 	if v, ok := obj["show-dummy-rule"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ShowDummyRule = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

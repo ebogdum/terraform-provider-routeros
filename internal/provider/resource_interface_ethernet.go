@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceEthernetResource{}
 	_ resource.ResourceWithImportState = &InterfaceEthernetResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceEthernetResource struct {
@@ -211,11 +207,11 @@ func (r *InterfaceEthernetResource) Configure(_ context.Context, req resource.Co
 
 func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "/interface/ethernet entries are auto-created from the physical NICs; can't be added via TF.",
+		Description: "Manages the RouterOS `/interface/ethernet` menu. Manages one physical port that is already on the router. Ports cannot be added or removed.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"sfp_rate_select": schema.StringAttribute{
@@ -242,23 +238,23 @@ func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `advertise`.",
 			},
 			"advertising": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `advertising`.",
 			},
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}...)},
 			},
 			"arp_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationOrKeyword("auto")},
 			},
 			"auto_negotiation": schema.BoolAttribute{
@@ -268,19 +264,17 @@ func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaR
 					"Disable it only when forcing `speed`/`full_duplex` on both ends.",
 			},
 			"autoneg": schema.BoolAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `autoneg`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling); use auto_negotiation instead. This attribute is read-only and ignored on write.",
 			},
 			"blink": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `blink`.",
 			},
 			"cable_assembly_link_length": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cable-assembly-link-length`.",
 			},
 			"bandwidth": schema.StringAttribute{
 				Optional:    true,
@@ -288,32 +282,30 @@ func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaR
 				Description: "Rx/tx rate limit in `<rx>/<tx>` form, e.g. `unlimited/unlimited` (the default) or `100M/100M`.",
 			},
 			"cable_settings": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cable-settings`.",
 			},
 			"cable_test": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cable-test`.",
 			},
 			"cmis_module_state": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cmis-module-state`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"low-power", "power-up", "ready", "power-down", "fault"}...)},
 			},
 			"cmis_revision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cmis-revision`.",
 			},
 			"combo": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `combo`.",
 			},
 			"combo_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `combo-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"auto", "copper", "sfp"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -323,102 +315,100 @@ func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"connector_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connector-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"unknown", "sc", "lc", "optical-pigtail", "multifiber-parallel-optic-1x12", "copper-pigtail", "rj45", "no-separable-connector", "multifiber-parallel-optic-1x16"}...)},
 			},
 			"copper_active_om4_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `copper-active-om4-link-length`.",
 			},
 			"default_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-name`.",
 			},
 			"disable_running_check": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disable-running-check`.",
 			},
 			"disable_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disable-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"encoding": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encoding`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"unspecified", "8b/10b", "4b/5b", "nrz", "manchester", "sonet", "64b/66b", "256b/257b", "pam4"}...)},
 			},
 			"extrastats": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `extrastats`.",
 			},
 			"fec": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fec`.",
 			},
 			"fec_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fec-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"off", "auto", "fec74", "fec91"}...)},
 			},
 			"flowcntrl": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flowcntrl`.",
 			},
 			"flowcontrol": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flowcontrol`.",
 			},
 			"full_duplex": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `full-duplex`.",
 			},
 			"hastxqueuestats": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hastxqueuestats`.",
 			},
 			"ignore_rx_los": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfp-ignore-rx-los`.",
 			},
 			"link_partner_advertising": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `link-partner-advertising`.",
 			},
 			"loop_protect": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `loop-protect`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"default", "off", "on"}...)},
 			},
 			"loop_protect_disable_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `loop-protect-disable-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"loop_protect_send_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `loop-protect-send-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"loop_protect_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `loop-protect-status`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
@@ -429,523 +419,515 @@ func (r *InterfaceEthernetResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"manufacturing_date": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `manufacturing-date`.",
 			},
 			"max_l2_mtu": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-l2-mtu`.",
 			},
 			"max_power": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-power`.",
 			},
 			"module_present": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `module-present`.",
 			},
 			"mtu": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"noautoneg": schema.StringAttribute{
 				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `noautoneg`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling); use auto_negotiation instead. This attribute is read-only and ignored on write.",
 			},
 			"non_mgmt": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `non-mgmt`.",
 			},
 			"om1_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `om1-link-length`.",
 			},
 			"om2_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `om2-link-length`.",
 			},
 			"om3_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `om3-link-length`.",
 			},
 			"om4_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `om4-link-length`.",
 			},
 			"om5_link_length": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `om5-link-length`.",
 			},
 			"orig_mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `orig-mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"passthrough_interface": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `passthrough-interface`.",
 			},
 			"pcie_passthrough": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcie-passthrough`.",
 			},
 			"poe_out": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"off", "auto-on", "forced-on"}...)},
+				Description: "RouterOS `poe-out`.",
+				Validators:  []validator.String{schemautil.OneOf([]string{"auto-on", "forced-on", "forced-on-a", "forced-on-bt", "off"}...)},
 			},
 			"poe_out_current": schema.Int64Attribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-out-current`.",
 			},
 			"poe_out_power": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-out-power`.",
 			},
 			"poe_out_status": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-out-status`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "disabled", "waiting-for-load", "powered-on", "overload", "short-circuit", "voltage-too-low", "current-too-low", "power-cycle", "voltage-too-high", "controller-error", "controller-upgrade", "voltage-on-poe-in", "no-valid-psu"}...)},
 			},
 			"poe_out_voltage": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-out-voltage`.",
 			},
 			"poe_priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-priority`.",
 			},
 			"poe_voltage": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-voltage`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"auto", "low", "high"}...)},
 			},
 			"poe": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe`.",
 			},
 			"poe_v": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poe-v`.",
 			},
 			"poecurr": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poecurr`.",
 			},
 			"poeping": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poeping`.",
 			},
 			"poepower": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poepower`.",
 			},
 			"poevolt": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poevolt`.",
 			},
 			"power_class": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-class`.",
 			},
 			"power_cycle": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle`.",
 			},
 			"power_cycle_after": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-after`.",
 			},
 			"power_cycle_host_alive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-host-alive`.",
 			},
 			"power_cycle_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"power_cycle_ping_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-ping-address`.",
 			},
 			"power_cycle_ping_enabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-ping-enabled`.",
 			},
 			"power_cycle_ping_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycle-ping-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"qstats": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `qstats`.",
 			},
 			"rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rate`.",
 			},
 			"rate_select": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfp-rate-select`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"low", "high"}...)},
 			},
 			"reset_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters`.",
 			},
 			"reset_mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-mac-address`.",
 			},
 			"running": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `running`.",
 			},
 			"rx_align_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-align-error`.",
 			},
 			"rx_broadcast": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-broadcast`.",
 			},
 			"rx_bytes": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-bytes`.",
 			},
 			"rx_carrier_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-carrier-error`.",
 			},
 			"rx_code_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-code-error`.",
 			},
 			"rx_control": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-control`.",
 			},
 			"rx_drop": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-drop`.",
 			},
 			"rx_error_events": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-error-events`.",
 			},
 			"rx_fcs_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-fcs-error`.",
 			},
 			"rx_flow_control": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-flow-control`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"off", "on", "auto"}...)},
 			},
 			"rx_fragment": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-fragment`.",
 			},
 			"rx_jabber": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-jabber`.",
 			},
 			"rx_length_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-length-error`.",
 			},
 			"rx_loss": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-loss`.",
 			},
 			"rx_multicast": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-multicast`.",
 			},
 			"rx_overflow": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-overflow`.",
 			},
 			"rx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-packet`.",
 			},
 			"rx_pause": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-pause`.",
 			},
 			"rx_power": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-power`.",
 			},
 			"rx_too_long": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-too-long`.",
 			},
 			"rx_too_short": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-too-short`.",
 			},
 			"rx_unicast": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-unicast`.",
 			},
 			"rx_unknown_op": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-unknown-op`.",
 			},
 			"send_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `send-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"sfp": schema.BoolAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfp`.",
 			},
 			"sfp_shutdown_temperature": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfp-shutdown-temperature`.",
 			},
 			"sfp_supported": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfp-supported`.",
 			},
 			"sfprate": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfprate`.",
 			},
 			"sfpshutdown": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfpshutdown`.",
 			},
 			"sm_link_length": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sm-link-length`.",
 			},
 			"speed": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"10m-baset-half", "10m-baset-full", "100m-baset-half", "100m-baset-full", "1g-baset-half", "1g-baset-full", "10g-baset", "2.5g-basex", "40g-basecr4", "40g-basesr4-lr4", "25g-basecr", "25g-basesr-lr", "50g-basecr2", "100g-basesr4-lr4", "100g-basecr4", "50g-basesr2-lr2", "1g-basex", "10g-basecr", "10g-basesr-lr", "2.5g-baset", "5g-baset", "50g-basesr-lr", "50g-basecr", "100g-basesr2-lr2", "100g-basecr2", "200g-basesr4-lr4", "200g-basecr4", "400g-basesr8-lr8", "400g-basecr8", "100m-basefx-half", "100m-basefx-full"}...)},
+				Description: "RouterOS `speed`.",
+				Validators:  []validator.String{schemautil.OneOfFold([]string{"100G-baseCR2", "100G-baseCR4", "100G-baseSR2-LR2", "100G-baseSR4-LR4", "100M-baseFX-full", "100M-baseFX-half", "100M-baseT-full", "100M-baseT-half", "10G-baseCR", "10G-baseSR-LR", "10G-baseT", "10M-baseT-full", "10M-baseT-half", "1G-baseT-full", "1G-baseT-half", "1G-baseX", "2.5G-baseT", "2.5G-baseX", "200G-baseCR4", "200G-baseSR4-LR4", "25G-baseCR", "25G-baseSR-LR", "400G-baseCR8", "400G-baseSR8-LR8", "40G-baseCR4", "40G-baseSR4-LR4", "50G-baseCR", "50G-baseCR2", "50G-baseSR-LR", "50G-baseSR2-LR2", "5G-baseT"}...)},
 			},
 			"status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "off", "on", "disabled"}...)},
 			},
 			"supply_voltage": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `supply-voltage`.",
 			},
 			"supported": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `supported`.",
 			},
 			"temperature": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `temperature`.",
 			},
 			"tx_bias_current": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-bias-current`.",
 			},
 			"tx_broadcast": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-broadcast`.",
 			},
 			"tx_bytes": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-bytes`.",
 			},
 			"tx_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-collision`.",
 			},
 			"tx_control": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-control`.",
 			},
 			"tx_deferred": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-deferred`.",
 			},
 			"tx_drop": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-drop`.",
 			},
 			"tx_excessive_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-excessive-collision`.",
 			},
 			"tx_excessive_deferred": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-excessive-deferred`.",
 			},
 			"tx_fault": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-fault`.",
 			},
 			"tx_fcs_error": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-fcs-error`.",
 			},
 			"tx_flow_control": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-flow-control`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"off", "on", "auto"}...)},
 			},
 			"tx_fragment": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-fragment`.",
 			},
 			"tx_jabber": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-jabber`.",
 			},
 			"tx_late_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-late-collision`.",
 			},
 			"tx_multicast": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-multicast`.",
 			},
 			"tx_multiple_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-multiple-collision`.",
 			},
 			"tx_packet": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-packet`.",
 			},
 			"tx_pause": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-pause`.",
 			},
 			"tx_pause_honorred": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-pause-honorred`.",
 			},
 			"tx_power": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-power`.",
 			},
 			"tx_rx_1024_1518": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-1024-1518`.",
 			},
 			"tx_rx_1024_max": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-1024-max`.",
 			},
 			"tx_rx_128_255": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-128-255`.",
 			},
 			"tx_rx_1519_max": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-1519-max`.",
 			},
 			"tx_rx_256_511": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-256-511`.",
 			},
 			"tx_rx_512_1023": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-512-1023`.",
 			},
 			"tx_rx_64": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-64`.",
 			},
 			"tx_rx_65_127": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-65-127`.",
 			},
 			"tx_rx_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-bytes`.",
 			},
 			"tx_rx_packets": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-packets`.",
 			},
 			"tx_single_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-single-collision`.",
 			},
 			"tx_too_short": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-too-short`.",
 			},
 			"tx_total_collision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-total-collision`.",
 			},
 			"tx_underrun": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-underrun`.",
 			},
 			"tx_unicast": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-unicast`.",
 			},
 			"vendor_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vendor-name`.",
 			},
 			"vendor_part_number": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vendor-part-number`.",
 			},
 			"vendor_revision": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vendor-revision`.",
 			},
 			"vendor_serial": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vendor-serial`.",
 			},
 			"wavelength": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wavelength`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -974,17 +956,8 @@ func (r *InterfaceEthernetResource) Create(ctx context.Context, req resource.Cre
 	if !(plan.AutoNegotiation.IsNull() || plan.AutoNegotiation.IsUnknown()) {
 		body["auto-negotiation"] = client.FormatBool(plan.AutoNegotiation.ValueBool())
 	}
-	if !(plan.Blink.IsNull() || plan.Blink.IsUnknown()) {
-		body["blink"] = plan.Blink.ValueString()
-	}
 	if !(plan.Bandwidth.IsNull() || plan.Bandwidth.IsUnknown()) {
 		body["bandwidth"] = plan.Bandwidth.ValueString()
-	}
-	if !(plan.CableSettings.IsNull() || plan.CableSettings.IsUnknown()) {
-		body["cable-settings"] = plan.CableSettings.ValueString()
-	}
-	if !(plan.CableTest.IsNull() || plan.CableTest.IsUnknown()) {
-		body["cable-test"] = plan.CableTest.ValueString()
 	}
 	if !(plan.ComboMode.IsNull() || plan.ComboMode.IsUnknown()) {
 		body["combo-mode"] = plan.ComboMode.ValueString()
@@ -998,14 +971,8 @@ func (r *InterfaceEthernetResource) Create(ctx context.Context, req resource.Cre
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
-	if !(plan.Extrastats.IsNull() || plan.Extrastats.IsUnknown()) {
-		body["extrastats"] = plan.Extrastats.ValueString()
-	}
 	if !(plan.FecMode.IsNull() || plan.FecMode.IsUnknown()) {
 		body["fec-mode"] = plan.FecMode.ValueString()
-	}
-	if !(plan.Flowcntrl.IsNull() || plan.Flowcntrl.IsUnknown()) {
-		body["flowcntrl"] = plan.Flowcntrl.ValueString()
 	}
 	if !(plan.IgnoreRxLos.IsNull() || plan.IgnoreRxLos.IsUnknown()) {
 		body["sfp-ignore-rx-los"] = client.FormatBool(plan.IgnoreRxLos.ValueBool())
@@ -1041,29 +1008,17 @@ func (r *InterfaceEthernetResource) Create(ctx context.Context, req resource.Cre
 	if !(plan.PoEVoltage.IsNull() || plan.PoEVoltage.IsUnknown()) {
 		body["poe-voltage"] = plan.PoEVoltage.ValueString()
 	}
-	if !(plan.Poe.IsNull() || plan.Poe.IsUnknown()) {
-		body["poe"] = plan.Poe.ValueString()
-	}
-	if !(plan.Poeping.IsNull() || plan.Poeping.IsUnknown()) {
-		body["poeping"] = plan.Poeping.ValueString()
-	}
 	if !(plan.PowerCycleInterval.IsNull() || plan.PowerCycleInterval.IsUnknown()) {
 		body["power-cycle-interval"] = plan.PowerCycleInterval.ValueString()
 	}
 	if !(plan.PowerCyclePingEnabled.IsNull() || plan.PowerCyclePingEnabled.IsUnknown()) {
 		body["power-cycle-ping-enabled"] = client.FormatBool(plan.PowerCyclePingEnabled.ValueBool())
 	}
-	if !(plan.Qstats.IsNull() || plan.Qstats.IsUnknown()) {
-		body["qstats"] = plan.Qstats.ValueString()
-	}
 	if !(plan.RateSelect.IsNull() || plan.RateSelect.IsUnknown()) {
 		body["sfp-rate-select"] = plan.RateSelect.ValueString()
 	}
 	if !(plan.RxFlowControl.IsNull() || plan.RxFlowControl.IsUnknown()) {
 		body["rx-flow-control"] = plan.RxFlowControl.ValueString()
-	}
-	if !(plan.Sfp.IsNull() || plan.Sfp.IsUnknown()) {
-		body["sfp"] = client.FormatBool(plan.Sfp.ValueBool())
 	}
 	if !(plan.SfpShutdownTemperature.IsNull() || plan.SfpShutdownTemperature.IsUnknown()) {
 		body["sfp-shutdown-temperature"] = client.FormatInt64(plan.SfpShutdownTemperature.ValueInt64())
@@ -1164,17 +1119,8 @@ func (r *InterfaceEthernetResource) Update(ctx context.Context, req resource.Upd
 	if !plan.AutoNegotiation.Equal(state.AutoNegotiation) && !plan.AutoNegotiation.IsUnknown() {
 		body["auto-negotiation"] = client.FormatBool(plan.AutoNegotiation.ValueBool())
 	}
-	if !plan.Blink.Equal(state.Blink) && !plan.Blink.IsUnknown() {
-		body["blink"] = plan.Blink.ValueString()
-	}
 	if !plan.Bandwidth.Equal(state.Bandwidth) && !plan.Bandwidth.IsUnknown() {
 		body["bandwidth"] = plan.Bandwidth.ValueString()
-	}
-	if !plan.CableSettings.Equal(state.CableSettings) && !plan.CableSettings.IsUnknown() {
-		body["cable-settings"] = plan.CableSettings.ValueString()
-	}
-	if !plan.CableTest.Equal(state.CableTest) && !plan.CableTest.IsUnknown() {
-		body["cable-test"] = plan.CableTest.ValueString()
 	}
 	if !plan.ComboMode.Equal(state.ComboMode) && !plan.ComboMode.IsUnknown() {
 		body["combo-mode"] = plan.ComboMode.ValueString()
@@ -1188,14 +1134,8 @@ func (r *InterfaceEthernetResource) Update(ctx context.Context, req resource.Upd
 	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
-	if !plan.Extrastats.Equal(state.Extrastats) && !plan.Extrastats.IsUnknown() {
-		body["extrastats"] = plan.Extrastats.ValueString()
-	}
 	if !plan.FecMode.Equal(state.FecMode) && !plan.FecMode.IsUnknown() {
 		body["fec-mode"] = plan.FecMode.ValueString()
-	}
-	if !plan.Flowcntrl.Equal(state.Flowcntrl) && !plan.Flowcntrl.IsUnknown() {
-		body["flowcntrl"] = plan.Flowcntrl.ValueString()
 	}
 	if !plan.IgnoreRxLos.Equal(state.IgnoreRxLos) && !plan.IgnoreRxLos.IsUnknown() {
 		body["sfp-ignore-rx-los"] = client.FormatBool(plan.IgnoreRxLos.ValueBool())
@@ -1231,29 +1171,17 @@ func (r *InterfaceEthernetResource) Update(ctx context.Context, req resource.Upd
 	if !plan.PoEVoltage.Equal(state.PoEVoltage) && !plan.PoEVoltage.IsUnknown() {
 		body["poe-voltage"] = plan.PoEVoltage.ValueString()
 	}
-	if !plan.Poe.Equal(state.Poe) && !plan.Poe.IsUnknown() {
-		body["poe"] = plan.Poe.ValueString()
-	}
-	if !plan.Poeping.Equal(state.Poeping) && !plan.Poeping.IsUnknown() {
-		body["poeping"] = plan.Poeping.ValueString()
-	}
 	if !plan.PowerCycleInterval.Equal(state.PowerCycleInterval) && !plan.PowerCycleInterval.IsUnknown() {
 		body["power-cycle-interval"] = plan.PowerCycleInterval.ValueString()
 	}
 	if !plan.PowerCyclePingEnabled.Equal(state.PowerCyclePingEnabled) && !plan.PowerCyclePingEnabled.IsUnknown() {
 		body["power-cycle-ping-enabled"] = client.FormatBool(plan.PowerCyclePingEnabled.ValueBool())
 	}
-	if !plan.Qstats.Equal(state.Qstats) && !plan.Qstats.IsUnknown() {
-		body["qstats"] = plan.Qstats.ValueString()
-	}
 	if !plan.RateSelect.Equal(state.RateSelect) && !plan.RateSelect.IsUnknown() {
 		body["sfp-rate-select"] = plan.RateSelect.ValueString()
 	}
 	if !plan.RxFlowControl.Equal(state.RxFlowControl) && !plan.RxFlowControl.IsUnknown() {
 		body["rx-flow-control"] = plan.RxFlowControl.ValueString()
-	}
-	if !plan.Sfp.Equal(state.Sfp) && !plan.Sfp.IsUnknown() {
-		body["sfp"] = client.FormatBool(plan.Sfp.ValueBool())
 	}
 	if !plan.SfpShutdownTemperature.Equal(state.SfpShutdownTemperature) && !plan.SfpShutdownTemperature.IsUnknown() {
 		body["sfp-shutdown-temperature"] = client.FormatInt64(plan.SfpShutdownTemperature.ValueInt64())
@@ -1323,6 +1251,10 @@ func (r *InterfaceEthernetResource) ImportState(ctx context.Context, req resourc
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ethernet matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1357,7 +1289,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.L2mtu = types.StringNull()
 	}
 	if v, ok := obj["advertise"]; ok {
-		_ = v
 		m.Advertise = decodeStringSet(ctx, v)
 	} else {
 		m.Advertise = types.SetNull(types.StringType)
@@ -1384,7 +1315,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["auto-negotiation"]; ok {
-		_ = v
 		// Tolerate a device that answers with a link state rather than the
 		// toggle; an unparseable value becomes null instead of a bogus false.
 		if b, err := client.ParseBool(v); err == nil {
@@ -1456,7 +1386,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["combo"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Combo = types.Int64Value(n)
 		} else {
@@ -1487,7 +1416,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["copper-active-om4-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.CopperActiveOm4LinkLength = types.Int64Value(n)
 		} else {
@@ -1543,7 +1471,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["fec"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Fec = types.Int64Value(n)
 		} else {
@@ -1567,7 +1494,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["flowcontrol"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Flowcontrol = types.Int64Value(n)
 		} else {
@@ -1651,7 +1577,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["max-l2-mtu"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxL2MTU = types.Int64Value(n)
 		} else {
@@ -1677,7 +1602,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["mtu"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MTU = types.Int64Value(n)
 		} else {
@@ -1708,7 +1632,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["om1-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Om1LinkLength = types.Int64Value(n)
 		} else {
@@ -1718,7 +1641,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Om1LinkLength = types.Int64Null()
 	}
 	if v, ok := obj["om2-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Om2LinkLength = types.Int64Value(n)
 		} else {
@@ -1728,7 +1650,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Om2LinkLength = types.Int64Null()
 	}
 	if v, ok := obj["om3-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Om3LinkLength = types.Int64Value(n)
 		} else {
@@ -1738,7 +1659,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Om3LinkLength = types.Int64Null()
 	}
 	if v, ok := obj["om4-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Om4LinkLength = types.Int64Value(n)
 		} else {
@@ -1748,7 +1668,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Om4LinkLength = types.Int64Null()
 	}
 	if v, ok := obj["om5-link-length"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Om5LinkLength = types.Int64Value(n)
 		} else {
@@ -1772,7 +1691,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["pcie-passthrough"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PciePassthrough = types.Int64Value(n)
 		} else {
@@ -1789,7 +1707,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["poe-out-current"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PoEOutCurrent = types.Int64Value(n)
 		} else {
@@ -1820,7 +1737,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["poe-priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PoEPriority = types.Int64Value(n)
 		} else {
@@ -1853,7 +1769,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["poecurr"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Poecurr = types.Int64Value(n)
 		} else {
@@ -1870,7 +1785,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["poepower"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Poepower = types.Int64Value(n)
 		} else {
@@ -1880,7 +1794,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Poepower = types.Int64Null()
 	}
 	if v, ok := obj["poevolt"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Poevolt = types.Int64Value(n)
 		} else {
@@ -1890,7 +1803,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.Poevolt = types.Int64Null()
 	}
 	if v, ok := obj["power-class"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PowerClass = types.Int64Value(n)
 		} else {
@@ -2004,7 +1916,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["rx-broadcast"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxBroadcast = types.Int64Value(n)
 		} else {
@@ -2014,7 +1925,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.RxBroadcast = types.Int64Null()
 	}
 	if v, ok := obj["rx-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxBytes = types.Int64Value(n)
 		} else {
@@ -2103,7 +2013,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["rx-multicast"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxMulticast = types.Int64Value(n)
 		} else {
@@ -2120,7 +2029,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["rx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RxPacket = types.Int64Value(n)
 		} else {
@@ -2188,7 +2096,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["sfp-shutdown-temperature"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SfpShutdownTemperature = types.Int64Value(n)
 		} else {
@@ -2205,7 +2112,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["sfprate"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Sfprate = types.Int64Value(n)
 		} else {
@@ -2266,7 +2172,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["tx-bias-current"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxBiasCurrent = types.Int64Value(n)
 		} else {
@@ -2276,7 +2181,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.TxBiasCurrent = types.Int64Null()
 	}
 	if v, ok := obj["tx-broadcast"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxBroadcast = types.Int64Value(n)
 		} else {
@@ -2286,7 +2190,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		m.TxBroadcast = types.Int64Null()
 	}
 	if v, ok := obj["tx-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxBytes = types.Int64Value(n)
 		} else {
@@ -2382,7 +2285,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["tx-multicast"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxMulticast = types.Int64Value(n)
 		} else {
@@ -2399,7 +2301,6 @@ func interfaceEthernetApply(ctx context.Context, obj client.Object, m *Interface
 		}
 	}
 	if v, ok := obj["tx-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TxPacket = types.Int64Value(n)
 		} else {

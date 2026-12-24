@@ -2,12 +2,12 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_filter_select_rule"
 description: |-
-  References a /routing/filter rule. Skipped.
+  Manages the RouterOS `/routing/filter/select-rule` menu.
 ---
 
 # Resource: routeros_routing_filter_select_rule
 
-References a /routing/filter rule. Skipped.
+Manages the RouterOS `/routing/filter/select-rule` menu.
 
 ## Example Usage
 
@@ -19,7 +19,6 @@ resource "routeros_routing_filter_select_rule" "select_rule_example" {
 
   # Optional attributes (uncomment as needed):
   # chain = "replace-me"
-  # type = "where"
 }
 ```
 
@@ -27,11 +26,10 @@ resource "routeros_routing_filter_select_rule" "select_rule_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `chain` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `chain` - (Optional) Type: `string`. RouterOS `chain`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `do` - (Read-only) Type: `string`.
 * `do_group_num` - (Optional) Type: `string`. RouterOS `do-group-num`.
 * `do_group_prfx` - (Optional) Type: `string`. RouterOS `do-group-prfx`.
 * `do_jump` - (Optional) Type: `string`. RouterOS `do-jump`.
@@ -39,17 +37,19 @@ This resource supports the following arguments:
 * `do_select_prfx` - (Optional) Type: `string`. RouterOS `do-select-prfx`.
 * `do_take` - (Optional) Type: `string`. RouterOS `do-take`.
 * `do_where` - (Optional) Type: `string`. RouterOS `do-where`.
-* `invalid` - (Read-only) Type: `bool`.
-* `type` - (Read-only) Type: `string`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `do` - (Read-only) Type: `string`. RouterOS `do`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `type` - (Read-only) Type: `string`. RouterOS `type`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -57,7 +57,4 @@ terraform import routeros_routing_filter_select_rule.example '*3'
 
 # Named router
 terraform import routeros_routing_filter_select_rule.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_filter_select_rule.example 'home/my-resource-name'
 ```

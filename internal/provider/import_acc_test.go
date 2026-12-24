@@ -25,7 +25,7 @@ func TestAccImportIPAddress(t *testing.T) {
 	user := os.Getenv("ROUTEROS_USER")
 	pass := os.Getenv("ROUTEROS_PASSWORD")
 
-	// 1. Create a row via raw REST so we have a real .id to import.
+	// 1. Create a row via raw REST to get a real .id to import.
 	createID, addr, ifaceName := createSeedAddress(t, host, user, pass)
 	defer deleteSeedAddress(t, host, user, pass, createID)
 

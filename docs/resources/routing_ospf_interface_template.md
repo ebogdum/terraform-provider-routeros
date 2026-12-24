@@ -2,12 +2,14 @@
 subcategory: "OSPF"
 page_title: "RouterOS: routeros_routing_ospf_interface_template"
 description: |-
-  References an existing ospf area; auto-test can't synthesise.
+  Manages the RouterOS `/routing/ospf/interface-template` menu.
 ---
 
 # Resource: routeros_routing_ospf_interface_template
 
-References an existing ospf area; auto-test can't synthesise.
+Manages the RouterOS `/routing/ospf/interface-template` menu.
+
+Needs an existing OSPF area.
 
 ## Example Usage
 
@@ -21,13 +23,11 @@ resource "routeros_routing_ospf_interface_template" "interface_template_example"
   # area = "replace-me"
   # auth_id = "replace-me"
   # auth_key = "REDACTED"
-  # authentication = "replace-me"
   # cost = 0
   # dead_interval = "1h"
   # hello_interval = "1h"
   # instance_id = 0
   # interfaces = "replace-me"
-  # network_type = "broadcast"
   # networks = "replace-me"
   # passive = false
   # prefix_list = "replace-me"
@@ -35,8 +35,6 @@ resource "routeros_routing_ospf_interface_template" "interface_template_example"
   # retransmit_interval = "1h"
   # transmit_delay = 0
   # use_bfd = "replace-me"
-  # vlink_neighbor_id = "replace-me"
-  # vlink_transit_area = "replace-me"
 }
 ```
 
@@ -44,40 +42,41 @@ resource "routeros_routing_ospf_interface_template" "interface_template_example"
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `area` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `area` - (Optional) Type: `string`. RouterOS `area`.
 * `auth` - (Optional) Type: `string`. RouterOS `auth`.
-* `auth_id` - (Optional) Type: `string`.
-* `auth_key` - (Optional) Type: `string`. **Sensitive.**
-* `authentication` - (Read-only) Type: `string`.
+* `auth_id` - (Optional) Type: `string`. RouterOS `auth-id`.
+* `auth_key` - (Optional, Sensitive) Type: `string`. **Sensitive.**
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `cost` - (Optional) Type: `int`.
-* `dead_interval` - (Optional) Type: `string`.
+* `cost` - (Optional) Type: `number`. RouterOS `cost`.
+* `dead_interval` - (Optional) Type: `string`. RouterOS `dead-interval`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `hello_interval` - (Optional) Type: `string`.
-* `instance_id` - (Optional) Type: `int`.
-* `interfaces` - (Optional) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `network_type` - (Read-only) Type: `string`.
-* `networks` - (Optional) Type: `string`.
-* `passive` - (Optional) Type: `bool`.
-* `prefix_list` - (Optional) Type: `string`.
-* `priority` - (Optional) Type: `int`.
-* `retransmit_interval` - (Optional) Type: `string`.
-* `transmit_delay` - (Optional) Type: `int`.
+* `hello_interval` - (Optional) Type: `string`. RouterOS `hello-interval`.
+* `instance_id` - (Optional) Type: `number`. RouterOS `instance-id`.
+* `interfaces` - (Optional) Type: `string`. RouterOS `interfaces`.
+* `networks` - (Optional) Type: `string`. RouterOS `networks`.
+* `passive` - (Optional) Type: `bool`. RouterOS `passive`.
+* `prefix_list` - (Optional) Type: `string`. RouterOS `prefix-list`.
+* `priority` - (Optional) Type: `number`. RouterOS `priority`.
+* `retransmit_interval` - (Optional) Type: `string`. RouterOS `retransmit-interval`.
+* `transmit_delay` - (Optional) Type: `number`. RouterOS `transmit-delay`.
 * `type` - (Optional) Type: `string`. RouterOS `type`.
-* `use_bfd` - (Optional) Type: `string`.
-* `vlink_neighbor_id` - (Read-only) Type: `string`.
-* `vlink_transit_area` - (Read-only) Type: `string`.
+* `use_bfd` - (Optional) Type: `string`. RouterOS `use-bfd`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `authentication` - (Read-only) Type: `string`. RouterOS `authentication`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `network_type` - (Read-only) Type: `string`. RouterOS `network-type`.
+* `vlink_neighbor_id` - (Read-only) Type: `string`. RouterOS `vlink-neighbor-id`.
+* `vlink_transit_area` - (Read-only) Type: `string`. RouterOS `vlink-transit-area`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -85,7 +84,4 @@ terraform import routeros_routing_ospf_interface_template.example '*3'
 
 # Named router
 terraform import routeros_routing_ospf_interface_template.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_ospf_interface_template.example 'home/my-resource-name'
 ```

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfacePppoeServerResource{}
 	_ resource.ResourceWithImportState = &InterfacePppoeServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfacePppoeServerResource struct {
@@ -33,7 +29,7 @@ type InterfacePppoeServerModel struct {
 	Comment  types.String `tfsdk:"comment"`
 	Disabled types.Bool   `tfsdk:"disabled"`
 	Name     types.String `tfsdk:"name"`
-	Service  types.String `tfsdk:"service"`
+	Service  csvSetValue  `tfsdk:"service"`
 	User     types.String `tfsdk:"user"`
 	Router   types.String `tfsdk:"router"`
 }
@@ -54,11 +50,11 @@ func (r *InterfacePppoeServerResource) Configure(_ context.Context, req resource
 
 func (r *InterfacePppoeServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Needs an interface to bind to, plus auth-stack setup.",
+		Description: "Manages the RouterOS `/interface/pppoe-server` menu. Needs an interface to listen on.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -74,22 +70,23 @@ func (r *InterfacePppoeServerResource) Schema(_ context.Context, _ resource.Sche
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"service": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `service`.",
 			},
 			"user": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -238,6 +235,10 @@ func (r *InterfacePppoeServerResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/pppoe-server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -276,9 +277,9 @@ func interfacePppoeServerApply(ctx context.Context, obj client.Object, m *Interf
 	}
 	if v, ok := obj["service"]; ok {
 		if v != "" {
-			m.Service = types.StringValue(v)
+			m.Service = newCSVSetValue(v)
 		} else {
-			m.Service = types.StringNull()
+			m.Service = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["user"]; ok {

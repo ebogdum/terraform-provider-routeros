@@ -9,5 +9,4 @@ resource "routeros_ip_proxy_access" "access_example" {
   # dst_port = "443"
   # path = "replace-me"
   # src_address = "10.99.0.0/24"
-  # src_port = "443"
 }

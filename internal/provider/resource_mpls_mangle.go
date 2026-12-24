@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSMangleResource{}
 	_ resource.ResourceWithImportState = &MPLSMangleResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type MPLSMangleResource struct {
@@ -61,21 +57,21 @@ func (r *MPLSMangleResource) Configure(_ context.Context, req resource.Configure
 
 func (r *MPLSMangleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "MPLS mangle schema differs across ROS versions and the audit can't determine the correct argument set without an active LDP. Skipped.",
+		Description: "Manages the RouterOS `/mpls/mangle` menu. The properties differ between RouterOS versions.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"builtin": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `builtin`.",
 			},
 			"chain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `chain`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "forward", "output"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -91,36 +87,36 @@ func (r *MPLSMangleResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"exp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `exp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"0", "1", "2", "3", "4", "5", "6", "7"}...)},
 			},
 			"packets": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packets`.",
 			},
 			"reset_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters`.",
 			},
 			"reset_counters_all": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters-all`.",
 			},
 			"set_exp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `set-exp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"0", "1", "2", "3", "4", "5", "6", "7"}...)},
 			},
 			"set_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `set-mark`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -273,6 +269,10 @@ func (r *MPLSMangleResource) ImportState(ctx context.Context, req resource.Impor
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /mpls/mangle matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

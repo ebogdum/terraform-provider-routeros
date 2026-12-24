@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeHostResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeHostResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeHostResource struct {
@@ -64,25 +60,25 @@ func (r *InterfaceBridgeHostResource) Configure(_ context.Context, req resource.
 
 func (r *InterfaceBridgeHostResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/interface/bridge/host` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"aged": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aged`.",
 			},
 			"aged_on_peer": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aged-on-peer`.",
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -96,45 +92,45 @@ func (r *InterfaceBridgeHostResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"external_fdb": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `external-fdb`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"local": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"on_interface": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-interface`.",
 			},
 			"remote_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-ip`.",
 			},
 			"vid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vid`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -287,6 +283,10 @@ func (r *InterfaceBridgeHostResource) ImportState(ctx context.Context, req resou
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge/host matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

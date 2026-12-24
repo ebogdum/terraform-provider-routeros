@@ -2,15 +2,14 @@
 subcategory: "Certificates"
 page_title: "RouterOS: routeros_certificate_sign"
 description: |-
-  Sign a certificate. Pass `certificate` (the cert name to sign), `ca` (signer
+  Runs the RouterOS `/certificate/sign` command. Change `trigger` to run it again.
 ---
 
 # Resource: routeros_certificate_sign
 
-Sign a certificate. Pass `certificate` (the cert name to sign), `ca` (signer
-cert name; omit for self-sign), and `name` (optional new name for the
-signed cert). Triggered by changing `trigger`.
+Runs the RouterOS `/certificate/sign` command. Change `trigger` to run it again.
 
+In `params`, set `certificate` to the name of the certificate to sign, `ca` to the name of the signer (leave it out to self-sign) and `name` to rename the result.
 
 ## Example Usage
 
@@ -24,13 +23,14 @@ resource "routeros_certificate_sign" "sign_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `output` - (Read-only) Type: `list`. Server response rows.
-* `params` - (Optional) Type: `map`. Extra parameters forwarded to RouterOS verbatim. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
-* `target_id` - (Optional) Type: `string`. RouterOS .id of the row this action targets. Required by per-row actions (e.g. /certificate/sign, /interface/reset-counters, /disk/format).
-* `trigger` - (Optional) Type: `string`. Change to force re-execution.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `params` - (Optional, Sensitive) Type: `map`. Parameters of the command, sent to RouterOS as they are. Keys with dots are allowed. Example: { ca = "my-ca", name = "new-cert" }.
+* `target_id` - (Optional) Type: `string`. RouterOS `.id` of the row the command works on. Commands that work on one row need it.
+* `trigger` - (Optional) Type: `string`. Change it to run the command again.
 
 ## Attribute Reference
 
-* `id` - Hash of the inputs that produced this run.
+This resource exports the following attributes in addition to the arguments above:
 
+* `output` - (Read-only, Sensitive) Type: `list`. Rows the command returned.
+* `id` - (Read-only) Type: `string`. Random identifier of this run.

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &UserManagerResource{}
 	_ resource.ResourceWithImportState = &UserManagerResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type UserManagerResource struct {
@@ -53,37 +50,37 @@ func (r *UserManagerResource) Configure(_ context.Context, req resource.Configur
 
 func (r *UserManagerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user-manager`.",
+		Description: "Manages the RouterOS `/user-manager` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting_port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accounting-port`.",
 			},
 			"authentication_port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `authentication-port`.",
 			},
 			"certificate": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `certificate`.",
 			},
 			"enabled": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"radsec_certificate": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `radsec-certificate`.",
 			},
 			"require_message_auth": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `require-message-auth`.",
 			},
 			"use_profiles": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-profiles`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -195,7 +192,6 @@ func userManagerUpsert(ctx context.Context, reg *client.Registry, plan, state *U
 func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerModel) {
 	_ = ctx
 	if v, ok := obj["accounting-port"]; ok {
-		_ = v
 		if v != "" {
 			m.AccountingPort = types.StringValue(v)
 		} else {
@@ -203,7 +199,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["authentication-port"]; ok {
-		_ = v
 		if v != "" {
 			m.AuthenticationPort = types.StringValue(v)
 		} else {
@@ -211,7 +206,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["certificate"]; ok {
-		_ = v
 		if v != "" {
 			m.Certificate = types.StringValue(v)
 		} else {
@@ -219,7 +213,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.Enabled = types.StringValue(v)
 		} else {
@@ -227,7 +220,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["radsec-certificate"]; ok {
-		_ = v
 		if v != "" {
 			m.RadsecCertificate = types.StringValue(v)
 		} else {
@@ -235,7 +227,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["require-message-auth"]; ok {
-		_ = v
 		if v != "" {
 			m.RequireMessageAuth = types.StringValue(v)
 		} else {
@@ -243,7 +234,6 @@ func userManagerApply(ctx context.Context, obj client.Object, m *UserManagerMode
 		}
 	}
 	if v, ok := obj["use-profiles"]; ok {
-		_ = v
 		if v != "" {
 			m.UseProfiles = types.StringValue(v)
 		} else {

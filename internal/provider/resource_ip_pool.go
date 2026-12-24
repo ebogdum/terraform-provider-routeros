@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPPoolResource{}
 	_ resource.ResourceWithImportState = &IPPoolResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPPoolResource struct {
@@ -30,7 +26,7 @@ type IPPoolResource struct {
 
 type IPPoolModel struct {
 	ID        types.String `tfsdk:"id"`
-	Addresses types.String `tfsdk:"addresses"`
+	Addresses csvSetValue  `tfsdk:"addresses"`
 	Available types.String `tfsdk:"available"`
 	Comment   types.String `tfsdk:"comment"`
 	Name      types.String `tfsdk:"name"`
@@ -57,20 +53,21 @@ func (r *IPPoolResource) Configure(_ context.Context, req resource.ConfigureRequ
 
 func (r *IPPoolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/pool`.",
+		Description: "Manages the RouterOS `/ip/pool` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"addresses": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `addresses`.",
 			},
 			"available": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `available`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -92,16 +89,16 @@ func (r *IPPoolResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"total": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `total`.",
 			},
 			"used": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `used`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -244,6 +241,10 @@ func (r *IPPoolResource) ImportState(ctx context.Context, req resource.ImportSta
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/pool matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -259,9 +260,9 @@ func iPPoolApply(ctx context.Context, obj client.Object, m *IPPoolModel) {
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["addresses"]; ok {
 		if v != "" {
-			m.Addresses = types.StringValue(v)
+			m.Addresses = newCSVSetValue(v)
 		} else {
-			m.Addresses = types.StringNull()
+			m.Addresses = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["available"]; ok {

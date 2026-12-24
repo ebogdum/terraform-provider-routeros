@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_kid_control_device"
 description: |-
-  Discovered; needs kid-control-name fixture
+  Reads the RouterOS `/ip/kid-control/device` menu.
 ---
 
 # Data Source: routeros_ip_kid_control_device
 
-Discovered; needs kid-control-name fixture
+Reads the RouterOS `/ip/kid-control/device` menu.
 
 ## Example Usage
 
@@ -23,25 +23,12 @@ data "routeros_ip_kid_control_device" "device_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `blocked` - (Optional) Type: `bool`.
-* `bytes` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
-* `mac_address` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `rate_limited` - (Optional) Type: `bool`.
-* `rate_up_down` - (Optional) Type: `string`.
-* `reset_counters` - (Optional) Type: `string`.
-* `user` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `activity` - Type: `string`.
-* `dynamic` - Type: `bool`.
-* `ip_address` - Type: `string`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

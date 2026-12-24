@@ -2,12 +2,14 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_task"
 description: |-
-  /task is read-only — entries are created by other RouterOS operations.
+  Manages the RouterOS `/task` menu.
 ---
 
 # Resource: routeros_task
 
-/task is read-only — entries are created by other RouterOS operations.
+Manages the RouterOS `/task` menu.
+
+RouterOS creates these rows itself when a command runs.
 
 ## Example Usage
 
@@ -23,18 +25,19 @@ resource "routeros_task" "task_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -42,7 +45,4 @@ terraform import routeros_task.example '*3'
 
 # Named router
 terraform import routeros_task.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_task.example 'home/my-resource-name'
 ```

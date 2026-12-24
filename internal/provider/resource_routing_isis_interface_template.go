@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingIsisInterfaceTemplateResource{}
 	_ resource.ResourceWithImportState = &RoutingIsisInterfaceTemplateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingIsisInterfaceTemplateResource struct {
@@ -32,8 +28,8 @@ type RoutingIsisInterfaceTemplateModel struct {
 	ID                     types.String `tfsdk:"id"`
 	Ptp                    types.String `tfsdk:"ptp"`
 	Passive                types.String `tfsdk:"passive"`
-	Levels                 types.String `tfsdk:"levels"`
-	Interfaces             types.String `tfsdk:"interfaces"`
+	Levels                 csvSetValue  `tfsdk:"levels"`
+	Interfaces             csvSetValue  `tfsdk:"interfaces"`
 	Instance               types.String `tfsdk:"instance"`
 	PtpL2PsnpInterval      types.String `tfsdk:"ptp_l2_psnp_interval"`
 	PtpL2Metric            types.String `tfsdk:"ptp_l2_metric"`
@@ -81,11 +77,11 @@ func (r *RoutingIsisInterfaceTemplateResource) Configure(_ context.Context, req 
 
 func (r *RoutingIsisInterfaceTemplateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "References an existing isis instance; auto-test can't synthesise.",
+		Description: "Manages the RouterOS `/routing/isis/interface-template` menu. Needs an existing IS-IS instance.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ptp": schema.StringAttribute{
@@ -99,11 +95,13 @@ func (r *RoutingIsisInterfaceTemplateResource) Schema(_ context.Context, _ resou
 				Description: "RouterOS `passive`.",
 			},
 			"levels": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `levels`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `interfaces`.",
@@ -240,8 +238,8 @@ func (r *RoutingIsisInterfaceTemplateResource) Schema(_ context.Context, _ resou
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -540,6 +538,10 @@ func (r *RoutingIsisInterfaceTemplateResource) ImportState(ctx context.Context, 
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/isis/interface-template matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -564,14 +566,14 @@ func routingIsisInterfaceTemplateApply(ctx context.Context, obj client.Object, m
 		m.Passive = types.StringNull()
 	}
 	if v, ok := obj["levels"]; ok && v != "" {
-		m.Levels = types.StringValue(v)
+		m.Levels = newCSVSetValue(v)
 	} else {
-		m.Levels = types.StringNull()
+		m.Levels = newCSVSetNull()
 	}
 	if v, ok := obj["interfaces"]; ok && v != "" {
-		m.Interfaces = types.StringValue(v)
+		m.Interfaces = newCSVSetValue(v)
 	} else {
-		m.Interfaces = types.StringNull()
+		m.Interfaces = newCSVSetNull()
 	}
 	if v, ok := obj["instance"]; ok && v != "" {
 		m.Instance = types.StringValue(v)

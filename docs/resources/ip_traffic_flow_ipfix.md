@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_traffic_flow_ipfix"
 description: |-
-  Mirrors RouterOS /ip/traffic-flow/ipfix.
+  Manages the RouterOS `/ip/traffic-flow/ipfix` menu.
 ---
 
 # Resource: routeros_ip_traffic_flow_ipfix
 
-Mirrors RouterOS `/ip/traffic-flow/ipfix`.
+Manages the RouterOS `/ip/traffic-flow/ipfix` menu.
 
 ## Example Usage
 
@@ -31,7 +31,7 @@ resource "routeros_ip_traffic_flow_ipfix" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `bytes` - (Optional) Type: `bool`. RouterOS `bytes`.
 * `dst_address` - (Optional) Type: `bool`. RouterOS `dst-address`.
 * `dst_address_mask` - (Optional) Type: `bool`. RouterOS `dst-address-mask`.
@@ -71,12 +71,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_traffic_flow_ipfix.this 'home'

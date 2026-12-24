@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ToolMACServerResource{}
 	_ resource.ResourceWithImportState = &ToolMACServerResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolMACServerResource struct {
@@ -49,19 +46,19 @@ func (r *ToolMACServerResource) Configure(_ context.Context, req resource.Config
 
 func (r *ToolMACServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/mac-server`.",
+		Description: "Manages the RouterOS `/tool/mac-server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allowed_interface_list": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allowed-interface-list`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"lockout_ack": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "Acknowledge that this rule may sever management traffic (required for unconditional input/forward drop/reject/tarpit rules with no match).",
@@ -162,7 +159,6 @@ func toolMACServerUpsert(ctx context.Context, reg *client.Registry, plan, state 
 func toolMACServerApply(ctx context.Context, obj client.Object, m *ToolMACServerModel) {
 	_ = ctx
 	if v, ok := obj["allowed-interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.AllowedInterfaceList = types.StringValue(v)
 		} else {

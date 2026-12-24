@@ -11,10 +11,8 @@ resource "routeros_interface_bridge_port" "port_example" {
   # edge = "auto"
   # fast_leave = false
   # frame_types = "admit-all"
-  # hardware_offload = true
   # horizon = 0
   # hw = "replace-me"
-  # inactive = false
   # ingress_filtering = true
   # interface = "ether1"
   # internal_path_cost = "replace-me"
@@ -22,15 +20,12 @@ resource "routeros_interface_bridge_port" "port_example" {
   # multicast_router = "disabled"
   # mvrp_applicant_state = "normal-participant"
   # mvrp_registrar_state = "normal"
-  # parent = 0
   # path_cost = "replace-me"
   # point_to_point = "auto"
   # priority = 128
   # pvid = 0
   # restricted_role = false
   # restricted_tcn = false
-  # role = 0
-  # status = 0
   # tag_stacking = false
   # trusted = false
   # trusted_ra = false

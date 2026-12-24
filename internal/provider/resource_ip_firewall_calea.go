@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallCaleaResource{}
 	_ resource.ResourceWithImportState = &IPFirewallCaleaResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPFirewallCaleaResource struct {
@@ -35,9 +31,9 @@ type IPFirewallCaleaModel struct {
 	TlsHost                 types.String `tfsdk:"tls_host"`
 	Time                    csvSetValue  `tfsdk:"time"`
 	TcpMss                  types.String `tfsdk:"tcp_mss"`
-	SrcPort                 types.String `tfsdk:"src_port"`
+	SrcPort                 csvSetValue  `tfsdk:"src_port"`
 	SrcMacAddress           types.String `tfsdk:"src_mac_address"`
-	SrcAddressType          types.String `tfsdk:"src_address_type"`
+	SrcAddressType          csvSetValue  `tfsdk:"src_address_type"`
 	SrcAddressList          types.String `tfsdk:"src_address_list"`
 	SrcAddress              types.String `tfsdk:"src_address"`
 	SniffTargetPort         types.String `tfsdk:"sniff_target_port"`
@@ -49,7 +45,7 @@ type IPFirewallCaleaModel struct {
 	Psd                     types.String `tfsdk:"psd"`
 	Protocol                types.String `tfsdk:"protocol"`
 	Priority                types.String `tfsdk:"priority"`
-	Port                    types.String `tfsdk:"port"`
+	Port                    csvSetValue  `tfsdk:"port"`
 	PerConnectionClassifier types.String `tfsdk:"per_connection_classifier"`
 	PacketSize              types.String `tfsdk:"packet_size"`
 	PacketMark              types.String `tfsdk:"packet_mark"`
@@ -72,9 +68,9 @@ type IPFirewallCaleaModel struct {
 	IcmpOptions             types.String `tfsdk:"icmp_options"`
 	Hotspot                 types.String `tfsdk:"hotspot"`
 	Fragment                types.String `tfsdk:"fragment"`
-	DstPort                 types.String `tfsdk:"dst_port"`
+	DstPort                 csvSetValue  `tfsdk:"dst_port"`
 	DstLimit                types.String `tfsdk:"dst_limit"`
-	DstAddressType          types.String `tfsdk:"dst_address_type"`
+	DstAddressType          csvSetValue  `tfsdk:"dst_address_type"`
 	DstAddressList          types.String `tfsdk:"dst_address_list"`
 	DstAddress              types.String `tfsdk:"dst_address"`
 	Dscp                    types.String `tfsdk:"dscp"`
@@ -109,11 +105,11 @@ func (r *IPFirewallCaleaResource) Configure(_ context.Context, req resource.Conf
 
 func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "IP firewall CALEA creates a session that drops the management connection on CHR. Skipped.",
+		Description: "Manages the RouterOS `/ip/firewall/calea` menu. Lawful interception rules. Setting one up can drop your management connection.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ttl": schema.StringAttribute{
@@ -143,6 +139,7 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `tcp-mss`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `src-port`.",
@@ -153,6 +150,7 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `src-mac-address`.",
 			},
 			"src_address_type": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `src-address-type`.",
@@ -213,6 +211,7 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `priority`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `port`.",
@@ -328,6 +327,7 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `fragment`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dst-port`.",
@@ -338,6 +338,7 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `dst-limit`.",
 			},
 			"dst_address_type": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dst-address-type`.",
@@ -419,8 +420,8 @@ func (r *IPFirewallCaleaResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -899,6 +900,10 @@ func (r *IPFirewallCaleaResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/firewall/calea matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -938,9 +943,9 @@ func iPFirewallCaleaApply(ctx context.Context, obj client.Object, m *IPFirewallC
 		m.TcpMss = types.StringNull()
 	}
 	if v, ok := obj["src-port"]; ok && v != "" {
-		m.SrcPort = types.StringValue(v)
+		m.SrcPort = newCSVSetValue(v)
 	} else {
-		m.SrcPort = types.StringNull()
+		m.SrcPort = newCSVSetNull()
 	}
 	if v, ok := obj["src-mac-address"]; ok && v != "" {
 		m.SrcMacAddress = types.StringValue(v)
@@ -948,9 +953,9 @@ func iPFirewallCaleaApply(ctx context.Context, obj client.Object, m *IPFirewallC
 		m.SrcMacAddress = types.StringNull()
 	}
 	if v, ok := obj["src-address-type"]; ok && v != "" {
-		m.SrcAddressType = types.StringValue(v)
+		m.SrcAddressType = newCSVSetValue(v)
 	} else {
-		m.SrcAddressType = types.StringNull()
+		m.SrcAddressType = newCSVSetNull()
 	}
 	if v, ok := obj["src-address-list"]; ok && v != "" {
 		m.SrcAddressList = types.StringValue(v)
@@ -1008,9 +1013,9 @@ func iPFirewallCaleaApply(ctx context.Context, obj client.Object, m *IPFirewallC
 		m.Priority = types.StringNull()
 	}
 	if v, ok := obj["port"]; ok && v != "" {
-		m.Port = types.StringValue(v)
+		m.Port = newCSVSetValue(v)
 	} else {
-		m.Port = types.StringNull()
+		m.Port = newCSVSetNull()
 	}
 	if v, ok := obj["per-connection-classifier"]; ok && v != "" {
 		m.PerConnectionClassifier = types.StringValue(v)
@@ -1123,9 +1128,9 @@ func iPFirewallCaleaApply(ctx context.Context, obj client.Object, m *IPFirewallC
 		m.Fragment = types.StringNull()
 	}
 	if v, ok := obj["dst-port"]; ok && v != "" {
-		m.DstPort = types.StringValue(v)
+		m.DstPort = newCSVSetValue(v)
 	} else {
-		m.DstPort = types.StringNull()
+		m.DstPort = newCSVSetNull()
 	}
 	if v, ok := obj["dst-limit"]; ok && v != "" {
 		m.DstLimit = types.StringValue(v)
@@ -1133,9 +1138,9 @@ func iPFirewallCaleaApply(ctx context.Context, obj client.Object, m *IPFirewallC
 		m.DstLimit = types.StringNull()
 	}
 	if v, ok := obj["dst-address-type"]; ok && v != "" {
-		m.DstAddressType = types.StringValue(v)
+		m.DstAddressType = newCSVSetValue(v)
 	} else {
-		m.DstAddressType = types.StringNull()
+		m.DstAddressType = newCSVSetNull()
 	}
 	if v, ok := obj["dst-address-list"]; ok && v != "" {
 		m.DstAddressList = types.StringValue(v)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPSocksAccessResource{}
 	_ resource.ResourceWithImportState = &IPSocksAccessResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPSocksAccessResource struct {
@@ -34,9 +30,9 @@ type IPSocksAccessModel struct {
 	Comment    types.String `tfsdk:"comment"`
 	Disabled   types.Bool   `tfsdk:"disabled"`
 	DstAddress types.String `tfsdk:"dst_address"`
-	DstPort    types.String `tfsdk:"dst_port"`
+	DstPort    csvSetValue  `tfsdk:"dst_port"`
 	SrcAddress types.String `tfsdk:"src_address"`
-	SrcPort    types.String `tfsdk:"src_port"`
+	SrcPort    csvSetValue  `tfsdk:"src_port"`
 	Router     types.String `tfsdk:"router"`
 }
 
@@ -56,17 +52,17 @@ func (r *IPSocksAccessResource) Configure(_ context.Context, req resource.Config
 
 func (r *IPSocksAccessResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/socks/access`.",
+		Description: "Manages the RouterOS `/ip/socks/access` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -81,27 +77,29 @@ func (r *IPSocksAccessResource) Schema(_ context.Context, _ resource.SchemaReque
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-port`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -262,6 +260,10 @@ func (r *IPSocksAccessResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/socks/access matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -307,9 +309,9 @@ func iPSocksAccessApply(ctx context.Context, obj client.Object, m *IPSocksAccess
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["src-address"]; ok {
@@ -321,9 +323,9 @@ func iPSocksAccessApply(ctx context.Context, obj client.Object, m *IPSocksAccess
 	}
 	if v, ok := obj["src-port"]; ok {
 		if v != "" {
-			m.SrcPort = types.StringValue(v)
+			m.SrcPort = newCSVSetValue(v)
 		} else {
-			m.SrcPort = types.StringNull()
+			m.SrcPort = newCSVSetNull()
 		}
 	}
 }

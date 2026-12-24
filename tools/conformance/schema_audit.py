@@ -24,12 +24,13 @@ Menus absent from the running hardware are reported separately rather than
 counted as failures -- no single board exposes every menu.
 
 Usage:
-    ROUTEROS_HOST=192.168.10.2 ROUTEROS_USER=admin ROUTEROS_PASSWORD=... \
+    ROUTEROS_HOST=192.168.88.1 ROUTEROS_USER=admin ROUTEROS_PASSWORD=... \
         python3 tools/conformance/schema_audit.py [names|types|all]
 
 Exit status is 1 when a check finds a defect, so it can gate a release.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -64,6 +65,14 @@ def ssh(script, timeout=240):
                        % (USER, HOST, r.returncode,
                           (r.stderr or r.stdout).strip()[:400] or "no output"))
     return r.stdout
+
+
+def renamed_properties():
+    """(menu, prop) -> other names RouterOS uses for it on some version/board."""
+    with open(os.path.join(SRC, "../client/matrix.json")) as f:
+        menus = json.load(f)["menus"]
+    return {(m, p): {r["wire"] for r in rules}
+            for m, props in menus.items() for p, rules in props.items()}
 
 
 def console_path(menu, *rest):
@@ -126,7 +135,8 @@ def device_row_keys(menus):
         cmds = []
         for m in menus[i:i + BATCH]:
             cmds.append(':put "@@@%s"' % m)
-            cmds.append(':put [:tostr [%s/print as-value]]' % m)
+            cmds.append(':do {:put [:tostr [[:parse ":return [%s/print '
+                        'as-value]"]]]} on-error={}' % m)
         cur = None
         for line in ssh("; ".join(cmds)).splitlines():
             line = line.strip()
@@ -196,15 +206,22 @@ def check_names():
     sys.stderr.write("names: %d properties across %d menus\n"
                      % (len(props), len(menus)))
     args = device_set_args(menus)
+    rows = device_row_keys(menus)
+    renamed = renamed_properties()
 
-    broken, unreachable = [], set()
+    broken, unread, unreachable = [], [], set()
     for p in props:
         a = args.get(p["menu"]) or []
         if not a:
             unreachable.add(p["menu"])
             continue
-        if p["written"] and p["prop"] not in a:
+        names = {p["prop"]} | renamed.get((p["menu"], p["prop"]), set())
+        if names & set(a):
+            continue
+        if p["written"]:
             broken.append(p)
+        elif rows.get(p["menu"]) and not names & rows[p["menu"]]:
+            unread.append(p)
 
     resolved = len(menus) - len(unreachable)
     if resolved < max(1, len(menus) // 4):
@@ -222,6 +239,12 @@ def check_names():
         near = [x for x in args[p["menu"]] if x.endswith("." + p["prop"])]
         hint = ("  -> %s" % near[0]) if len(near) == 1 else ""
         print("  %-46s %-34s (%s)%s" % (p["menu"], p["prop"], p["file"], hint))
+    print("READ names absent from the arguments and from every row: %d" % len(unread))
+    if unread:
+        print("  (RouterOS leaves unset properties out of a row; confirm "
+              "before renaming)")
+    for p in sorted(unread, key=lambda x: (x["menu"], x["prop"])):
+        print("  %-46s %-34s (%s)" % (p["menu"], p["prop"], p["file"]))
     return len(broken)
 
 
@@ -275,7 +298,7 @@ def check_types():
 
 def main():
     if not HOST:
-        sys.exit("ROUTEROS_HOST is required (e.g. 192.168.10.2)")
+        sys.exit("ROUTEROS_HOST is required (e.g. 192.168.88.1)")
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
     failures = 0
     if which in ("names", "all"):

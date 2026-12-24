@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPRelayResource{}
 	_ resource.ResourceWithImportState = &IPDHCPRelayResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPDHCPRelayResource struct {
@@ -64,11 +60,11 @@ func (r *IPDHCPRelayResource) Configure(_ context.Context, req resource.Configur
 
 func (r *IPDHCPRelayResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/dhcp-relay`.",
+		Description: "Manages the RouterOS `/ip/dhcp-relay` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"local_address_as_src_ip": schema.StringAttribute{
@@ -79,23 +75,23 @@ func (r *IPDHCPRelayResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"add_relay_info": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-relay-info`.",
 			},
 			"delay_threshold": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `delay-threshold`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"dhcp_server": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-server`.",
 			},
 			"dhcp_server_vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-server-vrf`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -104,39 +100,39 @@ func (r *IPDHCPRelayResource) Schema(_ context.Context, _ resource.SchemaRequest
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"local_address_as_source_ip": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address-as-source-ip`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"relay_info_remote_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `relay-info-remote-id`.",
 			},
 			"reset_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -313,6 +309,10 @@ func (r *IPDHCPRelayResource) ImportState(ctx context.Context, req resource.Impo
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/dhcp-relay matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

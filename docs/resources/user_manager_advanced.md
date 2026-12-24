@@ -2,7 +2,7 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_manager_advanced"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/user-manager/advanced` menu.
 ---
 
 # Resource: routeros_user_manager_advanced
@@ -31,24 +31,25 @@ resource "routeros_user_manager_advanced" "advanced_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `paypal_allow` - (Optional) Type: `string`.
-* `paypal_currency` - (Optional) Type: `string`.
-* `paypal_password` - (Optional) Type: `string`. **Sensitive.**
-* `paypal_signature` - (Optional) Type: `string`.
-* `paypal_use_sandbox` - (Optional) Type: `string`.
-* `paypal_user` - (Optional) Type: `string`.
-* `web_private_password` - (Optional) Type: `string`. **Sensitive.**
-* `web_private_username` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `paypal_allow` - (Optional) Type: `string`. RouterOS `paypal-allow`.
+* `paypal_currency` - (Optional) Type: `string`. RouterOS `paypal-currency`.
+* `paypal_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `paypal_signature` - (Optional) Type: `string`. RouterOS `paypal-signature`.
+* `paypal_use_sandbox` - (Optional) Type: `string`. RouterOS `paypal-use-sandbox`.
+* `paypal_user` - (Optional) Type: `string`. RouterOS `paypal-user`.
+* `web_private_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `web_private_username` - (Optional) Type: `string`. RouterOS `web-private-username`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_user_manager_advanced.this 'home'

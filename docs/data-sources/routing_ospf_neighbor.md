@@ -2,12 +2,12 @@
 subcategory: "OSPF"
 page_title: "RouterOS: routeros_routing_ospf_neighbor"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/routing/ospf/neighbor` menu.
 ---
 
 # Data Source: routeros_routing_ospf_neighbor
 
-Manages the RouterOS `/routing/ospf/neighbor` menu.
+Reads the RouterOS `/routing/ospf/neighbor` menu.
 
 ## Example Usage
 
@@ -23,30 +23,12 @@ data "routeros_routing_ospf_neighbor" "neighbor_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `address` - (Optional) Type: `string`.
-* `area` - (Optional) Type: `string`.
-* `bdr` - (Optional) Type: `ip`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`.
-* `dr` - (Optional) Type: `ip`.
-* `instance` - (Optional) Type: `string`.
-* `priority` - (Optional) Type: `int`.
-* `router_id` - (Optional) Type: `ip`.
-* `state` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `adjacency` - Type: `string`.
-* `db_summaries` - Type: `int`.
-* `dynamic` - Type: `bool`.
-* `invalid` - Type: `bool`.
-* `ls_requests` - Type: `int`.
-* `ls_retransmits` - Type: `int`.
-* `state_changes` - Type: `int`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

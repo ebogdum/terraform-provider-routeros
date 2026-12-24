@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPHotspotWalledGardenIPResource{}
 	_ resource.ResourceWithImportState = &IPHotspotWalledGardenIPResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPHotspotWalledGardenIPResource struct {
@@ -38,7 +34,7 @@ type IPHotspotWalledGardenIPModel struct {
 	DstAddress     types.String `tfsdk:"dst_address"`
 	DstAddressList types.String `tfsdk:"dst_address_list"`
 	DstHost        types.String `tfsdk:"dst_host"`
-	DstPort        types.String `tfsdk:"dst_port"`
+	DstPort        csvSetValue  `tfsdk:"dst_port"`
 	Protocol       types.String `tfsdk:"protocol"`
 	Server         types.String `tfsdk:"server"`
 	SrcAddress     types.String `tfsdk:"src_address"`
@@ -64,17 +60,17 @@ func (r *IPHotspotWalledGardenIPResource) Configure(_ context.Context, req resou
 
 func (r *IPHotspotWalledGardenIPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/hotspot/walled-garden/ip`.",
+		Description: "Manages the RouterOS `/ip/hotspot/walled-garden/ip` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"accept", "drop", "reject"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -90,47 +86,48 @@ func (r *IPHotspotWalledGardenIPResource) Schema(_ context.Context, _ resource.S
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"dst_address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address-list`.",
 			},
 			"dst_host": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-host`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `protocol`.",
 			},
 			"server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `server`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"src_address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address-list`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -315,6 +312,10 @@ func (r *IPHotspotWalledGardenIPResource) ImportState(ctx context.Context, req r
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/hotspot/walled-garden/ip matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -374,9 +375,9 @@ func iPHotspotWalledGardenIPApply(ctx context.Context, obj client.Object, m *IPH
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["protocol"]; ok {

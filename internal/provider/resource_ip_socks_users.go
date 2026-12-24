@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPSocksUsersResource{}
 	_ resource.ResourceWithImportState = &IPSocksUsersResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPSocksUsersResource struct {
@@ -54,11 +50,11 @@ func (r *IPSocksUsersResource) Configure(_ context.Context, req resource.Configu
 
 func (r *IPSocksUsersResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/socks/users`.",
+		Description: "Manages the RouterOS `/ip/socks/users` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"rate_limit": schema.StringAttribute{
@@ -80,17 +76,17 @@ func (r *IPSocksUsersResource) Schema(_ context.Context, _ resource.SchemaReques
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Required:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -239,6 +235,10 @@ func (r *IPSocksUsersResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/socks/users matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -283,7 +283,6 @@ func iPSocksUsersApply(ctx context.Context, obj client.Object, m *IPSocksUsersMo
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {

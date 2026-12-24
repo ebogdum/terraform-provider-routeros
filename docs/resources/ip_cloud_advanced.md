@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_cloud_advanced"
 description: |-
-  Mirrors RouterOS /ip/cloud/advanced.
+  Manages the RouterOS `/ip/cloud/advanced` menu.
 ---
 
 # Resource: routeros_ip_cloud_advanced
 
-Mirrors RouterOS `/ip/cloud/advanced`.
+Manages the RouterOS `/ip/cloud/advanced` menu.
 
 ## Example Usage
 
@@ -24,17 +24,18 @@ resource "routeros_ip_cloud_advanced" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `use_local_address` - (Optional) Type: `bool`. RouterOS `use-local-address`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_cloud_advanced.this 'home'

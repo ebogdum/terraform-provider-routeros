@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecIdentityResource{}
 	_ resource.ResourceWithImportState = &IPIpsecIdentityResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPIpsecIdentityResource struct {
@@ -41,7 +37,7 @@ type IPIpsecIdentityModel struct {
 	MyId                types.String `tfsdk:"my_id"`
 	ModeConfig          types.String `tfsdk:"mode_config"`
 	Key                 types.String `tfsdk:"key"`
-	EapMethods          types.String `tfsdk:"eap_methods"`
+	EapMethods          csvSetValue  `tfsdk:"eap_methods"`
 	Certificate         types.String `tfsdk:"certificate"`
 	AuthMethod          types.String `tfsdk:"auth_method"`
 	Comment             types.String `tfsdk:"comment"`
@@ -74,11 +70,11 @@ func (r *IPIpsecIdentityResource) Configure(_ context.Context, req resource.Conf
 
 func (r *IPIpsecIdentityResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/ip/ipsec/identity` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"username": schema.StringAttribute{
@@ -129,6 +125,7 @@ func (r *IPIpsecIdentityResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `key`.",
 			},
 			"eap_methods": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `eap-methods`.",
@@ -141,7 +138,7 @@ func (r *IPIpsecIdentityResource) Schema(_ context.Context, _ resource.SchemaReq
 			"auth_method": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auth-method`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"pre-shared-key", "rsa-key", "digital-signature", "pre-shared-key-xauth", "rsa-signature-hybrid", "eap-radius", "eap"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -156,53 +153,53 @@ func (r *IPIpsecIdentityResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"generate_policy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `generate-policy`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "port-override", "port-strict"}...)},
 			},
 			"match_by": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `match-by`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"certificate", "remote-id"}...)},
 			},
 			"mode_configuration": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mode-configuration`.",
 			},
 			"my_id_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `my-id-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"fqdn", "user-fqdn", "key-id", "address", "dn", "auto"}...)},
 			},
 			"notrack_chain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `notrack-chain`.",
 			},
 			"peer": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `peer`.",
 			},
 			"policy_template_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `policy-template-group`.",
 			},
 			"remote_id_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-id-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"fqdn", "user-fqdn", "key-id", "address", "dn", "auto", "ignore"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -435,6 +432,10 @@ func (r *IPIpsecIdentityResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/ipsec/identity matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -494,9 +495,9 @@ func iPIpsecIdentityApply(ctx context.Context, obj client.Object, m *IPIpsecIden
 		m.Key = types.StringNull()
 	}
 	if v, ok := obj["eap-methods"]; ok && v != "" {
-		m.EapMethods = types.StringValue(v)
+		m.EapMethods = newCSVSetValue(v)
 	} else {
-		m.EapMethods = types.StringNull()
+		m.EapMethods = newCSVSetNull()
 	}
 	if v, ok := obj["certificate"]; ok && v != "" {
 		m.Certificate = types.StringValue(v)

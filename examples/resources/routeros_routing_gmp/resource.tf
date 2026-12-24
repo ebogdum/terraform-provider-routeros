@@ -4,7 +4,6 @@ resource "routeros_routing_gmp" "gmp_example" {
 
   # Optional attributes (uncomment as needed):
   # exclude = false
-  # group = "replace-me"
   # interfaces = "replace-me"
   # sources = "replace-me"
 }

@@ -11,7 +11,6 @@ resource "routeros_interface_wireguard_peers" "peers_example" {
   # client_endpoint = "replace-me"
   # client_keepalive = "1h"
   # client_listen_port = "443"
-  # endpoint = "replace-me"
   # endpoint_address = "10.99.0.0/24"
   # endpoint_port = "443"
   # interface = "ether1"

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingIDResource{}
 	_ resource.ResourceWithImportState = &RoutingIDResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingIDResource struct {
@@ -39,7 +35,7 @@ type RoutingIDModel struct {
 	Inactive        types.Bool   `tfsdk:"inactive"`
 	Invalid         types.Bool   `tfsdk:"invalid"`
 	Name            types.String `tfsdk:"name"`
-	SelectDynamicID types.String `tfsdk:"select_dynamic_id"`
+	SelectDynamicID csvSetValue  `tfsdk:"select_dynamic_id"`
 	SelectFromVrf   types.String `tfsdk:"select_from_vrf"`
 	Router          types.String `tfsdk:"router"`
 }
@@ -60,11 +56,11 @@ func (r *RoutingIDResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *RoutingIDResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/id`.",
+		Description: "Manages the RouterOS `/routing/id` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -79,41 +75,42 @@ func (r *RoutingIDResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"dynamic_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic-id`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"select_dynamic_id": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"only-static", "only-loopback", "only-vrf", "only-active", "any", "lowest"}...)},
+				Description: "RouterOS `select-dynamic-id`.",
+				Validators:  []validator.String{schemautil.ListOf([]string{"only-static", "only-loopback", "only-vrf", "only-active", "any", "lowest"}...)},
 			},
 			"select_from_vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `select-from-vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -262,6 +259,10 @@ func (r *RoutingIDResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/id matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -334,9 +335,9 @@ func routingIDApply(ctx context.Context, obj client.Object, m *RoutingIDModel) {
 	}
 	if v, ok := obj["select-dynamic-id"]; ok {
 		if v != "" {
-			m.SelectDynamicID = types.StringValue(v)
+			m.SelectDynamicID = newCSVSetValue(v)
 		} else {
-			m.SelectDynamicID = types.StringNull()
+			m.SelectDynamicID = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["select-from-vrf"]; ok {

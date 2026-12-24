@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPCloudBackToHomeUserResource{}
 	_ resource.ResourceWithImportState = &IPCloudBackToHomeUserResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPCloudBackToHomeUserResource struct {
@@ -71,11 +67,11 @@ func (r *IPCloudBackToHomeUserResource) Configure(_ context.Context, req resourc
 
 func (r *IPCloudBackToHomeUserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/cloud/back-to-home-user`.",
+		Description: "Manages the RouterOS `/ip/cloud/back-to-home-user` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"file_access_path": schema.StringAttribute{
@@ -90,89 +86,90 @@ func (r *IPCloudBackToHomeUserResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"active": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active`.",
 			},
 			"allow_lan": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-lan`.",
 			},
 			"client_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-address`.",
 			},
 			"client_config": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-config`.",
 			},
 			"client_qr": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `client-qr`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"expires": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expires`.",
 			},
 			"file_access_mode": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `file-access-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "disabled", "read-only", "full"}...)},
 			},
 			"file_access_token": schema.StringAttribute{
+				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `file-access-token`.",
 			},
 			"files": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `files`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"newe": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `newe`.",
 			},
 			"newfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `newfileman`.",
 			},
 			"notnew": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `notnew`.",
 			},
 			"oldfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `oldfileman`.",
 			},
 			"private_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `private-key`.",
 			},
 			"public_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `public-key`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -343,6 +340,10 @@ func (r *IPCloudBackToHomeUserResource) ImportState(ctx context.Context, req res
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/cloud/back-to-home-user matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

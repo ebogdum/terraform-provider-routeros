@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWirelessResource{}
 	_ resource.ResourceWithImportState = &InterfaceWirelessResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWirelessResource struct {
@@ -113,7 +109,7 @@ type InterfaceWirelessModel struct {
 	StationRoaming           types.String `tfsdk:"station_roaming"`
 	SupportedRatesB          types.String `tfsdk:"supported_rates_b"`
 	TdmaPeriodSize           types.String `tfsdk:"tdma_period_size"`
-	TxChains                 types.String `tfsdk:"tx_chains"`
+	TxChains                 csvSetValue  `tfsdk:"tx_chains"`
 	TxHtChainNames           types.String `tfsdk:"tx_ht_chain_names"`
 	TxHtChains               types.String `tfsdk:"tx_ht_chains"`
 	TxPower                  types.String `tfsdk:"tx_power"`
@@ -148,11 +144,11 @@ func (r *InterfaceWirelessResource) Configure(_ context.Context, req resource.Co
 
 func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "802.11abgn interface needs a master-interface from the physical wireless hardware. Skipped on CHR.",
+		Description: "Manages the RouterOS `/interface/wireless` menu. A virtual interface needs the `master_interface` of a physical one.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vlan_mode": schema.StringAttribute{
@@ -389,7 +385,7 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"interworking_profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking-profile`.",
 			},
 			"keepalive_frames": schema.StringAttribute{
 				Optional:    true,
@@ -399,13 +395,13 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"l2mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `l2mtu`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"master_interface": schema.StringAttribute{
@@ -426,7 +422,7 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"multicast_buffering": schema.StringAttribute{
 				Optional:    true,
@@ -456,13 +452,13 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"nv2_noise_floor_offset": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nv2-noise-floor-offset`.",
 			},
 			"nv2_preshared_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `nv2-preshared-key`.",
 			},
 			"nv2_qos": schema.StringAttribute{
 				Optional:    true,
@@ -472,12 +468,12 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"nv2_queue_count": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nv2-queue-count`.",
 			},
 			"nv2_security": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nv2-security`.",
 			},
 			"on_fail_retry_time": schema.StringAttribute{
 				Optional:    true,
@@ -517,12 +513,12 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"rx_ht_chain_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-ht-chain-names`.",
 			},
 			"rx_ht_chains": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-ht-chains`.",
 			},
 			"scan_list": schema.StringAttribute{
 				Optional:    true,
@@ -567,6 +563,7 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 				Description: "Specifies TDMA period in milliseconds. It could help on the longer distance links, it could slightly increase bandwidth, while latency is increased too.",
 			},
 			"tx_chains": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Which antennas to use for transmitting. In current MikroTik routers, both RX and TX chain must be enabled, for the chain to be enabled.",
@@ -574,12 +571,12 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			"tx_ht_chain_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-ht-chain-names`.",
 			},
 			"tx_ht_chains": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-ht-chains`.",
 			},
 			"tx_power": schema.StringAttribute{
 				Optional:    true,
@@ -648,8 +645,8 @@ func (r *InterfaceWirelessResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -1350,6 +1347,10 @@ func (r *InterfaceWirelessResource) ImportState(ctx context.Context, req resourc
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wireless matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1776,7 +1777,6 @@ func interfaceWirelessApply(ctx context.Context, obj client.Object, m *Interface
 	// in m.Nv2PresharedKey already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["nv2-preshared-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Nv2PresharedKey = types.StringValue(v)
 		} else {
@@ -1927,9 +1927,9 @@ func interfaceWirelessApply(ctx context.Context, obj client.Object, m *Interface
 	}
 	if v, ok := obj["tx-chains"]; ok {
 		if v != "" {
-			m.TxChains = types.StringValue(v)
+			m.TxChains = newCSVSetValue(v)
 		} else {
-			m.TxChains = types.StringNull()
+			m.TxChains = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["tx-ht-chain-names"]; ok {

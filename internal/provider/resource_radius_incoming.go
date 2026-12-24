@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &RADIUSIncomingResource{}
 	_ resource.ResourceWithImportState = &RADIUSIncomingResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type RADIUSIncomingResource struct {
@@ -50,25 +47,25 @@ func (r *RADIUSIncomingResource) Configure(_ context.Context, req resource.Confi
 
 func (r *RADIUSIncomingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/radius/incoming`.",
+		Description: "Manages the RouterOS `/radius/incoming` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accept": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accept`.",
 			},
 			"port": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"vrf": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -168,7 +165,6 @@ func rADIUSIncomingUpsert(ctx context.Context, reg *client.Registry, plan, state
 func rADIUSIncomingApply(ctx context.Context, obj client.Object, m *RADIUSIncomingModel) {
 	_ = ctx
 	if v, ok := obj["accept"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Accept = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -178,7 +174,6 @@ func rADIUSIncomingApply(ctx context.Context, obj client.Object, m *RADIUSIncomi
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -186,7 +181,6 @@ func rADIUSIncomingApply(ctx context.Context, obj client.Object, m *RADIUSIncomi
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

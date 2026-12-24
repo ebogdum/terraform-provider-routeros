@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6AddressResource{}
 	_ resource.ResourceWithImportState = &IPV6AddressResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6AddressResource struct {
@@ -72,11 +68,11 @@ func (r *IPV6AddressResource) Configure(_ context.Context, req resource.Configur
 
 func (r *IPV6AddressResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/address`.",
+		Description: "Manages the RouterOS `/ipv6/address` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"from_pool_policy": schema.StringAttribute{
@@ -86,23 +82,23 @@ func (r *IPV6AddressResource) Schema(_ context.Context, _ resource.SchemaRequest
 			},
 			"actual_interface": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `actual-interface`.",
 			},
 			"address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"advertise": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `advertise`.",
 			},
 			"auto_link_local": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auto-link-local`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -111,72 +107,72 @@ func (r *IPV6AddressResource) Schema(_ context.Context, _ resource.SchemaRequest
 			},
 			"deprecated": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `deprecated`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"dynglob": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynglob`.",
 			},
 			"eui_64": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eui-64`.",
 			},
 			"from_pool": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `from-pool`.",
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"link_local": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `link-local`.",
 			},
 			"no_dad": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-dad`.",
 			},
 			"preferred": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preferred`.",
 			},
 			"scope": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scope`.",
 			},
 			"slave": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave`.",
 			},
 			"valid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `valid`.",
 			},
 			"vrf": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -355,6 +351,10 @@ func (r *IPV6AddressResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/address matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -504,7 +504,6 @@ func iPV6AddressApply(ctx context.Context, obj client.Object, m *IPV6AddressMode
 		}
 	}
 	if v, ok := obj["scope"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Scope = types.Int64Value(n)
 		} else {

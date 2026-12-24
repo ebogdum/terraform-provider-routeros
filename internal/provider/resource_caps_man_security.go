@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &CapsManSecurityResource{}
 	_ resource.ResourceWithImportState = &CapsManSecurityResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CapsManSecurityResource struct {
@@ -31,7 +27,7 @@ type CapsManSecurityResource struct {
 type CapsManSecurityModel struct {
 	ID         types.String `tfsdk:"id"`
 	Comment    types.String `tfsdk:"comment"`
-	Encryption types.String `tfsdk:"encryption"`
+	Encryption csvSetValue  `tfsdk:"encryption"`
 	Name       types.String `tfsdk:"name"`
 	Passphrase types.String `tfsdk:"passphrase"`
 	Router     types.String `tfsdk:"router"`
@@ -53,11 +49,11 @@ func (r *CapsManSecurityResource) Configure(_ context.Context, req resource.Conf
 
 func (r *CapsManSecurityResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/caps-man/security`.",
+		Description: "Manages the RouterOS `/caps-man/security` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -66,24 +62,25 @@ func (r *CapsManSecurityResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "Free-form comment.",
 			},
 			"encryption": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encryption`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"passphrase": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `passphrase`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -226,6 +223,10 @@ func (r *CapsManSecurityResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /caps-man/security matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -248,9 +249,9 @@ func capsManSecurityApply(ctx context.Context, obj client.Object, m *CapsManSecu
 	}
 	if v, ok := obj["encryption"]; ok {
 		if v != "" {
-			m.Encryption = types.StringValue(v)
+			m.Encryption = newCSVSetValue(v)
 		} else {
-			m.Encryption = types.StringNull()
+			m.Encryption = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["name"]; ok {

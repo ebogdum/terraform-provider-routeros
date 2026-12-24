@@ -2,15 +2,14 @@
 subcategory: "Certificates"
 page_title: "RouterOS: routeros_certificate"
 description: |-
-  Certificate template/store. RouterOS issues self-signed CAs and CA-signed
+  Manages the RouterOS `/certificate` menu.
 ---
 
 # Resource: routeros_certificate
 
-Certificate template/store. RouterOS issues self-signed CAs and CA-signed
-leaf certs in two steps: declare the template via this resource, then
-trigger signing via the /certificate/sign action.
+Manages the RouterOS `/certificate` menu.
 
+To issue a certificate, declare it here, then sign it with `routeros_certificate_sign`.
 
 ## Example Usage
 
@@ -19,42 +18,19 @@ resource "routeros_certificate" "certificate_example" {
   # router = "my-router"  # which router to target; omit for the default
 
   # Optional attributes (uncomment as needed):
-  # acme = false
-  # add_acme = "replace-me"
-  # authority = false
-  # card_reinstall = "replace-me"
-  # card_verify = "replace-me"
   # common_name = "replace-me"
   # country = "replace-me"
-  # create_cert_request = "replace-me"
-  # crl = false
   # days_valid = 365
   # digest_algorithm = "md5"
-  # dynamic = false
-  # expired = false
-  # export = "replace-me"
-  # has_acme_status = "replace-me"
-  # import = "replace-me"
-  # issued = false
   # key_size = "2048"
   # key_usage = "109"
   # locality = "replace-me"
   # name = "tf-example"
-  # notsealed = "replace-me"
   # organization = "replace-me"
-  # private_key = "REDACTED"
-  # revoke = "replace-me"
-  # revoked = false
-  # sealed = "replace-me"
-  # sealed_and_hide = "replace-me"
-  # sign = "replace-me"
-  # sign_via_scep = "replace-me"
-  # smart_card_key = "REDACTED"
   # state = "replace-me"
   # subject_alt_name = "replace-me"
   # trust_store = "4.294967295e+09"
   # trusted = true
-  # type = 0
   # unit = "replace-me"
 }
 ```
@@ -63,69 +39,70 @@ resource "routeros_certificate" "certificate_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `acme` - (Read-only) Type: `bool`.
-* `acme_status` - (Read-only) Type: `string`.
-* `add_acme` - (Read-only) Type: `string`.
-* `akid` - (Read-only) Type: `string`.
-* `authority` - (Read-only) Type: `bool`.
-* `ca` - (Read-only) Type: `string`.
-* `ca_crl_host` - (Read-only) Type: `string`.
-* `ca_fingerprint` - (Read-only) Type: `string`.
-* `card_reinstall` - (Read-only) Type: `string`.
-* `card_verify` - (Read-only) Type: `string`.
-* `common_name` - (Optional) Type: `string`.
-* `country` - (Optional) Type: `string`.
-* `create_cert_request` - (Read-only) Type: `string`.
-* `crl` - (Read-only) Type: `bool`.
-* `days_valid` - (Optional) Type: `int`.
-* `digest_algorithm` - (Optional) Type: `string`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `expired` - (Read-only) Type: `bool`.
-* `expires_after` - (Read-only) Type: `string`.
-* `export` - (Read-only) Type: `string`.
-* `fingerprint` - (Read-only) Type: `string`.
-* `has_acme_status` - (Read-only) Type: `string`.
-* `import` - (Read-only) Type: `string`.
-* `invalid_after` - (Read-only) Type: `string`.
-* `invalid_before` - (Read-only) Type: `string`.
-* `issued` - (Read-only) Type: `bool`.
-* `issuer` - (Read-only) Type: `string`.
-* `key_size` - (Optional) Type: `string`.
-* `key_type` - (Read-only) Type: `string`.
-* `key_usage` - (Optional) Type: `string`.
-* `locality` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `notsealed` - (Read-only) Type: `string`.
-* `organization` - (Optional) Type: `string`.
-* `private_key` - (Read-only) Type: `bool`. **Sensitive.**
-* `req_fingerprint` - (Read-only) Type: `string`.
-* `revoke` - (Read-only) Type: `string`.
-* `revoked` - (Read-only) Type: `bool`.
-* `revoked_time` - (Read-only) Type: `string`.
-* `scep_url` - (Read-only) Type: `string`.
-* `sealed` - (Read-only) Type: `string`.
-* `sealed_and_hide` - (Read-only) Type: `string`.
-* `serial_number` - (Read-only) Type: `string`.
-* `sign` - (Read-only) Type: `string`.
-* `sign_via_scep` - (Read-only) Type: `string`.
-* `skid` - (Read-only) Type: `string`.
-* `smart_card_key` - (Read-only) Type: `bool`.
-* `state` - (Optional) Type: `string`.
-* `subject_alt_name` - (Optional) Type: `string`.
-* `trust_store` - (Optional) Type: `string`.
-* `trusted` - (Optional) Type: `bool`.
-* `type` - (Read-only) Type: `int`.
-* `unit` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `common_name` - (Optional) Type: `string`. RouterOS `common-name`.
+* `country` - (Optional) Type: `string`. RouterOS `country`.
+* `days_valid` - (Optional) Type: `number`. RouterOS `days-valid`.
+* `digest_algorithm` - (Optional) Type: `string`. RouterOS `digest-algorithm`.
+* `key_size` - (Optional) Type: `string`. RouterOS `key-size`.
+* `key_usage` - (Optional) Type: `string`. RouterOS `key-usage`.
+* `locality` - (Optional) Type: `string`. RouterOS `locality`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `organization` - (Optional) Type: `string`. RouterOS `organization`.
+* `state` - (Optional) Type: `string`. RouterOS `state`.
+* `subject_alt_name` - (Optional) Type: `string`. RouterOS `subject-alt-name`.
+* `trust_store` - (Optional) Type: `string`. RouterOS `trust-store`.
+* `trusted` - (Optional) Type: `bool`. RouterOS `trusted`.
+* `unit` - (Optional) Type: `string`. RouterOS `unit`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `acme` - (Read-only) Type: `bool`. RouterOS `acme`.
+* `acme_status` - (Read-only) Type: `string`. RouterOS `acme-status`.
+* `add_acme` - (Read-only) Type: `string`. RouterOS `add-acme`.
+* `akid` - (Read-only) Type: `string`. RouterOS `akid`.
+* `authority` - (Read-only) Type: `bool`. RouterOS `authority`.
+* `ca` - (Read-only) Type: `string`. RouterOS `ca`.
+* `ca_crl_host` - (Read-only) Type: `string`. RouterOS `ca-crl-host`.
+* `ca_fingerprint` - (Read-only) Type: `string`. RouterOS `ca-fingerprint`.
+* `card_reinstall` - (Read-only) Type: `string`. RouterOS `card-reinstall`.
+* `card_verify` - (Read-only) Type: `string`. RouterOS `card-verify`.
+* `create_cert_request` - (Read-only) Type: `string`. RouterOS `create-cert-request`.
+* `crl` - (Read-only) Type: `bool`. RouterOS `crl`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `expired` - (Read-only) Type: `bool`. RouterOS `expired`.
+* `expires_after` - (Read-only) Type: `string`. RouterOS `expires-after`.
+* `export` - (Read-only) Type: `string`. RouterOS `export`.
+* `fingerprint` - (Read-only) Type: `string`. RouterOS `fingerprint`.
+* `has_acme_status` - (Read-only) Type: `string`. RouterOS `has-acme-status`.
+* `import` - (Read-only) Type: `string`. RouterOS `import`.
+* `invalid_after` - (Read-only) Type: `string`. RouterOS `invalid-after`.
+* `invalid_before` - (Read-only) Type: `string`. RouterOS `invalid-before`.
+* `issued` - (Read-only) Type: `bool`. RouterOS `issued`.
+* `issuer` - (Read-only) Type: `string`. RouterOS `issuer`.
+* `key_type` - (Read-only) Type: `string`. RouterOS `key-type`.
+* `notsealed` - (Read-only) Type: `string`. RouterOS `notsealed`.
+* `private_key` - (Read-only, Sensitive) Type: `bool`. **Sensitive.**
+* `req_fingerprint` - (Read-only) Type: `string`. RouterOS `req-fingerprint`.
+* `revoke` - (Read-only) Type: `string`. RouterOS `revoke`.
+* `revoked` - (Read-only) Type: `bool`. RouterOS `revoked`.
+* `revoked_time` - (Read-only) Type: `string`. RouterOS `revoked-time`.
+* `scep_url` - (Read-only) Type: `string`. RouterOS `scep-url`.
+* `sealed` - (Read-only) Type: `string`. RouterOS `sealed`.
+* `sealed_and_hide` - (Read-only) Type: `string`. RouterOS `sealed-and-hide`.
+* `serial_number` - (Read-only) Type: `string`. RouterOS `serial-number`.
+* `sign` - (Read-only) Type: `string`. RouterOS `sign`.
+* `sign_via_scep` - (Read-only) Type: `string`. RouterOS `sign-via-scep`.
+* `skid` - (Read-only) Type: `string`. RouterOS `skid`.
+* `smart_card_key` - (Read-only) Type: `bool`. RouterOS `smart-card-key`.
+* `type` - (Read-only) Type: `number`. RouterOS `type`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -134,6 +111,6 @@ terraform import routeros_certificate.example '*3'
 # Named router
 terraform import routeros_certificate.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_certificate.example 'home/my-resource-name'
 ```

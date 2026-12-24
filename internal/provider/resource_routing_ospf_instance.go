@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingOSPFInstanceResource{}
 	_ resource.ResourceWithImportState = &RoutingOSPFInstanceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingOSPFInstanceResource struct {
@@ -47,7 +43,7 @@ type RoutingOSPFInstanceModel struct {
 	OriginateDefault types.String `tfsdk:"originate_default"`
 	OutFilter        types.String `tfsdk:"out_filter"`
 	OutFilterSelect  types.String `tfsdk:"out_filter_select"`
-	Redistribute     types.String `tfsdk:"redistribute"`
+	Redistribute     csvSetValue  `tfsdk:"redistribute"`
 	RouterID         types.String `tfsdk:"router_id"`
 	RoutingTable     types.String `tfsdk:"routing_table"`
 	Version          types.String `tfsdk:"version"`
@@ -71,11 +67,11 @@ func (r *RoutingOSPFInstanceResource) Configure(_ context.Context, req resource.
 
 func (r *RoutingOSPFInstanceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/ospf/instance`.",
+		Description: "Manages the RouterOS `/routing/ospf/instance` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"use_dn": schema.StringAttribute{
@@ -106,80 +102,81 @@ func (r *RoutingOSPFInstanceResource) Schema(_ context.Context, _ resource.Schem
 			"domain_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `domain-id`.",
 			},
 			"domain_tag": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `domain-tag`.",
 			},
 			"in_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-filter`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"mpls_te_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mpls-te-address`.",
 			},
 			"mpls_te_area": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mpls-te-area`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"originate_default": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `originate-default`.",
 			},
 			"out_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-filter`.",
 			},
 			"out_filter_select": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-filter-select`.",
 			},
 			"redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `redistribute`.",
 			},
 			"router_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `router-id`.",
 			},
 			"routing_table": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-table`.",
 			},
 			"version": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `version`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"2", "3"}...)},
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -400,6 +397,10 @@ func (r *RoutingOSPFInstanceResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/ospf/instance matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -518,9 +519,9 @@ func routingOSPFInstanceApply(ctx context.Context, obj client.Object, m *Routing
 	}
 	if v, ok := obj["redistribute"]; ok {
 		if v != "" {
-			m.Redistribute = types.StringValue(v)
+			m.Redistribute = newCSVSetValue(v)
 		} else {
-			m.Redistribute = types.StringNull()
+			m.Redistribute = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["router-id"]; ok {

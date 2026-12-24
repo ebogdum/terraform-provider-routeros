@@ -2,12 +2,14 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_rpki_session"
 description: |-
-  Discovered; needs rpki backend
+  Manages the RouterOS `/routing/rpki/session` menu.
 ---
 
 # Resource: routeros_routing_rpki_session
 
-Discovered; needs rpki backend
+Manages the RouterOS `/routing/rpki/session` menu.
+
+Read-only: RouterOS creates these rows itself, so they can only be imported.
 
 ## Example Usage
 
@@ -31,24 +33,25 @@ resource "routeros_routing_rpki_session" "session_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Optional) Type: `string`.
-* `expires` - (Optional) Type: `string`.
-* `group` - (Optional) Type: `string`.
-* `port` - (Optional) Type: `int`.
-* `serial` - (Optional) Type: `int`.
-* `session` - (Optional) Type: `int`.
-* `state` - (Optional) Type: `string`.
-* `version` - (Optional) Type: `int`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Optional) Type: `string`. RouterOS `address`.
+* `expires` - (Optional) Type: `string`. RouterOS `expires`.
+* `group` - (Optional) Type: `string`. RouterOS `group`.
+* `port` - (Optional) Type: `number`. RouterOS `port`.
+* `serial` - (Optional) Type: `number`. RouterOS `serial`.
+* `session` - (Optional) Type: `number`. RouterOS `session`.
+* `state` - (Optional) Type: `string`. RouterOS `state`.
+* `version` - (Optional) Type: `number`. RouterOS `version`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -56,7 +59,4 @@ terraform import routeros_routing_rpki_session.example '*3'
 
 # Named router
 terraform import routeros_routing_rpki_session.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_rpki_session.example 'home/my-resource-name'
 ```

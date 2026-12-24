@@ -2,16 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_clock_manual"
 description: |-
-  Singleton for manual time configuration. Curl confirms POST /set with an
+  Manages the RouterOS `/system/clock/manual` menu.
 ---
 
 # Resource: routeros_system_clock_manual
 
-Singleton for manual time configuration. Curl confirms POST /set with an
-empty body returns 200, but the acc test framework times out — likely
-because RouterOS adjusts the clock to a value that breaks TLS validation
-on the next request. Skipped from automated acc tests.
+Manages the RouterOS `/system/clock/manual` menu.
 
+Changing the clock can break TLS certificate checks on the next request.
 
 ## Example Usage
 
@@ -31,20 +29,21 @@ resource "routeros_system_clock_manual" "manual_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `dst_delta` - (Optional) Type: `string`.
-* `dst_end` - (Optional) Type: `string`.
-* `dst_start` - (Optional) Type: `string`.
-* `time_zone` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `dst_delta` - (Optional) Type: `string`. RouterOS `dst-delta`.
+* `dst_end` - (Optional) Type: `string`. RouterOS `dst-end`.
+* `dst_start` - (Optional) Type: `string`. RouterOS `dst-start`.
+* `time_zone` - (Optional) Type: `string`. RouterOS `time-zone`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_clock_manual.this 'home'

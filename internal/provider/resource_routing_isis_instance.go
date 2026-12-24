@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingIsisInstanceResource{}
 	_ resource.ResourceWithImportState = &RoutingIsisInstanceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingIsisInstanceResource struct {
@@ -37,15 +33,15 @@ type RoutingIsisInstanceModel struct {
 	InFilterChain        types.String `tfsdk:"in_filter_chain"`
 	AreasMax             types.String `tfsdk:"areas_max"`
 	Areas                types.String `tfsdk:"areas"`
-	Afi                  types.String `tfsdk:"afi"`
-	L2Redistribute       types.String `tfsdk:"l2_redistribute"`
+	Afi                  csvSetValue  `tfsdk:"afi"`
+	L2Redistribute       csvSetValue  `tfsdk:"l2_redistribute"`
 	L2OutFilterSelect    types.String `tfsdk:"l2_out_filter_select"`
 	L2OutFilterChain     types.String `tfsdk:"l2_out_filter_chain"`
 	L2OriginateDefault   types.String `tfsdk:"l2_originate_default"`
 	L2LspUpdateInterval  types.String `tfsdk:"l2_lsp_update_interval"`
 	L2LspMaxSize         types.String `tfsdk:"l2_lsp_max_size"`
 	L2LspMaxAge          types.String `tfsdk:"l2_lsp_max_age"`
-	L1Redistribute       types.String `tfsdk:"l1_redistribute"`
+	L1Redistribute       csvSetValue  `tfsdk:"l1_redistribute"`
 	L1OutFilterSelect    types.String `tfsdk:"l1_out_filter_select"`
 	L1OutFilterChain     types.String `tfsdk:"l1_out_filter_chain"`
 	L1OriginateDefault   types.String `tfsdk:"l1_originate_default"`
@@ -74,11 +70,11 @@ func (r *RoutingIsisInstanceResource) Configure(_ context.Context, req resource.
 
 func (r *RoutingIsisInstanceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "ISIS instance argument set differs across ROS releases. Skipped.",
+		Description: "Manages the RouterOS `/routing/isis/instance` menu. The properties differ between RouterOS versions.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vrf": schema.StringAttribute{
@@ -117,11 +113,13 @@ func (r *RoutingIsisInstanceResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `areas`.",
 			},
 			"afi": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `afi`.",
 			},
 			"l2_redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `l2.redistribute`.",
@@ -157,6 +155,7 @@ func (r *RoutingIsisInstanceResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `l2.lsp-max-age`.",
 			},
 			"l1_redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `l1.redistribute`.",
@@ -208,8 +207,8 @@ func (r *RoutingIsisInstanceResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -478,6 +477,10 @@ func (r *RoutingIsisInstanceResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/isis/instance matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -527,14 +530,14 @@ func routingIsisInstanceApply(ctx context.Context, obj client.Object, m *Routing
 		m.Areas = types.StringNull()
 	}
 	if v, ok := obj["afi"]; ok && v != "" {
-		m.Afi = types.StringValue(v)
+		m.Afi = newCSVSetValue(v)
 	} else {
-		m.Afi = types.StringNull()
+		m.Afi = newCSVSetNull()
 	}
 	if v, ok := obj["l2.redistribute"]; ok && v != "" {
-		m.L2Redistribute = types.StringValue(v)
+		m.L2Redistribute = newCSVSetValue(v)
 	} else {
-		m.L2Redistribute = types.StringNull()
+		m.L2Redistribute = newCSVSetNull()
 	}
 	if v, ok := obj["l2.out-filter-select"]; ok && v != "" {
 		m.L2OutFilterSelect = types.StringValue(v)
@@ -567,9 +570,9 @@ func routingIsisInstanceApply(ctx context.Context, obj client.Object, m *Routing
 		m.L2LspMaxAge = types.StringNull()
 	}
 	if v, ok := obj["l1.redistribute"]; ok && v != "" {
-		m.L1Redistribute = types.StringValue(v)
+		m.L1Redistribute = newCSVSetValue(v)
 	} else {
-		m.L1Redistribute = types.StringNull()
+		m.L1Redistribute = newCSVSetNull()
 	}
 	if v, ok := obj["l1.out-filter-select"]; ok && v != "" {
 		m.L1OutFilterSelect = types.StringValue(v)

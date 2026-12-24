@@ -71,7 +71,7 @@ func (v csvSetValue) StringSemanticEquals(_ context.Context, newValuable basetyp
 	return canonCSVSet(v.ValueString()) == canonCSVSet(newV.ValueString()), diags
 }
 
-// canonCSVSet lower-cases, trims, drops empties and sorts the members so any
+// canonCSVSet trims, drops empties and sorts the members so any
 // ordering of the same comma-separated set collapses to one canonical string.
 func canonCSVSet(s string) string {
 	parts := strings.Split(s, ",")

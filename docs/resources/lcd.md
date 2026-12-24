@@ -2,12 +2,14 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_lcd"
 description: |-
-  Requires LCD-equipped board (e.g. RB1100AHx4)
+  Manages the RouterOS `/lcd` menu.
 ---
 
 # Resource: routeros_lcd
 
-Requires LCD-equipped board (e.g. RB1100AHx4)
+Manages the RouterOS `/lcd` menu.
+
+Needs a board with an LCD, such as the RB1100AHx4.
 
 ## Example Usage
 
@@ -30,7 +32,7 @@ resource "routeros_lcd" "lcd_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `backlight_timeout` - (Optional) Type: `string`. Time after which LCD touchscreen is turned off
 * `color_scheme` - (Optional) Type: `string`. Changes to color scheme with a dark or light background.
 * `default_screen` - (Optional) Type: `string`. Default screen that is showed after startup.
@@ -41,12 +43,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -54,7 +57,4 @@ terraform import routeros_lcd.example '*3'
 
 # Named router
 terraform import routeros_lcd.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_lcd.example 'home/my-resource-name'
 ```

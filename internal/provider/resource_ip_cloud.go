@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPCloudResource{}
 	_ resource.ResourceWithImportState = &IPCloudResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPCloudResource struct {
@@ -73,11 +70,11 @@ func (r *IPCloudResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *IPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "MikroTik Cloud (DDNS) singleton — async DDNS state propagation makes acc tests flaky.",
+		Description: "Manages the RouterOS `/ip/cloud` menu. The DNS name appears a while after the service is enabled.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"back_to_home_vpn": schema.StringAttribute{Optional: true, Computed: true,
@@ -89,7 +86,7 @@ func (r *IPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"ddns_update_interval": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "If set DDNS will attempt to connect IP Cloud servers at the set interval. If set to none it will continue to internally check IP address update and connect to IP Cloud servers as needed. Useful if the IP address used is not on the router itself and thus, cannot be checked as a value internal to the router.",
 			},
-			"dns_name": schema.StringAttribute{Optional: true, Computed: true,
+			"dns_name": schema.StringAttribute{Computed: true,
 				Description: "Shows the DNS name assigned to the device. Name consists of 12 characters serial number appended by . sn.mynetname.net . This field is visible only after at least one ddns-request is successfully completed.",
 			},
 			"public_address": schema.StringAttribute{Computed: true,
@@ -98,71 +95,75 @@ func (r *IPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"public_address_ipv6": schema.StringAttribute{Computed: true,
 				Description: "Shows the device's IPv6 address that was sent to the cloud server. This field is visible only after at least one IP Cloud request was successfully completed.",
 			},
-			"status": schema.StringAttribute{Optional: true, Computed: true,
+			"status": schema.StringAttribute{Computed: true,
 				Description: "Contains text string that describes the current dns-service state. The messages are self explanatory updating... updated Error: no Internet connection Error: request timed out Error: REJECTED. Contact MikroTik support Error: internal error - should not happen. One possible cause is if the router runs out of memory",
 			},
 			"update_time": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "If set to yes then router clock will be set to time, provided by the cloud server IF there is no NTP or SNTP client enabled. If set to no , then IP/Cloud service will never update the device's clock. If update-time is set to yes , Clock will be updated even when ddns-enabled is set to auto.",
 			},
-			"vpn_dns_name": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_dns_name": schema.StringAttribute{Computed: true,
 				Description: "Shows the DNS name assigned to the device. Name consists of product serial number appended by \u00a0 .vpn.mynetname.net . This field is visible only after at least one ddns-request is successfully completed.",
 			},
-			"vpn_interface": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_interface": schema.StringAttribute{Computed: true,
 				Description: "Name of the created interface for Back to Home WireGuard ® tunnel.",
 			},
 			"vpn_peer_private_key": schema.StringAttribute{Optional: true,
 				Sensitive: true, Computed: true,
 				Description: "Peer private key",
 			},
-			"vpn_peer_public_key": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_peer_public_key": schema.StringAttribute{Computed: true,
 				Description: "Peer public key",
 			},
-			"vpn_port": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_port": schema.StringAttribute{Computed: true,
 				Description: "Port used by BTH VPN.",
 			},
 			"vpn_prefer_relay_code": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "You can enter relay code that will be preferred for BTH connection, if not set, relay with smallest RTT will be chosen.",
 			},
-			"vpn_private_key": schema.StringAttribute{Optional: true,
+			"vpn_private_key": schema.StringAttribute{
 				Sensitive: true, Computed: true,
 				Description: "Private key for BTH",
 			},
-			"vpn_public_key": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_public_key": schema.StringAttribute{Computed: true,
 				Description: "Public key for BTH",
 			},
-			"vpn_relay_addressess": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_addressess": schema.StringAttribute{Computed: true,
 				Description: "IPv4 address of the relay",
 			},
-			"vpn_relay_addressess_ipv6": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_addressess_ipv6": schema.StringAttribute{Computed: true,
 				Description: "IPv6 address of the relay",
 			},
-			"vpn_relay_codes": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_codes": schema.StringAttribute{Computed: true,
 				Description: "Available VPN relay codes, which can be referenced in vpn-prefer-relay-code. All available relays will be shown here.",
 			},
-			"vpn_relay_ipv4_status": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_ipv4_status": schema.StringAttribute{Computed: true,
 				Description: "Status on connection to relay and detailed information about relay",
 			},
-			"vpn_relay_ipv6_status": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_ipv6_status": schema.StringAttribute{Computed: true,
 				Description: "Status on connection to relay and detailed information about relay",
 			},
-			"vpn_relay_rtts": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_relay_rtts": schema.StringAttribute{Computed: true,
 				Description: "Round trip time in milliseconds for each available relay, values are shown both for IPv4 and IPv6.",
 			},
-			"vpn_status": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_status": schema.StringAttribute{Computed: true,
 				Description: "Contains text string that describes the current BTH state.",
 			},
-			"vpn_wireguard_client_config": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_wireguard_client_config": schema.StringAttribute{
+				Sensitive:   true,
+				Computed:    true,
 				Description: "Configuration that can be entered in your preferred WireGuard® client. Only one client at a time will be available to use this config.",
 			},
-			"vpn_wireguard_client_config_qrcode": schema.StringAttribute{Optional: true, Computed: true,
+			"vpn_wireguard_client_config_qrcode": schema.StringAttribute{
+				Sensitive:   true,
+				Computed:    true,
 				Description: "Scannable QR Code for your preferred WireGuard® client. Only one client at a time will be available to use this config.",
 			},
-			"warning": schema.StringAttribute{Optional: true, Computed: true,
+			"warning": schema.StringAttribute{Computed: true,
 				Description: "Shows a warning message if the IP address sent by the device differs from the IP address in the UDP packet header as visible by MikroTik's Cloud server. Typically this happens if the device is behind NAT. Example: \"DDNS server received a request from IP 123.123.123.123 but your local IP was 192.168.88.23; DDNS service might not work\"",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -268,7 +269,6 @@ func iPCloudUpsert(ctx context.Context, reg *client.Registry, plan, state *IPClo
 func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 	_ = ctx
 	if v, ok := obj["back-to-home-vpn"]; ok {
-		_ = v
 		if v != "" {
 			m.BackToHomeVPN = types.StringValue(v)
 		} else {
@@ -276,7 +276,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["ddns-enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.DdnsEnabled = types.StringValue(v)
 		} else {
@@ -284,7 +283,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["ddns-update-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.DdnsUpdateInterval = types.StringValue(v)
 		} else {
@@ -292,7 +290,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["dns-name"]; ok {
-		_ = v
 		if v != "" {
 			m.DNSName = types.StringValue(v)
 		} else {
@@ -300,7 +297,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["public-address"]; ok {
-		_ = v
 		if v != "" {
 			m.PublicAddress = types.StringValue(v)
 		} else {
@@ -308,7 +304,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["public-address-ipv6"]; ok {
-		_ = v
 		if v != "" {
 			m.PublicAddressIPv6 = types.StringValue(v)
 		} else {
@@ -316,7 +311,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if v != "" {
 			m.Status = types.StringValue(v)
 		} else {
@@ -324,7 +318,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["update-time"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UpdateTime = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -334,7 +327,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-dns-name"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNDNSName = types.StringValue(v)
 		} else {
@@ -342,7 +334,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-interface"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNInterface = types.StringValue(v)
 		} else {
@@ -350,7 +341,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-peer-private-key"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPeerPrivateKey = types.StringValue(v)
 		} else {
@@ -358,7 +348,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-peer-public-key"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPeerPublicKey = types.StringValue(v)
 		} else {
@@ -366,7 +355,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-port"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPort = types.StringValue(v)
 		} else {
@@ -374,7 +362,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-prefer-relay-code"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPreferRelayCode = types.StringValue(v)
 		} else {
@@ -382,7 +369,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-private-key"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPrivateKey = types.StringValue(v)
 		} else {
@@ -390,7 +376,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-public-key"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNPublicKey = types.StringValue(v)
 		} else {
@@ -398,7 +383,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-addressess"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayAddressess = types.StringValue(v)
 		} else {
@@ -406,7 +390,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-addressess-ipv6"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayAddressessIPV6 = types.StringValue(v)
 		} else {
@@ -414,7 +397,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-codes"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayCodes = types.StringValue(v)
 		} else {
@@ -422,7 +404,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-ipv4-status"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayIpv4Status = types.StringValue(v)
 		} else {
@@ -430,7 +411,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-ipv6-status"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayIPV6Status = types.StringValue(v)
 		} else {
@@ -438,7 +418,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-relay-rtts"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNRelayRtts = types.StringValue(v)
 		} else {
@@ -446,7 +425,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-status"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNStatus = types.StringValue(v)
 		} else {
@@ -454,7 +432,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-wireguard-client-config"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNWireguardClientConfig = types.StringValue(v)
 		} else {
@@ -462,7 +439,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["vpn-wireguard-client-config-qrcode"]; ok {
-		_ = v
 		if v != "" {
 			m.VPNWireguardClientConfigQrcode = types.StringValue(v)
 		} else {
@@ -470,7 +446,6 @@ func iPCloudApply(ctx context.Context, obj client.Object, m *IPCloudModel) {
 		}
 	}
 	if v, ok := obj["warning"]; ok {
-		_ = v
 		if v != "" {
 			m.Warning = types.StringValue(v)
 		} else {

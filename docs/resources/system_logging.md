@@ -2,7 +2,7 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_logging"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/system/logging` menu.
 ---
 
 # Resource: routeros_system_logging
@@ -19,7 +19,6 @@ resource "routeros_system_logging" "logging_example" {
 
   # Optional attributes (uncomment as needed):
   # action = "replace-me"
-  # name = "tf-example"
   # prefix = "replace-me"
   # regex = "replace-me"
   # topics = "replace-me"
@@ -30,25 +29,26 @@ resource "routeros_system_logging" "logging_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `action` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `action` - (Optional) Type: `string`. RouterOS `action`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `disabled` - (Optional) Type: `bool`.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Read-only) Type: `string`.
-* `prefix` - (Optional) Type: `string`.
-* `regex` - (Optional) Type: `string`.
-* `topics` - (Optional) Type: `string`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `prefix` - (Optional) Type: `string`. RouterOS `prefix`.
+* `regex` - (Optional) Type: `string`. RouterOS `regex`.
+* `topics` - (Optional) Type: `string`. RouterOS `topics`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `name` - (Read-only) Type: `string`. RouterOS `name`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -57,6 +57,6 @@ terraform import routeros_system_logging.example '*3'
 # Named router
 terraform import routeros_system_logging.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_system_logging.example 'home/my-resource-name'
 ```

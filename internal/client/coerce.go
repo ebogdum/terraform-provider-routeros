@@ -2,6 +2,7 @@ package client
 
 import (
 	"fmt"
+	"math"
 	"net"
 	"regexp"
 	"strconv"
@@ -71,53 +72,47 @@ var durationRe = regexp.MustCompile(`^(?:(\d+)w)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m
 
 // The clock form RouterOS prints and accepts alongside the unit form, e.g.
 // "00:05:00" and "1d00:00:00".
-var durationClockRe = regexp.MustCompile(`^(?:(\d+)d)?(\d{1,2}):(\d{2}):(\d{2})$`)
+var durationClockRe = regexp.MustCompile(`^(?:(\d+)w)?(?:(\d+)d)?(\d{1,2}):(\d{2}):(\d{2})$`)
 
 func ParseDuration(s string) (time.Duration, error) {
 	s = strings.TrimSpace(strings.ToLower(s))
-	if s == "" || s == "none" || s == "never" || s == "0s" || s == "0" {
+	if s == "" || s == "none" || s == "0s" || s == "0" {
 		return 0, nil
 	}
 	if m := durationClockRe.FindStringSubmatch(s); m != nil {
-		days, _ := strconv.Atoi(m[1])
-		hours, _ := strconv.Atoi(m[2])
-		mins, _ := strconv.Atoi(m[3])
-		secs, _ := strconv.Atoi(m[4])
-		if mins > 59 || secs > 59 {
+		if m[4] > "59" || m[5] > "59" {
 			return 0, fmt.Errorf("routeros: bad duration %q", s)
 		}
-		return time.Duration(days)*24*time.Hour + time.Duration(hours)*time.Hour +
-			time.Duration(mins)*time.Minute + time.Duration(secs)*time.Second, nil
+		return sumDuration(s, m[1:])
 	}
 	if onlyDigits(s) {
-		secs, err := strconv.ParseInt(s, 10, 64)
-		if err != nil {
-			return 0, fmt.Errorf("routeros: bad duration %q: %w", s, err)
-		}
-		return time.Duration(secs) * time.Second, nil
+		return sumDuration(s, []string{"", "", "", "", s})
 	}
-	m := durationRe.FindStringSubmatch(s)
-	if m == nil {
-		// Fallback: Go's time.ParseDuration handles "1h2m3s", "500ms" etc.
-		// RouterOS doesn't use ms, but be permissive on input.
-		d, err := time.ParseDuration(s)
-		if err != nil {
-			return 0, fmt.Errorf("routeros: bad duration %q", s)
-		}
-		return d, nil
+	if m := durationRe.FindStringSubmatch(s); m != nil {
+		return sumDuration(s, m[1:])
 	}
-	var d time.Duration
-	weeks, _ := strconv.Atoi(m[1])
-	days, _ := strconv.Atoi(m[2])
-	hours, _ := strconv.Atoi(m[3])
-	mins, _ := strconv.Atoi(m[4])
-	secs, _ := strconv.Atoi(m[5])
-	d += time.Duration(weeks) * 7 * 24 * time.Hour
-	d += time.Duration(days) * 24 * time.Hour
-	d += time.Duration(hours) * time.Hour
-	d += time.Duration(mins) * time.Minute
-	d += time.Duration(secs) * time.Second
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("routeros: bad duration %q", s)
+	}
 	return d, nil
+}
+
+var durationUnits = [5]time.Duration{7 * 24 * time.Hour, 24 * time.Hour, time.Hour, time.Minute, time.Second}
+
+func sumDuration(s string, parts []string) (time.Duration, error) {
+	var total time.Duration
+	for i, p := range parts {
+		if p == "" {
+			continue
+		}
+		n, err := strconv.ParseInt(p, 10, 64)
+		if err != nil || n > int64((math.MaxInt64-total)/durationUnits[i]) {
+			return 0, fmt.Errorf("routeros: duration %q is out of range", s)
+		}
+		total += time.Duration(n) * durationUnits[i]
+	}
+	return total, nil
 }
 
 func FormatDuration(d time.Duration) string {

@@ -7,10 +7,7 @@ resource "routeros_ip_ipsec_identity" "identity_example" {
   # auth_method = "rsa-key"
   # generate_policy = "no"
   # match_by = "certificate"
-  # mode_configuration = "4.294967295e+09"
-  # my_id_type = "fqdn"
   # notrack_chain = "replace-me"
   # peer = "replace-me"
   # policy_template_group = "replace-me"
-  # remote_id_type = "fqdn"
 }

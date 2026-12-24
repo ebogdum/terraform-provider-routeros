@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPProxyResource{}
 	_ resource.ResourceWithImportState = &IPProxyResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPProxyResource struct {
@@ -46,7 +43,7 @@ type IPProxyModel struct {
 	ParentProxyPort      types.Int64   `tfsdk:"parent_proxy_port"`
 	Port                 types.Int64   `tfsdk:"port"`
 	SerializeConnections types.Bool    `tfsdk:"serialize_connections"`
-	SrcAddress           types.String  `tfsdk:"src_address"`
+	SrcAddress           csvSetValue   `tfsdk:"src_address"`
 	Router               types.String  `tfsdk:"router"`
 }
 
@@ -66,71 +63,73 @@ func (r *IPProxyResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *IPProxyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/proxy`.",
+		Description: "Manages the RouterOS `/ip/proxy` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"always_from_cache": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `always-from-cache`.",
 			},
 			"anonymous": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `anonymous`.",
 			},
 			"cache_administrator": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `cache-administrator`.",
 			},
 			"cache_hit_dscp": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `cache-hit-dscp`.",
 			},
 			"cache_on_disk": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `cache-on-disk`.",
 			},
 			"cache_path": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `cache-path`.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"max_cache_object_size": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-cache-object-size`.",
 			},
 			"max_cache_size": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-cache-size`.",
 			},
 			"max_client_connections": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-client-connections`.",
 			},
 			"max_fresh_time": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-fresh-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"max_server_connections": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-server-connections`.",
 			},
 			"parent_proxy": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `parent-proxy`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"parent_proxy_port": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `parent-proxy-port`.",
 			},
 			"port": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"serialize_connections": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `serialize-connections`.",
 			},
-			"src_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"src_address": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `src-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -272,7 +271,6 @@ func iPProxyUpsert(ctx context.Context, reg *client.Registry, plan, state *IPPro
 func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 	_ = ctx
 	if v, ok := obj["always-from-cache"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AlwaysFromCache = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -282,7 +280,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["anonymous"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Anonymous = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -292,7 +289,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["cache-administrator"]; ok {
-		_ = v
 		if v != "" {
 			m.CacheAdministrator = types.StringValue(v)
 		} else {
@@ -300,7 +296,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["cache-hit-dscp"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.CacheHitDscp = types.Int64Value(n)
 		} else {
@@ -308,7 +303,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["cache-on-disk"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.CacheOnDisk = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -318,7 +312,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["cache-path"]; ok {
-		_ = v
 		if v != "" {
 			m.CachePath = types.StringValue(v)
 		} else {
@@ -326,7 +319,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -336,7 +328,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["max-cache-object-size"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxCacheObjectSize = types.Int64Value(n)
 		} else {
@@ -344,7 +335,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["max-cache-size"]; ok {
-		_ = v
 		if v != "" {
 			m.MaxCacheSize = types.StringValue(v)
 		} else {
@@ -352,7 +342,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["max-client-connections"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxClientConnections = types.Int64Value(n)
 		} else {
@@ -360,7 +349,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["max-fresh-time"]; ok {
-		_ = v
 		if v != "" {
 			m.MaxFreshTime = newDurationValue(v)
 		} else {
@@ -368,7 +356,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["max-server-connections"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxServerConnections = types.Int64Value(n)
 		} else {
@@ -376,7 +363,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["parent-proxy"]; ok {
-		_ = v
 		if v != "" {
 			m.ParentProxy = types.StringValue(v)
 		} else {
@@ -384,7 +370,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["parent-proxy-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.ParentProxyPort = types.Int64Value(n)
 		} else {
@@ -392,7 +377,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -400,7 +384,6 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["serialize-connections"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.SerializeConnections = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -410,11 +393,10 @@ func iPProxyApply(ctx context.Context, obj client.Object, m *IPProxyModel) {
 		}
 	}
 	if v, ok := obj["src-address"]; ok {
-		_ = v
 		if v != "" {
-			m.SrcAddress = types.StringValue(v)
+			m.SrcAddress = newCSVSetValue(v)
 		} else {
-			m.SrcAddress = types.StringNull()
+			m.SrcAddress = newCSVSetNull()
 		}
 	}
 }

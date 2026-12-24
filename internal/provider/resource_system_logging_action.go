@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &SystemLoggingActionResource{}
 	_ resource.ResourceWithImportState = &SystemLoggingActionResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemLoggingActionResource struct {
@@ -78,11 +74,11 @@ func (r *SystemLoggingActionResource) Configure(_ context.Context, req resource.
 
 func (r *SystemLoggingActionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "RouterOS rejects hyphens AND underscores in action names on some 7.x versions; not portable.",
+		Description: "Manages the RouterOS `/system/logging/action` menu. Some RouterOS versions refuse hyphens and underscores in `name`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"syslog_time_format": schema.StringAttribute{
@@ -142,88 +138,88 @@ func (r *SystemLoggingActionResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disk_file_count": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disk-file-count`.",
 			},
 			"disk_file_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disk-file-name`.",
 			},
 			"disk_lines_per_file": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disk-lines-per-file`.",
 			},
 			"disk_stop_on_full": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `disk-stop-on-full`.",
 			},
 			"memory_lines": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `memory-lines`.",
 			},
 			"memory_stop_on_full": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `memory-stop-on-full`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"remember": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remember`.",
 			},
 			"remote": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote`.",
 			},
 			"remote_log_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-log-format`.",
 			},
 			"remote_port": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-port`.",
 			},
 			"remote_protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-protocol`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"target": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `target`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -498,6 +494,10 @@ func (r *SystemLoggingActionResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/logging/action matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -578,7 +578,6 @@ func systemLoggingActionApply(ctx context.Context, obj client.Object, m *SystemL
 		}
 	}
 	if v, ok := obj["disk-file-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DiskFileCount = types.Int64Value(n)
 		} else {
@@ -595,7 +594,6 @@ func systemLoggingActionApply(ctx context.Context, obj client.Object, m *SystemL
 		}
 	}
 	if v, ok := obj["disk-lines-per-file"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DiskLinesPerFile = types.Int64Value(n)
 		} else {
@@ -614,7 +612,6 @@ func systemLoggingActionApply(ctx context.Context, obj client.Object, m *SystemL
 		}
 	}
 	if v, ok := obj["memory-lines"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MemoryLines = types.Int64Value(n)
 		} else {
@@ -663,7 +660,6 @@ func systemLoggingActionApply(ctx context.Context, obj client.Object, m *SystemL
 		}
 	}
 	if v, ok := obj["remote-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RemotePort = types.Int64Value(n)
 		} else {

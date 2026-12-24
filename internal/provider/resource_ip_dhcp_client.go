@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPClientResource{}
 	_ resource.ResourceWithImportState = &IPDHCPClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPDHCPClientResource struct {
@@ -40,7 +36,7 @@ type IPDHCPClientModel struct {
 	CheckGateway             types.String  `tfsdk:"check_gateway"`
 	Comment                  types.String  `tfsdk:"comment"`
 	DefaultRouteDistance     types.Int64   `tfsdk:"default_route_distance"`
-	DefaultRouteTables       types.String  `tfsdk:"default_route_tables"`
+	DefaultRouteTables       csvSetValue   `tfsdk:"default_route_tables"`
 	DHCPOptions              types.Set     `tfsdk:"dhcp_options"`
 	DHCPServer               types.String  `tfsdk:"dhcp_server"`
 	Disabled                 types.Bool    `tfsdk:"disabled"`
@@ -87,42 +83,42 @@ func (r *IPDHCPClientResource) Configure(_ context.Context, req resource.Configu
 
 func (r *IPDHCPClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "DHCP client per interface. On most devices the default config already binds one to an interface, causing \"dhcp-client on that interface already\" on a fresh add. Skipped.",
+		Description: "Manages the RouterOS `/ip/dhcp-client` menu. An interface can have one client. The default configuration often has one already; import it instead of adding a second.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"add_default_route": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-default-route`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "special-classless"}...)},
 			},
 			"address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"allow_reconfigure": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-reconfigure`.",
 			},
 			"allow_reconfigure_messages": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-reconfigure-messages`.",
 			},
 			"caps_managers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `caps-managers`.",
 			},
 			"check_gateway": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `check-gateway`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"none", "arp", "ping", "bfd"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -133,147 +129,149 @@ func (r *IPDHCPClientResource) Schema(_ context.Context, _ resource.SchemaReques
 			"default_route_distance": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-distance`.",
 			},
 			"default_route_tables": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-tables`.",
 			},
 			"dhcp_options": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `dhcp-options`.",
 			},
 			"dhcp_server": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-server`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dscp": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dscp`.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"expires_after": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expires-after`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `gateway`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"ip_address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip-address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"last_received_counter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-received-counter`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"primary_dns": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `primary-dns`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"primary_ntp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `primary-ntp`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"reconfigure_key": schema.StringAttribute{
+				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reconfigure-key`.",
 			},
 			"release": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `release`.",
 			},
 			"renew": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `renew`.",
 			},
 			"route": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `route`.",
 			},
 			"routing_tables": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-tables`.",
 			},
 			"script": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `script`.",
 			},
 			"secondary_dns": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `secondary-dns`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"secondary_ntp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `secondary-ntp`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"status": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status`.",
 			},
 			"use_broadcast": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-broadcast`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"both", "always", "never"}...)},
 			},
 			"use_peer_dns": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-peer-dns`.",
 			},
 			"use_peer_ntp": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-peer-ntp`.",
 			},
 			"vlan_priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-priority`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -488,6 +486,10 @@ func (r *IPDHCPClientResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/dhcp-client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -555,7 +557,6 @@ func iPDHCPClientApply(ctx context.Context, obj client.Object, m *IPDHCPClientMo
 		}
 	}
 	if v, ok := obj["default-route-distance"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DefaultRouteDistance = types.Int64Value(n)
 		} else {
@@ -566,13 +567,12 @@ func iPDHCPClientApply(ctx context.Context, obj client.Object, m *IPDHCPClientMo
 	}
 	if v, ok := obj["default-route-tables"]; ok {
 		if v != "" {
-			m.DefaultRouteTables = types.StringValue(v)
+			m.DefaultRouteTables = newCSVSetValue(v)
 		} else {
-			m.DefaultRouteTables = types.StringNull()
+			m.DefaultRouteTables = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["dhcp-options"]; ok {
-		_ = v
 		m.DHCPOptions = decodeStringSet(ctx, v)
 	} else {
 		m.DHCPOptions = types.SetNull(types.StringType)
@@ -594,7 +594,6 @@ func iPDHCPClientApply(ctx context.Context, obj client.Object, m *IPDHCPClientMo
 		}
 	}
 	if v, ok := obj["dscp"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Dscp = types.Int64Value(n)
 		} else {
@@ -766,7 +765,6 @@ func iPDHCPClientApply(ctx context.Context, obj client.Object, m *IPDHCPClientMo
 		}
 	}
 	if v, ok := obj["vlan-priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.VLANPriority = types.Int64Value(n)
 		} else {

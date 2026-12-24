@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,9 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPNeighborDiscoverySettingsResource{}
 	_ resource.ResourceWithImportState = &IPNeighborDiscoverySettingsResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPNeighborDiscoverySettingsResource struct {
@@ -28,6 +24,7 @@ type IPNeighborDiscoverySettingsResource struct {
 }
 
 type IPNeighborDiscoverySettingsModel struct {
+	LldpDcbx              types.Bool      `tfsdk:"lldp_dcbx"`
 	ID                    types.String    `tfsdk:"id"`
 	LldpMed               boolStringValue `tfsdk:"lldp_med"`
 	AddDnsEntriesSuffix   types.String    `tfsdk:"add_dns_entries_suffix"`
@@ -40,7 +37,7 @@ type IPNeighborDiscoverySettingsModel struct {
 	LldpPoePower          types.Bool      `tfsdk:"lldp_poe_power"`
 	LldpVlanInfo          types.Bool      `tfsdk:"lldp_vlan_info"`
 	Mode                  types.String    `tfsdk:"mode"`
-	Protocol              types.String    `tfsdk:"protocol"`
+	Protocol              csvSetValue     `tfsdk:"protocol"`
 	Router                types.String    `tfsdk:"router"`
 }
 
@@ -62,11 +59,16 @@ func (r *IPNeighborDiscoverySettingsResource) Configure(_ context.Context, req r
 
 func (r *IPNeighborDiscoverySettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/neighbor/discovery-settings`.",
+		Description: "Manages the RouterOS `/ip/neighbor/discovery-settings` menu.",
 		Attributes: map[string]schema.Attribute{
+			"lldp_dcbx": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `lldp-dcbx`.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"lldp_med": schema.StringAttribute{
@@ -127,14 +129,15 @@ func (r *IPNeighborDiscoverySettingsResource) Schema(_ context.Context, _ resour
 				Description: "RouterOS `mode`.",
 			},
 			"protocol": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `protocol`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -213,6 +216,9 @@ func iPNeighborDiscoverySettingsUpsert(ctx context.Context, reg *client.Registry
 		return
 	}
 	body := client.Object{}
+	if !(plan.LldpDcbx.IsNull() || plan.LldpDcbx.IsUnknown()) && (state == nil || !plan.LldpDcbx.Equal(state.LldpDcbx)) {
+		body["lldp-dcbx"] = client.FormatBool(plan.LldpDcbx.ValueBool())
+	}
 	if !(plan.DiscoverInterfaceList.IsNull() || plan.DiscoverInterfaceList.IsUnknown()) && (state == nil || !plan.DiscoverInterfaceList.Equal(state.DiscoverInterfaceList)) {
 		body["discover-interface-list"] = plan.DiscoverInterfaceList.ValueString()
 	}
@@ -260,6 +266,9 @@ func iPNeighborDiscoverySettingsUpsert(ctx context.Context, reg *client.Registry
 
 func iPNeighborDiscoverySettingsApply(ctx context.Context, obj client.Object, m *IPNeighborDiscoverySettingsModel) {
 	_ = ctx
+	if b, err := client.ParseBool(obj["lldp-dcbx"]); err == nil {
+		m.LldpDcbx = types.BoolValue(b)
+	}
 	if v, ok := obj["lldp-med"]; ok && v != "" {
 		m.LldpMed = newBoolStringValue(v)
 	}
@@ -336,8 +345,8 @@ func iPNeighborDiscoverySettingsApply(ctx context.Context, obj client.Object, m 
 		m.Mode = types.StringNull()
 	}
 	if v, ok := obj["protocol"]; ok && v != "" {
-		m.Protocol = types.StringValue(v)
+		m.Protocol = newCSVSetValue(v)
 	} else {
-		m.Protocol = types.StringNull()
+		m.Protocol = newCSVSetNull()
 	}
 }

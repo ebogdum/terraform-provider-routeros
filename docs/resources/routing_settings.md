@@ -2,7 +2,7 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/routing/settings` menu.
 ---
 
 # Resource: routeros_routing_settings
@@ -28,23 +28,24 @@ resource "routeros_routing_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `check_gateway_ping_count` - (Optional) Type: `int`.
-* `check_gateway_ping_interval` - (Optional) Type: `string`.
-* `check_gateway_ping_timeout` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `check_gateway_ping_count` - (Optional) Type: `number`. RouterOS `check-gateway-ping-count`.
+* `check_gateway_ping_interval` - (Optional) Type: `string`. RouterOS `check-gateway-ping-interval`.
+* `check_gateway_ping_timeout` - (Optional) Type: `string`. RouterOS `check-gateway-ping-timeout`.
 * `connected_in_chain` - (Optional) Type: `string`. RouterOS `connected-in-chain`.
 * `dynamic_in_chain` - (Optional) Type: `string`. RouterOS `dynamic-in-chain`.
-* `policy_rules` - (Optional) Type: `list`.
-* `single_process` - (Optional) Type: `bool`.
+* `policy_rules` - (Optional) Type: `list`. RouterOS `policy-rules`.
+* `single_process` - (Optional) Type: `bool`. RouterOS `single-process`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_routing_settings.this 'home'

@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_sniffer"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/sniffer` menu.
 ---
 
 # Resource: routeros_tool_sniffer
@@ -54,48 +54,49 @@ resource "routeros_tool_sniffer" "sniffer_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `file_limit` - (Optional) Type: `int`.
-* `file_name` - (Optional) Type: `string`.
-* `filter_cpu` - (Optional) Type: `string`.
-* `filter_direction` - (Optional) Type: `string`.
-* `filter_dst_ip_address` - (Optional) Type: `string`.
-* `filter_dst_ipv6_address` - (Optional) Type: `string`.
-* `filter_dst_mac_address` - (Optional) Type: `string`.
-* `filter_dst_port` - (Optional) Type: `string`.
-* `filter_interface` - (Optional) Type: `string`.
-* `filter_ip_address` - (Optional) Type: `string`.
-* `filter_ip_protocol` - (Optional) Type: `string`.
-* `filter_ipv6_address` - (Optional) Type: `string`.
-* `filter_mac_address` - (Optional) Type: `string`.
-* `filter_mac_protocol` - (Optional) Type: `string`.
-* `filter_operator_between_entries` - (Optional) Type: `string`.
-* `filter_port` - (Optional) Type: `string`.
-* `filter_size` - (Optional) Type: `string`.
-* `filter_src_ip_address` - (Optional) Type: `string`.
-* `filter_src_ipv6_address` - (Optional) Type: `string`.
-* `filter_src_mac_address` - (Optional) Type: `string`.
-* `filter_src_port` - (Optional) Type: `string`.
-* `filter_stream` - (Optional) Type: `bool`.
-* `filter_vlan` - (Optional) Type: `string`.
-* `max_packet_size` - (Optional) Type: `int`.
-* `memory_limit` - (Optional) Type: `int`.
-* `memory_scroll` - (Optional) Type: `bool`.
-* `only_headers` - (Optional) Type: `bool`.
-* `quick_rows` - (Optional) Type: `int`.
-* `quick_show_frame` - (Optional) Type: `bool`.
-* `running` - (Optional) Type: `bool`.
-* `streaming_enabled` - (Optional) Type: `bool`.
-* `streaming_server` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `file_limit` - (Optional) Type: `number`. RouterOS `file-limit`.
+* `file_name` - (Optional) Type: `string`. RouterOS `file-name`.
+* `filter_cpu` - (Optional) Type: `string`. RouterOS `filter-cpu`.
+* `filter_direction` - (Optional) Type: `string`. RouterOS `filter-direction`.
+* `filter_dst_ip_address` - (Optional) Type: `string`. RouterOS `filter-dst-ip-address`.
+* `filter_dst_ipv6_address` - (Optional) Type: `string`. RouterOS `filter-dst-ipv6-address`.
+* `filter_dst_mac_address` - (Optional) Type: `string`. RouterOS `filter-dst-mac-address`.
+* `filter_dst_port` - (Optional) Type: `string`. RouterOS `filter-dst-port`.
+* `filter_interface` - (Optional) Type: `string`. RouterOS `filter-interface`.
+* `filter_ip_address` - (Optional) Type: `string`. RouterOS `filter-ip-address`.
+* `filter_ip_protocol` - (Optional) Type: `string`. RouterOS `filter-ip-protocol`.
+* `filter_ipv6_address` - (Optional) Type: `string`. RouterOS `filter-ipv6-address`.
+* `filter_mac_address` - (Optional) Type: `string`. RouterOS `filter-mac-address`.
+* `filter_mac_protocol` - (Optional) Type: `string`. RouterOS `filter-mac-protocol`.
+* `filter_operator_between_entries` - (Optional) Type: `string`. RouterOS `filter-operator-between-entries`.
+* `filter_port` - (Optional) Type: `string`. RouterOS `filter-port`.
+* `filter_size` - (Optional) Type: `string`. RouterOS `filter-size`.
+* `filter_src_ip_address` - (Optional) Type: `string`. RouterOS `filter-src-ip-address`.
+* `filter_src_ipv6_address` - (Optional) Type: `string`. RouterOS `filter-src-ipv6-address`.
+* `filter_src_mac_address` - (Optional) Type: `string`. RouterOS `filter-src-mac-address`.
+* `filter_src_port` - (Optional) Type: `string`. RouterOS `filter-src-port`.
+* `filter_stream` - (Optional) Type: `bool`. RouterOS `filter-stream`.
+* `filter_vlan` - (Optional) Type: `string`. RouterOS `filter-vlan`.
+* `max_packet_size` - (Optional) Type: `number`. RouterOS `max-packet-size`.
+* `memory_limit` - (Optional) Type: `number`. RouterOS `memory-limit`.
+* `memory_scroll` - (Optional) Type: `bool`. RouterOS `memory-scroll`.
+* `only_headers` - (Optional) Type: `bool`. RouterOS `only-headers`.
+* `quick_rows` - (Optional) Type: `number`. RouterOS `quick-rows`.
+* `quick_show_frame` - (Optional) Type: `bool`. RouterOS `quick-show-frame`.
+* `streaming_enabled` - (Optional) Type: `bool`. RouterOS `streaming-enabled`.
+* `streaming_server` - (Optional) Type: `string`. RouterOS `streaming-server`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `running` - (Read-only) Type: `bool`. RouterOS `running`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_sniffer.this 'home'

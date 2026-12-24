@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,9 +17,6 @@ import (
 var (
 	_ resource.Resource                = &IPv6NdPrefixDefaultResource{}
 	_ resource.ResourceWithImportState = &IPv6NdPrefixDefaultResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPv6NdPrefixDefaultResource struct {
@@ -52,11 +48,11 @@ func (r *IPv6NdPrefixDefaultResource) Configure(_ context.Context, req resource.
 
 func (r *IPv6NdPrefixDefaultResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/nd/prefix/default`.",
+		Description: "Manages the RouterOS `/ipv6/nd/prefix/default` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"autonomous": schema.BoolAttribute{
@@ -81,8 +77,8 @@ func (r *IPv6NdPrefixDefaultResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

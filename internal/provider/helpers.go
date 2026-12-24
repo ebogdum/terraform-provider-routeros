@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -64,7 +66,7 @@ func expandRateSuffix(p string) (string, bool) {
 	return "", false
 }
 
-// diagBuf is the diagnostics type used by generated Apply/Upsert helpers.
+// diagBuf is the diagnostics type used by the Apply/Upsert helpers.
 type diagBuf = diag.Diagnostics
 
 // nullifyUnknownAttrs resolves any attribute still marked Unknown on the model
@@ -126,7 +128,7 @@ func nullOf(av attr.Value) (attr.Value, bool) {
 	return nv, true
 }
 
-// configureRegistry is called from every generated resource's and data source's
+// configureRegistry is called from every resource's and data source's
 // Configure(). It pulls a *client.Registry out of ProviderData and stores it.
 // Returns the registry plus a diagnostic if the provider isn't configured yet.
 func configureRegistry(providerData any) (*client.Registry, diag.Diagnostics) {
@@ -181,7 +183,7 @@ var naturalKeyCandidates = []string{
 }
 
 // lookupByNaturalKey scans rows at menuPath looking for one whose well-known
-// natural-key column equals id. Used by every generated ImportState helper
+// natural-key column equals id. Used by every ImportState helper
 // when the import target is not a bare *<id>.
 func lookupByNaturalKey(ctx context.Context, c *client.Client, menuPath, id string) ([]client.Object, error) {
 	rows, err := c.List(ctx, menuPath)
@@ -202,27 +204,52 @@ func lookupByNaturalKey(ctx context.Context, c *client.Client, menuPath, id stri
 	return nil, nil
 }
 
-// parseImportID parses a Terraform import ID. The accepted shapes are:
-//
-//	*<id>            -> bare RouterOS .id on the default router
-//	<router>::<rest> -> explicit form (preferred when <rest> contains '/')
-//	<router>/<rest>  -> legacy form, honoured only if <router> is a configured
-//	                    name; otherwise the whole string is treated as <rest>
-//	                    on the default router (so CIDR-shaped natural keys
-//	                    like 10.0.0.1/24 are not misparsed as router=10.0.0.1)
-//	<rest>           -> natural key on the default router
+// parseImportID splits a Terraform import ID into a router name and a key. The
+// accepted shapes are <router>::<key>, <router>/<key> and <key>. A prefix only
+// counts as a router when one is configured under that name, so addresses such
+// as 10.0.0.1/24 and 2001:db8::1/64 are read as keys.
 func parseImportID(reg *client.Registry, raw string) (router, key string) {
-	if i := strings.Index(raw, "::"); i > 0 {
-		return raw[:i], raw[i+2:]
-	}
-	if strings.HasPrefix(raw, "*") {
-		return "", raw
-	}
-	if i := strings.Index(raw, "/"); i > 0 {
-		candidate := raw[:i]
+	for _, sep := range []string{"::", "/"} {
+		candidate, rest, found := strings.Cut(raw, sep)
+		if !found || candidate == "" || strings.HasPrefix(raw, "*") {
+			continue
+		}
 		if _, err := reg.Get(candidate); err == nil {
-			return candidate, raw[i+1:]
+			return candidate, rest
 		}
 	}
 	return "", raw
+}
+
+func ambiguousImport(id string, rows []client.Object) string {
+	found := make([]string, len(rows))
+	for i, r := range rows {
+		found[i] = r[".id"]
+	}
+	return fmt.Sprintf("%q matches %d records (%s). Import the one you want by its .id.",
+		id, len(rows), strings.Join(found, ", "))
+}
+
+func newRunID() (string, error) {
+	raw := make([]byte, 16)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(raw), nil
+}
+
+func warnUnplaced(diags *diag.Diagnostics, menuPath string, position int64) {
+	diags.AddWarning("Rule order not checked", fmt.Sprintf(
+		"position = %d on %s only orders rules created or changed in the same apply, and there were no others, "+
+			"so this rule stays where RouterOS put it (new rules go last). "+
+			"Use routeros_rule_order to fix the order of new and existing rules together.", position, menuPath))
+}
+
+func warnPending(reg *client.Registry, diags *diag.Diagnostics) bool {
+	if reg == nil || !reg.Pending() {
+		return false
+	}
+	diags.AddWarning("Router not contacted",
+		client.ErrPendingConfig.Error()+"; the last known values are used for this plan.")
+	return true
 }

@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_e_mail"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/e-mail` menu.
 ---
 
 # Resource: routeros_tool_e_mail
@@ -31,24 +31,25 @@ resource "routeros_tool_e_mail" "e_mail_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `certificate_verification` - (Optional) Type: `string`. How the SMTP server's certificate is checked: `no`, `yes`, or `yes-without-crl` (verify the chain but skip the CRL check).
-* `from` - (Optional) Type: `string`.
-* `password` - (Optional) Type: `string`. **Sensitive.**
-* `port` - (Optional) Type: `int`.
-* `server` - (Optional) Type: `string`.
+* `from` - (Optional) Type: `string`. RouterOS `from`.
+* `password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `port` - (Optional) Type: `number`. RouterOS `port`.
+* `server` - (Optional) Type: `string`. RouterOS `server`.
 * `tls` - (Optional) Type: `string`. Transport security: `no`, `starttls` (upgrade a plain connection via STARTTLS), or `yes` (implicit TLS).
-* `user` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `user` - (Optional) Type: `string`. RouterOS `user`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_e_mail.this 'home'

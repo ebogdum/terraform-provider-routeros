@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &PPPAaaResource{}
 	_ resource.ResourceWithImportState = &PPPAaaResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type PPPAaaResource struct {
@@ -54,33 +51,33 @@ func (r *PPPAaaResource) Configure(_ context.Context, req resource.ConfigureRequ
 
 func (r *PPPAaaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ppp/aaa`.",
+		Description: "Manages the RouterOS `/ppp/aaa` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accounting`.",
 			},
 			"enable_ipv6_accounting": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enable-ipv6-accounting`.",
 			},
 			"interim_update": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"use_circuit_id_in_nas_port_id": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-circuit-id-in-nas-port-id`.",
 			},
 			"use_radius": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-radius`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -186,7 +183,6 @@ func pPPAaaUpsert(ctx context.Context, reg *client.Registry, plan, state *PPPAaa
 func pPPAaaApply(ctx context.Context, obj client.Object, m *PPPAaaModel) {
 	_ = ctx
 	if v, ok := obj["accounting"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Accounting = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -196,7 +192,6 @@ func pPPAaaApply(ctx context.Context, obj client.Object, m *PPPAaaModel) {
 		}
 	}
 	if v, ok := obj["enable-ipv6-accounting"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.EnableIPV6Accounting = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -206,7 +201,6 @@ func pPPAaaApply(ctx context.Context, obj client.Object, m *PPPAaaModel) {
 		}
 	}
 	if v, ok := obj["interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = newDurationValue(v)
 		} else {
@@ -214,7 +208,6 @@ func pPPAaaApply(ctx context.Context, obj client.Object, m *PPPAaaModel) {
 		}
 	}
 	if v, ok := obj["use-circuit-id-in-nas-port-id"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseCircuitIDInNasPortID = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -224,7 +217,6 @@ func pPPAaaApply(ctx context.Context, obj client.Object, m *PPPAaaModel) {
 		}
 	}
 	if v, ok := obj["use-radius"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseRADIUS = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

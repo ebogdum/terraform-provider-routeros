@@ -2,12 +2,12 @@
 subcategory: "Interface"
 page_title: "RouterOS: routeros_interface_macsec_profile"
 description: |-
-  Mirrors RouterOS /interface/macsec/profile.
+  Manages the RouterOS `/interface/macsec/profile` menu.
 ---
 
 # Resource: routeros_interface_macsec_profile
 
-Mirrors RouterOS `/interface/macsec/profile`.
+Manages the RouterOS `/interface/macsec/profile` menu.
 
 ## Example Usage
 
@@ -16,7 +16,6 @@ resource "routeros_interface_macsec_profile" "this" {
   # router = "my-router"  # which router to target; omit for the default
 
   # Optional attributes (uncomment as needed):
-  # default_name = "replace-me"
   # name = "replace-me"
   # server_priority = 0
 }
@@ -26,20 +25,21 @@ resource "routeros_interface_macsec_profile" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `ciphers` - (Optional) Type: `string`. RouterOS `ciphers`.
-* `default_name` - (Read-only) Type: `string`. RouterOS `default-name`.
 * `name` - (Optional) Type: `string`. RouterOS `name`.
-* `server_priority` - (Optional) Type: `int`. RouterOS `server-priority`.
+* `server_priority` - (Optional) Type: `number`. RouterOS `server-priority`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default_name` - (Read-only) Type: `string`. RouterOS `default-name`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_interface_macsec_profile.example 'home::*3'

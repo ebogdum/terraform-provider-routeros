@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiSecurityMultiPassphraseResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiSecurityMultiPassphraseResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiSecurityMultiPassphraseResource struct {
@@ -68,7 +64,7 @@ func (r *InterfaceWifiSecurityMultiPassphraseResource) Schema(_ context.Context,
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -121,8 +117,8 @@ func (r *InterfaceWifiSecurityMultiPassphraseResource) Schema(_ context.Context,
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -283,6 +279,10 @@ func (r *InterfaceWifiSecurityMultiPassphraseResource) ImportState(ctx context.C
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/security/multi-passphrase matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -344,7 +344,7 @@ func interfaceWifiSecurityMultiPassphraseApply(ctx context.Context, obj client.O
 		}
 	}
 	// Returned in plain text to an account holding RouterOS's `sensitive` policy;
-	// without it the key comes back empty and must not overwrite what we have.
+	// without it the key comes back empty and must not overwrite the known one.
 	if v, ok := obj["passphrase"]; ok && v != "" {
 		m.Passphrase = types.StringValue(v)
 	} else if m.Passphrase.IsUnknown() {

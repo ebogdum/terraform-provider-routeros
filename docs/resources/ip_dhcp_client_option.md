@@ -2,12 +2,12 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_client_option"
 description: |-
-  DHCP client option requires an existing dhcp-client + named option. Skipped.
+  Manages the RouterOS `/ip/dhcp-client/option` menu.
 ---
 
 # Resource: routeros_ip_dhcp_client_option
 
-DHCP client option requires an existing dhcp-client + named option. Skipped.
+Manages the RouterOS `/ip/dhcp-client/option` menu.
 
 ## Example Usage
 
@@ -27,22 +27,23 @@ resource "routeros_ip_dhcp_client_option" "option_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `code` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `code` - (Optional) Type: `string`. RouterOS `code`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `raw_value` - (Read-only) Type: `string`.
-* `value` - (Optional) Type: `string`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `value` - (Optional) Type: `string`. RouterOS `value`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `raw_value` - (Read-only) Type: `string`. RouterOS `raw-value`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -51,6 +52,6 @@ terraform import routeros_ip_dhcp_client_option.example '*3'
 # Named router
 terraform import routeros_ip_dhcp_client_option.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_dhcp_client_option.example 'home/my-resource-name'
 ```

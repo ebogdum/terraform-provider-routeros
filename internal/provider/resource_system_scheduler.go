@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &SystemSchedulerResource{}
 	_ resource.ResourceWithImportState = &SystemSchedulerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemSchedulerResource struct {
@@ -62,11 +58,11 @@ func (r *SystemSchedulerResource) Configure(_ context.Context, req resource.Conf
 
 func (r *SystemSchedulerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/scheduler`.",
+		Description: "Manages the RouterOS `/system/scheduler` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -83,41 +79,41 @@ func (r *SystemSchedulerResource) Schema(_ context.Context, _ resource.SchemaReq
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"next_run": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `next-run`.",
 			},
 			"on_event": schema.StringAttribute{
 				// Not Required: RouterOS accepts a scheduler with an empty
 				// on-event (e.g. one driven purely by its start-time/interval).
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-event`.",
 			},
 			"owner": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `owner`.",
 			},
 			"policy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `policy`.",
 			},
 			"run_count": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `run-count`.",
 			},
 			"start_date": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `start-date`.",
 			},
 			"start_time": schema.StringAttribute{
 				Optional: true,
@@ -128,8 +124,8 @@ func (r *SystemSchedulerResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -296,6 +292,10 @@ func (r *SystemSchedulerResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/scheduler matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -368,7 +368,6 @@ func systemSchedulerApply(ctx context.Context, obj client.Object, m *SystemSched
 		}
 	}
 	if v, ok := obj["run-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RunCount = types.Int64Value(n)
 		} else {

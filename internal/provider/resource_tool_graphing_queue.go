@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &ToolGraphingQueueResource{}
 	_ resource.ResourceWithImportState = &ToolGraphingQueueResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type ToolGraphingQueueResource struct {
@@ -29,9 +25,14 @@ type ToolGraphingQueueResource struct {
 }
 
 type ToolGraphingQueueModel struct {
-	ID       types.String `tfsdk:"id"`
-	Disabled types.Bool   `tfsdk:"disabled"`
-	Router   types.String `tfsdk:"router"`
+	StoreOnDisk  types.Bool   `tfsdk:"store_on_disk"`
+	SimpleQueue  types.String `tfsdk:"simple_queue"`
+	Comment      types.String `tfsdk:"comment"`
+	AllowTarget  types.Bool   `tfsdk:"allow_target"`
+	AllowAddress types.String `tfsdk:"allow_address"`
+	ID           types.String `tfsdk:"id"`
+	Disabled     types.Bool   `tfsdk:"disabled"`
+	Router       types.String `tfsdk:"router"`
 }
 
 func NewToolGraphingQueueResource() resource.Resource { return &ToolGraphingQueueResource{} }
@@ -50,11 +51,36 @@ func (r *ToolGraphingQueueResource) Configure(_ context.Context, req resource.Co
 
 func (r *ToolGraphingQueueResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Same as graphing/interface — skipped to avoid \"already exists\" on re-runs.",
+		Description: "Manages the RouterOS `/tool/graphing/queue` menu. Only one rule per queue and allowed address is possible.",
 		Attributes: map[string]schema.Attribute{
+			"store_on_disk": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `store-on-disk`.",
+			},
+			"simple_queue": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `simple-queue`.",
+			},
+			"comment": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Free-form comment.",
+			},
+			"allow_target": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `allow-target`.",
+			},
+			"allow_address": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `allow-address`.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disabled": schema.BoolAttribute{
@@ -64,8 +90,8 @@ func (r *ToolGraphingQueueResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -82,6 +108,21 @@ func (r *ToolGraphingQueueResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 	body := client.Object{}
+	if !(plan.StoreOnDisk.IsNull() || plan.StoreOnDisk.IsUnknown()) {
+		body["store-on-disk"] = client.FormatBool(plan.StoreOnDisk.ValueBool())
+	}
+	if !(plan.SimpleQueue.IsNull() || plan.SimpleQueue.IsUnknown()) {
+		body["simple-queue"] = plan.SimpleQueue.ValueString()
+	}
+	if !(plan.Comment.IsNull() || plan.Comment.IsUnknown()) {
+		body["comment"] = plan.Comment.ValueString()
+	}
+	if !(plan.AllowTarget.IsNull() || plan.AllowTarget.IsUnknown()) {
+		body["allow-target"] = client.FormatBool(plan.AllowTarget.ValueBool())
+	}
+	if !(plan.AllowAddress.IsNull() || plan.AllowAddress.IsUnknown()) {
+		body["allow-address"] = plan.AllowAddress.ValueString()
+	}
 	if !(plan.Disabled.IsNull() || plan.Disabled.IsUnknown()) {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -133,6 +174,21 @@ func (r *ToolGraphingQueueResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 	body := client.Object{}
+	if !plan.StoreOnDisk.Equal(state.StoreOnDisk) && !plan.StoreOnDisk.IsUnknown() {
+		body["store-on-disk"] = client.FormatBool(plan.StoreOnDisk.ValueBool())
+	}
+	if !plan.SimpleQueue.Equal(state.SimpleQueue) && !plan.SimpleQueue.IsUnknown() {
+		body["simple-queue"] = plan.SimpleQueue.ValueString()
+	}
+	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
+		body["comment"] = plan.Comment.ValueString()
+	}
+	if !plan.AllowTarget.Equal(state.AllowTarget) && !plan.AllowTarget.IsUnknown() {
+		body["allow-target"] = client.FormatBool(plan.AllowTarget.ValueBool())
+	}
+	if !plan.AllowAddress.Equal(state.AllowAddress) && !plan.AllowAddress.IsUnknown() {
+		body["allow-address"] = plan.AllowAddress.ValueString()
+	}
 	if !plan.Disabled.Equal(state.Disabled) && !plan.Disabled.IsUnknown() {
 		body["disabled"] = client.FormatBool(plan.Disabled.ValueBool())
 	}
@@ -190,6 +246,10 @@ func (r *ToolGraphingQueueResource) ImportState(ctx context.Context, req resourc
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /tool/graphing/queue matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -203,6 +263,21 @@ func toolGraphingQueueLookupByNaturalKey(ctx context.Context, c *client.Client, 
 func toolGraphingQueueApply(ctx context.Context, obj client.Object, m *ToolGraphingQueueModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
+	if b, err := client.ParseBool(obj["store-on-disk"]); err == nil {
+		m.StoreOnDisk = types.BoolValue(b)
+	}
+	if v := obj["simple-queue"]; v != "" {
+		m.SimpleQueue = types.StringValue(v)
+	}
+	if v := obj["comment"]; v != "" {
+		m.Comment = types.StringValue(v)
+	}
+	if b, err := client.ParseBool(obj["allow-target"]); err == nil {
+		m.AllowTarget = types.BoolValue(b)
+	}
+	if v := obj["allow-address"]; v != "" {
+		m.AllowAddress = types.StringValue(v)
+	}
 	if v, ok := obj["disabled"]; ok {
 		if b, err := client.ParseBool(v); err == nil {
 			m.Disabled = types.BoolValue(b)

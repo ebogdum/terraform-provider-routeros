@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &SNMPCommunityResource{}
 	_ resource.ResourceWithImportState = &SNMPCommunityResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SNMPCommunityResource struct {
@@ -63,30 +59,30 @@ func (r *SNMPCommunityResource) Configure(_ context.Context, req resource.Config
 
 func (r *SNMPCommunityResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/snmp/community`.",
+		Description: "Manages the RouterOS `/snmp/community` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"addresses": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `addresses`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"authentication_password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `authentication-password`.",
 			},
 			"authentication_protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication-protocol`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"MD5", "SHA1"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -96,49 +92,49 @@ func (r *SNMPCommunityResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"encryption_password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `encryption-password`.",
 			},
 			"encryption_protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encryption-protocol`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"DES", "AES"}...)},
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"read_access": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-access`.",
 			},
 			"security": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"none", "authorized", "private"}...)},
 			},
 			"write_access": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-access`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -323,6 +319,10 @@ func (r *SNMPCommunityResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /snmp/community matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -348,7 +348,6 @@ func sNMPCommunityApply(ctx context.Context, obj client.Object, m *SNMPCommunity
 	// in m.AuthenticationPassword already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["authentication-password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.AuthenticationPassword = types.StringValue(v)
 		} else {
@@ -394,7 +393,6 @@ func sNMPCommunityApply(ctx context.Context, obj client.Object, m *SNMPCommunity
 	// in m.EncryptionPassword already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["encryption-password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.EncryptionPassword = types.StringValue(v)
 		} else {

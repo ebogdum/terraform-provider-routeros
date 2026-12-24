@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSLdpInterfaceResource{}
 	_ resource.ResourceWithImportState = &MPLSLdpInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type MPLSLdpInterfaceResource struct {
@@ -33,7 +29,7 @@ type MPLSLdpInterfaceModel struct {
 	TransportAddresses     types.String    `tfsdk:"transport_addresses"`
 	HoldTime               types.String    `tfsdk:"hold_time"`
 	HelloInterval          types.String    `tfsdk:"hello_interval"`
-	Afi                    types.String    `tfsdk:"afi"`
+	Afi                    csvSetValue     `tfsdk:"afi"`
 	AcceptDynamicNeighbors boolStringValue `tfsdk:"accept_dynamic_neighbors"`
 	Comment                types.String    `tfsdk:"comment"`
 	Disabled               types.Bool      `tfsdk:"disabled"`
@@ -57,11 +53,11 @@ func (r *MPLSLdpInterfaceResource) Configure(_ context.Context, req resource.Con
 
 func (r *MPLSLdpInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/mpls/ldp/interface`.",
+		Description: "Manages the RouterOS `/mpls/ldp/interface` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"transport_addresses": schema.StringAttribute{
@@ -80,6 +76,7 @@ func (r *MPLSLdpInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "RouterOS `hello-interval`.",
 			},
 			"afi": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `afi`.",
@@ -102,12 +99,12 @@ func (r *MPLSLdpInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -274,6 +271,10 @@ func (r *MPLSLdpInterfaceResource) ImportState(ctx context.Context, req resource
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /mpls/ldp/interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -303,9 +304,9 @@ func mPLSLdpInterfaceApply(ctx context.Context, obj client.Object, m *MPLSLdpInt
 		m.HelloInterval = types.StringNull()
 	}
 	if v, ok := obj["afi"]; ok && v != "" {
-		m.Afi = types.StringValue(v)
+		m.Afi = newCSVSetValue(v)
 	} else {
-		m.Afi = types.StringNull()
+		m.Afi = newCSVSetNull()
 	}
 	if v, ok := obj["accept-dynamic-neighbors"]; ok && v != "" {
 		m.AcceptDynamicNeighbors = newBoolStringValue(v)

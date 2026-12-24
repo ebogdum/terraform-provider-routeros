@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiProvisioningResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiProvisioningResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiProvisioningResource struct {
@@ -44,7 +40,7 @@ type InterfaceWifiProvisioningModel struct {
 	RadioMAC            macValue     `tfsdk:"radio_mac"`
 	SlaveConfigurations types.String `tfsdk:"slave_configurations"`
 	SlaveNameFormat     types.String `tfsdk:"slave_name_format"`
-	SupportedBands      types.String `tfsdk:"supported_bands"`
+	SupportedBands      csvSetValue  `tfsdk:"supported_bands"`
 	SupportedHwCaps     types.String `tfsdk:"supported_hw_caps"`
 	Router              types.String `tfsdk:"router"`
 }
@@ -67,22 +63,22 @@ func (r *InterfaceWifiProvisioningResource) Configure(_ context.Context, req res
 
 func (r *InterfaceWifiProvisioningResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/provisioning`.",
+		Description: "Manages the RouterOS `/interface/wifi/provisioning` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"action": schema.StringAttribute{
 				Required:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"none", "create-enabled", "create-disabled", "create-dynamic-enabled"}...)},
+				Description: "RouterOS `action`.",
+				Validators:  []validator.String{schemautil.OneOf([]string{"create-disabled", "create-dynamic-enabled", "create-enabled", "none", "use-network-config"}...)},
 			},
 			"address_ranges": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-ranges`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -92,7 +88,7 @@ func (r *InterfaceWifiProvisioningResource) Schema(_ context.Context, _ resource
 			"common_name_regexp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `common-name-regexp`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -102,54 +98,55 @@ func (r *InterfaceWifiProvisioningResource) Schema(_ context.Context, _ resource
 			"identity_regexp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `identity-regexp`.",
 			},
 			"master_configuration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `master-configuration`.",
 			},
 			"multi_link_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multi-link-mode`.",
 			},
 			"name_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name-format`.",
 			},
 			"radio_mac": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radio-mac`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"slave_configurations": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave-configurations`.",
 			},
 			"slave_name_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave-name-format`.",
 			},
 			"supported_bands": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `supported-bands`.",
 			},
 			"supported_hw_caps": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `supported-hw-caps`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -352,6 +349,10 @@ func (r *InterfaceWifiProvisioningResource) ImportState(ctx context.Context, req
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/provisioning matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -453,9 +454,9 @@ func interfaceWifiProvisioningApply(ctx context.Context, obj client.Object, m *I
 	}
 	if v, ok := obj["supported-bands"]; ok {
 		if v != "" {
-			m.SupportedBands = types.StringValue(v)
+			m.SupportedBands = newCSVSetValue(v)
 		} else {
-			m.SupportedBands = types.StringNull()
+			m.SupportedBands = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["supported-hw-caps"]; ok {

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSSettingsResource{}
 	_ resource.ResourceWithImportState = &MPLSSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type MPLSSettingsResource struct {
@@ -52,31 +49,31 @@ func (r *MPLSSettingsResource) Configure(_ context.Context, req resource.Configu
 
 func (r *MPLSSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/mpls/settings`.",
+		Description: "Manages the RouterOS `/mpls/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allow_fast_path": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allow-fast-path`.",
 			},
 			"dynamic_label_range": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `dynamic-label-range`.",
 			},
-			"mpls_fast_path_bytes": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"mpls_fast_path_bytes": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `mpls-fast-path-bytes`.",
 			},
-			"mpls_fast_path_packets": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"mpls_fast_path_packets": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `mpls-fast-path-packets`.",
 			},
 			"propagate_ttl": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `propagate-ttl`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -176,7 +173,6 @@ func mPLSSettingsUpsert(ctx context.Context, reg *client.Registry, plan, state *
 func mPLSSettingsApply(ctx context.Context, obj client.Object, m *MPLSSettingsModel) {
 	_ = ctx
 	if v, ok := obj["allow-fast-path"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AllowFastPath = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -186,7 +182,6 @@ func mPLSSettingsApply(ctx context.Context, obj client.Object, m *MPLSSettingsMo
 		}
 	}
 	if v, ok := obj["dynamic-label-range"]; ok {
-		_ = v
 		if v != "" {
 			m.DynamicLabelRange = types.StringValue(v)
 		} else {
@@ -194,7 +189,6 @@ func mPLSSettingsApply(ctx context.Context, obj client.Object, m *MPLSSettingsMo
 		}
 	}
 	if v, ok := obj["mpls-fast-path-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MPLSFastPathBytes = types.Int64Value(n)
 		} else {
@@ -202,7 +196,6 @@ func mPLSSettingsApply(ctx context.Context, obj client.Object, m *MPLSSettingsMo
 		}
 	}
 	if v, ok := obj["mpls-fast-path-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MPLSFastPathPackets = types.Int64Value(n)
 		} else {
@@ -210,7 +203,6 @@ func mPLSSettingsApply(ctx context.Context, obj client.Object, m *MPLSSettingsMo
 		}
 	}
 	if v, ok := obj["propagate-ttl"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.PropagateTtl = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

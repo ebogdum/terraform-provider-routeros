@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceOVPNClientResource{}
 	_ resource.ResourceWithImportState = &InterfaceOVPNClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceOVPNClientResource struct {
@@ -36,7 +32,7 @@ type InterfaceOVPNClientModel struct {
 	TlsVersion              types.String `tfsdk:"tls_version"`
 	RouteNopull             types.String `tfsdk:"route_nopull"`
 	Protocol                types.String `tfsdk:"protocol"`
-	Port                    types.String `tfsdk:"port"`
+	Port                    csvSetValue  `tfsdk:"port"`
 	DisconnectNotify        types.String `tfsdk:"disconnect_notify"`
 	Auth                    types.String `tfsdk:"auth"`
 	AddDefaultRoute         types.String `tfsdk:"add_default_route"`
@@ -72,11 +68,11 @@ func (r *InterfaceOVPNClientResource) Configure(_ context.Context, req resource.
 
 func (r *InterfaceOVPNClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/ovpn-client`.",
+		Description: "Manages the RouterOS `/interface/ovpn-client` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"use_peer_dns": schema.StringAttribute{
@@ -100,6 +96,7 @@ func (r *InterfaceOVPNClientResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `protocol`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `port`.",
@@ -122,12 +119,12 @@ func (r *InterfaceOVPNClientResource) Schema(_ context.Context, _ resource.Schem
 			"certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `certificate`.",
 			},
 			"cipher": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cipher`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -136,7 +133,7 @@ func (r *InterfaceOVPNClientResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"connect_to": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `connect-to`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -147,47 +144,47 @@ func (r *InterfaceOVPNClientResource) Schema(_ context.Context, _ resource.Schem
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"max_mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mtu`.",
 			},
 			"mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mode`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"user": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"verify_server_certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `verify-server-certificate`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -432,6 +429,10 @@ func (r *InterfaceOVPNClientResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ovpn-client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -466,9 +467,9 @@ func interfaceOVPNClientApply(ctx context.Context, obj client.Object, m *Interfa
 		m.Protocol = types.StringNull()
 	}
 	if v, ok := obj["port"]; ok && v != "" {
-		m.Port = types.StringValue(v)
+		m.Port = newCSVSetValue(v)
 	} else {
-		m.Port = types.StringNull()
+		m.Port = newCSVSetNull()
 	}
 	if v, ok := obj["disconnect-notify"]; ok && v != "" {
 		m.DisconnectNotify = types.StringValue(v)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecProposalResource{}
 	_ resource.ResourceWithImportState = &IPIpsecProposalResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPIpsecProposalResource struct {
@@ -32,7 +28,7 @@ type IPIpsecProposalResource struct {
 
 type IPIpsecProposalModel struct {
 	ID             types.String  `tfsdk:"id"`
-	AuthAlgorithms types.String  `tfsdk:"auth_algorithms"`
+	AuthAlgorithms csvSetValue   `tfsdk:"auth_algorithms"`
 	Comment        types.String  `tfsdk:"comment"`
 	Default        types.Bool    `tfsdk:"default"`
 	Disabled       types.Bool    `tfsdk:"disabled"`
@@ -60,18 +56,19 @@ func (r *IPIpsecProposalResource) Configure(_ context.Context, req resource.Conf
 
 func (r *IPIpsecProposalResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/ipsec/proposal`.",
+		Description: "Manages the RouterOS `/ip/ipsec/proposal` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"auth_algorithms": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"md5", "sha1", "null", "sha256", "sha512"}...)},
+				Description: "RouterOS `auth-algorithms`.",
+				Validators:  []validator.String{schemautil.ListOf([]string{"md5", "sha1", "null", "sha256", "sha512"}...)},
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -80,44 +77,44 @@ func (r *IPIpsecProposalResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"enc_algorithms": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `enc-algorithms`.",
 			},
 			"encr_algorithms": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encr-algorithms`.",
 			},
 			"lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"pfs_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pfs-group`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -278,6 +275,10 @@ func (r *IPIpsecProposalResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/ipsec/proposal matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -293,9 +294,9 @@ func iPIpsecProposalApply(ctx context.Context, obj client.Object, m *IPIpsecProp
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["auth-algorithms"]; ok {
 		if v != "" {
-			m.AuthAlgorithms = types.StringValue(v)
+			m.AuthAlgorithms = newCSVSetValue(v)
 		} else {
-			m.AuthAlgorithms = types.StringNull()
+			m.AuthAlgorithms = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {
@@ -324,7 +325,6 @@ func iPIpsecProposalApply(ctx context.Context, obj client.Object, m *IPIpsecProp
 		}
 	}
 	if v, ok := obj["enc-algorithms"]; ok {
-		_ = v
 		m.EncAlgorithms = decodeStringSet(ctx, v)
 	} else {
 		m.EncAlgorithms = types.SetNull(types.StringType)

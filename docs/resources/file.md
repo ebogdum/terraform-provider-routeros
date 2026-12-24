@@ -2,12 +2,12 @@
 subcategory: "Files"
 page_title: "RouterOS: routeros_file"
 description: |-
-  Creating a file via REST requires writing the contents in a follow-up call; not in the acc-test fast path.
+  Manages the RouterOS `/file` menu.
 ---
 
 # Resource: routeros_file
 
-Creating a file via REST requires writing the contents in a follow-up call; not in the acc-test fast path.
+Manages the RouterOS `/file` menu.
 
 ## Example Usage
 
@@ -16,23 +16,8 @@ resource "routeros_file" "file_example" {
   # router = "my-router"  # which router to target; omit for the default
 
   # Optional attributes (uncomment as needed):
-  # backup = "replace-me"
-  # basename = "replace-me"
-  # container = 0
   # contents = "replace-me"
-  # directory = "replace-me"
-  # file_name = "replace-me"
-  # hasvpn = "replace-me"
-  # invalid = "replace-me"
-  # invalidfile = "replace-me"
   # name = "tf-example"
-  # nondir = "replace-me"
-  # restore = "replace-me"
-  # share = "replace-me"
-  # shared = false
-  # type = 0
-  # unshare = "replace-me"
-  # valid = "replace-me"
 }
 ```
 
@@ -40,37 +25,38 @@ resource "routeros_file" "file_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `backup` - (Read-only) Type: `string`.
-* `basename` - (Read-only) Type: `string`.
-* `container` - (Read-only) Type: `int`.
-* `contents` - (Optional) Type: `string`.
-* `directory` - (Read-only) Type: `string`.
-* `family` - (Read-only) Type: `int`.
-* `file_name` - (Read-only) Type: `string`.
-* `file_share_url` - (Read-only) Type: `string`.
-* `hasvpn` - (Read-only) Type: `string`.
-* `invalid` - (Read-only) Type: `string`.
-* `invalidfile` - (Read-only) Type: `string`.
-* `last_modified` - (Read-only) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `nondir` - (Read-only) Type: `string`.
-* `restore` - (Read-only) Type: `string`.
-* `share` - (Read-only) Type: `string`.
-* `shared` - (Read-only) Type: `bool`.
-* `size` - (Read-only) Type: `string`.
-* `type` - (Read-only) Type: `string`.
-* `unshare` - (Read-only) Type: `string`.
-* `valid` - (Read-only) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `contents` - (Optional) Type: `string`. RouterOS `contents`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `backup` - (Read-only) Type: `string`. RouterOS `backup`.
+* `basename` - (Read-only) Type: `string`. RouterOS `basename`.
+* `container` - (Read-only) Type: `number`. RouterOS `container`.
+* `directory` - (Read-only) Type: `string`. RouterOS `directory`.
+* `family` - (Read-only) Type: `number`. RouterOS `family`.
+* `file_name` - (Read-only) Type: `string`. RouterOS `file-name`.
+* `file_share_url` - (Read-only) Type: `string`. RouterOS `file-share-url`.
+* `hasvpn` - (Read-only) Type: `string`. RouterOS `hasvpn`.
+* `invalid` - (Read-only) Type: `string`. RouterOS `invalid`.
+* `invalidfile` - (Read-only) Type: `string`. RouterOS `invalidfile`.
+* `last_modified` - (Read-only) Type: `string`. RouterOS `last-modified`.
+* `nondir` - (Read-only) Type: `string`. RouterOS `nondir`.
+* `restore` - (Read-only) Type: `string`. RouterOS `restore`.
+* `share` - (Read-only) Type: `string`. RouterOS `share`.
+* `shared` - (Read-only) Type: `bool`. RouterOS `shared`.
+* `size` - (Read-only) Type: `string`. RouterOS `size`.
+* `type` - (Read-only) Type: `string`. RouterOS `type`.
+* `unshare` - (Read-only) Type: `string`. RouterOS `unshare`.
+* `valid` - (Read-only) Type: `string`. RouterOS `valid`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -79,6 +65,6 @@ terraform import routeros_file.example '*3'
 # Named router
 terraform import routeros_file.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_file.example 'home/my-resource-name'
 ```

@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_resource_irq"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/system/resource/irq` menu.
 ---
 
 # Data Source: routeros_system_resource_irq
 
-Manages the RouterOS `/system/resource/irq` menu.
+Reads the RouterOS `/system/resource/irq` menu.
 
 ## Example Usage
 
@@ -23,20 +23,12 @@ data "routeros_system_resource_irq" "irq_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `cpu` - (Optional) Type: `enum(auto)`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `active_cpu` - Type: `int`.
-* `count` - Type: `int`.
-* `irq` - Type: `int`.
-* `per_cpu_count` - Type: `list`.
-* `read_only` - Type: `bool`.
-* `users` - Type: `string`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

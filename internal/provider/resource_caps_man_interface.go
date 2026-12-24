@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &CapsManInterfaceResource{}
 	_ resource.ResourceWithImportState = &CapsManInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CapsManInterfaceResource struct {
@@ -37,7 +33,7 @@ type CapsManInterfaceModel struct {
 	VhtSupportedMcs          types.String `tfsdk:"vht_supported_mcs"`
 	VhtBasicMcs              types.String `tfsdk:"vht_basic_mcs"`
 	TxPower                  types.String `tfsdk:"tx_power"`
-	TxChains                 types.String `tfsdk:"tx_chains"`
+	TxChains                 csvSetValue  `tfsdk:"tx_chains"`
 	TlsMode                  types.String `tfsdk:"tls_mode"`
 	TlsCertificate           types.String `tfsdk:"tls_certificate"`
 	Supported                types.String `tfsdk:"supported"`
@@ -73,9 +69,9 @@ type CapsManInterfaceModel struct {
 	Frequency                types.String `tfsdk:"frequency"`
 	FrameLifetime            types.String `tfsdk:"frame_lifetime"`
 	ExtensionChannel         types.String `tfsdk:"extension_channel"`
-	Encryption               types.String `tfsdk:"encryption"`
+	Encryption               csvSetValue  `tfsdk:"encryption"`
 	EapRadiusAccounting      types.String `tfsdk:"eap_radius_accounting"`
-	EapMethods               types.String `tfsdk:"eap_methods"`
+	EapMethods               csvSetValue  `tfsdk:"eap_methods"`
 	Distance                 types.String `tfsdk:"distance"`
 	DisconnectTimeout        types.String `tfsdk:"disconnect_timeout"`
 	DisableRunningCheck      types.String `tfsdk:"disable_running_check"`
@@ -91,7 +87,7 @@ type CapsManInterfaceModel struct {
 	Bridge                   types.String `tfsdk:"bridge"`
 	Basic                    types.String `tfsdk:"basic"`
 	Band                     types.String `tfsdk:"band"`
-	AuthenticationTypes      types.String `tfsdk:"authentication_types"`
+	AuthenticationTypes      csvSetValue  `tfsdk:"authentication_types"`
 	Arp                      types.String `tfsdk:"arp"`
 	ARPTimeout               types.String `tfsdk:"arp_timeout"`
 	Comment                  types.String `tfsdk:"comment"`
@@ -119,11 +115,11 @@ func (r *CapsManInterfaceResource) Configure(_ context.Context, req resource.Con
 
 func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "CAPsMAN virtual interfaces are typically created automatically; manual creation collides with the master.",
+		Description: "Manages the RouterOS `/caps-man/interface` menu. CAPsMAN usually creates these interfaces itself.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vlan_mode": schema.StringAttribute{
@@ -152,6 +148,7 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "RouterOS `tx-power`.",
 			},
 			"tx_chains": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `tx-chains`.",
@@ -333,6 +330,7 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "RouterOS `extension-channel`.",
 			},
 			"encryption": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `encryption`.",
@@ -343,6 +341,7 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "RouterOS `eap-radius-accounting`.",
 			},
 			"eap_methods": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `eap-methods`.",
@@ -423,6 +422,7 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "RouterOS `band`.",
 			},
 			"authentication_types": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `authentication-types`.",
@@ -435,7 +435,7 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 			"arp_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -451,30 +451,30 @@ func (r *CapsManInterfaceResource) Schema(_ context.Context, _ resource.SchemaRe
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"master_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `master-interface`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"radio_mac": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radio-mac`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -1001,6 +1001,10 @@ func (r *CapsManInterfaceResource) ImportState(ctx context.Context, req resource
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /caps-man/interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1040,9 +1044,9 @@ func capsManInterfaceApply(ctx context.Context, obj client.Object, m *CapsManInt
 		m.TxPower = types.StringNull()
 	}
 	if v, ok := obj["tx-chains"]; ok && v != "" {
-		m.TxChains = types.StringValue(v)
+		m.TxChains = newCSVSetValue(v)
 	} else {
-		m.TxChains = types.StringNull()
+		m.TxChains = newCSVSetNull()
 	}
 	if v, ok := obj["tls-mode"]; ok && v != "" {
 		m.TlsMode = types.StringValue(v)
@@ -1220,9 +1224,9 @@ func capsManInterfaceApply(ctx context.Context, obj client.Object, m *CapsManInt
 		m.ExtensionChannel = types.StringNull()
 	}
 	if v, ok := obj["encryption"]; ok && v != "" {
-		m.Encryption = types.StringValue(v)
+		m.Encryption = newCSVSetValue(v)
 	} else {
-		m.Encryption = types.StringNull()
+		m.Encryption = newCSVSetNull()
 	}
 	if v, ok := obj["eap-radius-accounting"]; ok && v != "" {
 		m.EapRadiusAccounting = types.StringValue(v)
@@ -1230,9 +1234,9 @@ func capsManInterfaceApply(ctx context.Context, obj client.Object, m *CapsManInt
 		m.EapRadiusAccounting = types.StringNull()
 	}
 	if v, ok := obj["eap-methods"]; ok && v != "" {
-		m.EapMethods = types.StringValue(v)
+		m.EapMethods = newCSVSetValue(v)
 	} else {
-		m.EapMethods = types.StringNull()
+		m.EapMethods = newCSVSetNull()
 	}
 	if v, ok := obj["distance"]; ok && v != "" {
 		m.Distance = types.StringValue(v)
@@ -1310,9 +1314,9 @@ func capsManInterfaceApply(ctx context.Context, obj client.Object, m *CapsManInt
 		m.Band = types.StringNull()
 	}
 	if v, ok := obj["authentication-types"]; ok && v != "" {
-		m.AuthenticationTypes = types.StringValue(v)
+		m.AuthenticationTypes = newCSVSetValue(v)
 	} else {
-		m.AuthenticationTypes = types.StringNull()
+		m.AuthenticationTypes = newCSVSetNull()
 	}
 	if v, ok := obj["arp"]; ok && v != "" {
 		m.Arp = types.StringValue(v)

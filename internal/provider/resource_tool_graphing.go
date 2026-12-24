@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &ToolGraphingResource{}
 	_ resource.ResourceWithImportState = &ToolGraphingResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolGraphingResource struct {
@@ -48,22 +45,22 @@ func (r *ToolGraphingResource) Configure(_ context.Context, req resource.Configu
 
 func (r *ToolGraphingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/graphing`.",
+		Description: "Manages the RouterOS `/tool/graphing` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"page_refresh": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `page-refresh`.",
 			},
 			"store_every": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `store-every`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -160,7 +157,6 @@ func toolGraphingUpsert(ctx context.Context, reg *client.Registry, plan, state *
 func toolGraphingApply(ctx context.Context, obj client.Object, m *ToolGraphingModel) {
 	_ = ctx
 	if v, ok := obj["page-refresh"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PageRefresh = types.Int64Value(n)
 		} else {
@@ -168,7 +164,6 @@ func toolGraphingApply(ctx context.Context, obj client.Object, m *ToolGraphingMo
 		}
 	}
 	if v, ok := obj["store-every"]; ok {
-		_ = v
 		if v != "" {
 			m.StoreEvery = types.StringValue(v)
 		} else {

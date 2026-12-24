@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceLteApnResource{}
 	_ resource.ResourceWithImportState = &InterfaceLteApnResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceLteApnResource struct {
@@ -40,7 +36,7 @@ type InterfaceLteApnModel struct {
 	Ipv6Interface         types.String `tfsdk:"ipv6_interface"`
 	AddDefaultRoute       types.Bool   `tfsdk:"add_default_route"`
 	Apn                   types.String `tfsdk:"apn"`
-	Authentication        types.String `tfsdk:"authentication"`
+	Authentication        csvSetValue  `tfsdk:"authentication"`
 	Comment               types.String `tfsdk:"comment"`
 	Default               types.Bool   `tfsdk:"default"`
 	DefaultRouteDistance  types.Int64  `tfsdk:"default_route_distance"`
@@ -67,11 +63,11 @@ func (r *InterfaceLteApnResource) Configure(_ context.Context, req resource.Conf
 
 func (r *InterfaceLteApnResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/lte/apn`.",
+		Description: "Manages the RouterOS `/interface/lte/apn` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"user": schema.StringAttribute{
@@ -110,16 +106,17 @@ func (r *InterfaceLteApnResource) Schema(_ context.Context, _ resource.SchemaReq
 			"add_default_route": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-default-route`.",
 			},
 			"apn": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `apn`.",
 			},
 			"authentication": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -128,36 +125,36 @@ func (r *InterfaceLteApnResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"default_route_distance": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-distance`.",
 			},
 			"ip_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip-type`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"use_network_apn": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-network-apn`.",
 			},
 			"use_peer_dns": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-peer-dns`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -366,6 +363,10 @@ func (r *InterfaceLteApnResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/lte/apn matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -427,9 +428,9 @@ func interfaceLteApnApply(ctx context.Context, obj client.Object, m *InterfaceLt
 	}
 	if v, ok := obj["authentication"]; ok {
 		if v != "" {
-			m.Authentication = types.StringValue(v)
+			m.Authentication = newCSVSetValue(v)
 		} else {
-			m.Authentication = types.StringNull()
+			m.Authentication = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {
@@ -449,7 +450,6 @@ func interfaceLteApnApply(ctx context.Context, obj client.Object, m *InterfaceLt
 		}
 	}
 	if v, ok := obj["default-route-distance"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DefaultRouteDistance = types.Int64Value(n)
 		} else {

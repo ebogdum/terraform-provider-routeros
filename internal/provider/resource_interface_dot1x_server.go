@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceDot1xServerResource{}
 	_ resource.ResourceWithImportState = &InterfaceDot1xServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceDot1xServerResource struct {
@@ -34,7 +30,7 @@ type InterfaceDot1xServerModel struct {
 	ID               types.String  `tfsdk:"id"`
 	Accounting       types.Bool    `tfsdk:"accounting"`
 	AuthTimeout      types.String  `tfsdk:"auth_timeout"`
-	AuthTypes        types.String  `tfsdk:"auth_types"`
+	AuthTypes        csvSetValue   `tfsdk:"auth_types"`
 	Comment          types.String  `tfsdk:"comment"`
 	Disabled         types.Bool    `tfsdk:"disabled"`
 	GuestVLANID      types.String  `tfsdk:"guest_vlan_id"`
@@ -67,27 +63,28 @@ func (r *InterfaceDot1xServerResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceDot1xServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "802.1X server attaches to a specific Ethernet interface; values vary per device. Skipped.",
+		Description: "Manages the RouterOS `/interface/dot1x/server` menu. Set the interface it attaches to.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `accounting`.",
 			},
 			"auth_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auth-timeout`.",
 			},
 			"auth_types": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auth-types`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -102,64 +99,64 @@ func (r *InterfaceDot1xServerResource) Schema(_ context.Context, _ resource.Sche
 			"guest_vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `guest-vlan-id`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"interim_update": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"mac": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac`.",
 			},
 			"mac_auth_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-auth-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"mac-as-username", "mac-as-username-and-password"}...)},
 			},
 			"radius_mac_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radius-mac-format`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"XX:XX:XX:XX:XX:XX", "XX-XX-XX-XX-XX-XX", "XXXXXXXXXXXX", "xx:xx:xx:xx:xx:xx", "xx-xx-xx-xx-xx-xx", "xxxxxxxxxxxx"}...)},
 			},
 			"reauth_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reauth-timeout`.",
 			},
 			"reject_vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reject-vlan-id`.",
 			},
 			"retrans_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `retrans-timeout`.",
 			},
 			"server_fail_vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `server-fail-vlan-id`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -362,6 +359,10 @@ func (r *InterfaceDot1xServerResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/dot1x/server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -393,9 +394,9 @@ func interfaceDot1xServerApply(ctx context.Context, obj client.Object, m *Interf
 	}
 	if v, ok := obj["auth-types"]; ok {
 		if v != "" {
-			m.AuthTypes = types.StringValue(v)
+			m.AuthTypes = newCSVSetValue(v)
 		} else {
-			m.AuthTypes = types.StringNull()
+			m.AuthTypes = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {

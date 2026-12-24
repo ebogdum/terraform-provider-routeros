@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPSocksResource{}
 	_ resource.ResourceWithImportState = &IPSocksResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPSocksResource struct {
@@ -56,39 +53,39 @@ func (r *IPSocksResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *IPSocksResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/socks`.",
+		Description: "Manages the RouterOS `/ip/socks` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"auth_method": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `auth-method`.",
 			},
 			"connection_idle_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `connection-idle-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"max_connections": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-connections`.",
 			},
 			"port": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"version": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `version`.",
 			},
 			"vrf": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -200,7 +197,6 @@ func iPSocksUpsert(ctx context.Context, reg *client.Registry, plan, state *IPSoc
 func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 	_ = ctx
 	if v, ok := obj["auth-method"]; ok {
-		_ = v
 		if v != "" {
 			m.AuthMethod = types.StringValue(v)
 		} else {
@@ -208,7 +204,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["connection-idle-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.ConnectionIdleTimeout = newDurationValue(v)
 		} else {
@@ -216,7 +211,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -226,7 +220,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["max-connections"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxConnections = types.Int64Value(n)
 		} else {
@@ -234,7 +227,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -242,7 +234,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["version"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Version = types.Int64Value(n)
 		} else {
@@ -250,7 +241,6 @@ func iPSocksApply(ctx context.Context, obj client.Object, m *IPSocksModel) {
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

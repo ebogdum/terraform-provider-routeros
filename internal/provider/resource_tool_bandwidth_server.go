@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ToolBandwidthServerResource{}
 	_ resource.ResourceWithImportState = &ToolBandwidthServerResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolBandwidthServerResource struct {
@@ -53,21 +50,21 @@ func (r *ToolBandwidthServerResource) Configure(_ context.Context, req resource.
 
 func (r *ToolBandwidthServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/bandwidth-server`.",
+		Description: "Manages the RouterOS `/tool/bandwidth-server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allocate_udp_ports_from": schema.Int64Attribute{Optional: true, Computed: true,
 				Description: "Beginning of UDP port range",
 			},
 			"allowed_addresses4": schema.StringAttribute{Optional: true, Computed: true, CustomType: hostAddrType{},
-				Description: "",
+				Description: "RouterOS `allowed-addresses4`.",
 			},
 			"allowed_addresses6": schema.StringAttribute{Optional: true, Computed: true, CustomType: hostAddrType{},
-				Description: "",
+				Description: "RouterOS `allowed-addresses6`.",
 			},
 			"authenticate": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "Communicate only with authenticated clients",
@@ -79,8 +76,8 @@ func (r *ToolBandwidthServerResource) Schema(_ context.Context, _ resource.Schem
 				Description: "Maximal simultaneous test count",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -189,7 +186,6 @@ func toolBandwidthServerUpsert(ctx context.Context, reg *client.Registry, plan, 
 func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBandwidthServerModel) {
 	_ = ctx
 	if v, ok := obj["allocate-udp-ports-from"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AllocateUDPPortsFrom = types.Int64Value(n)
 		} else {
@@ -197,7 +193,6 @@ func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBan
 		}
 	}
 	if v, ok := obj["allowed-addresses4"]; ok {
-		_ = v
 		if v != "" {
 			m.AllowedAddresses4 = newHostAddrValue(v)
 		} else {
@@ -205,7 +200,6 @@ func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBan
 		}
 	}
 	if v, ok := obj["allowed-addresses6"]; ok {
-		_ = v
 		if v != "" {
 			m.AllowedAddresses6 = newHostAddrValue(v)
 		} else {
@@ -213,7 +207,6 @@ func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBan
 		}
 	}
 	if v, ok := obj["authenticate"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Authenticate = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -223,7 +216,6 @@ func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBan
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -233,7 +225,6 @@ func toolBandwidthServerApply(ctx context.Context, obj client.Object, m *ToolBan
 		}
 	}
 	if v, ok := obj["max-sessions"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxSessions = types.Int64Value(n)
 		} else {

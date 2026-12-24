@@ -2,7 +2,7 @@
 subcategory: "Hotspot"
 page_title: "RouterOS: routeros_ip_hotspot_user_profile"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/hotspot/user/profile` menu.
 ---
 
 # Resource: routeros_ip_hotspot_user_profile
@@ -32,26 +32,27 @@ resource "routeros_ip_hotspot_user_profile" "profile_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `add_mac_cookie` - (Optional) Type: `bool`.
-* `address_list` - (Optional) Type: `string`.
-* `default` - (Read-only) Type: `bool`.
-* `idle_timeout` - (Optional) Type: `string`.
-* `keepalive_timeout` - (Optional) Type: `string`.
-* `mac_cookie_timeout` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `add_mac_cookie` - (Optional) Type: `bool`. RouterOS `add-mac-cookie`.
+* `address_list` - (Optional) Type: `string`. RouterOS `address-list`.
+* `idle_timeout` - (Optional) Type: `string`. RouterOS `idle-timeout`.
+* `keepalive_timeout` - (Optional) Type: `string`. RouterOS `keepalive-timeout`.
+* `mac_cookie_timeout` - (Optional) Type: `string`. RouterOS `mac-cookie-timeout`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
 * `shared_users` - (Optional) Type: `string`. A number, or `unlimited`.
-* `status_autorefresh` - (Optional) Type: `string`.
-* `transparent_proxy` - (Optional) Type: `bool`.
+* `status_autorefresh` - (Optional) Type: `string`. RouterOS `status-autorefresh`.
+* `transparent_proxy` - (Optional) Type: `bool`. RouterOS `transparent-proxy`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -60,6 +61,6 @@ terraform import routeros_ip_hotspot_user_profile.example '*3'
 # Named router
 terraform import routeros_ip_hotspot_user_profile.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_hotspot_user_profile.example 'home/my-resource-name'
 ```

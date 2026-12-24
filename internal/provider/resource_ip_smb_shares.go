@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPSmbSharesResource{}
 	_ resource.ResourceWithImportState = &IPSmbSharesResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPSmbSharesResource struct {
@@ -35,14 +31,14 @@ type IPSmbSharesModel struct {
 	Directory         types.String `tfsdk:"directory"`
 	Disabled          types.Bool   `tfsdk:"disabled"`
 	Dynamic           types.Bool   `tfsdk:"dynamic"`
-	InvalidUsers      types.String `tfsdk:"invalid_users"`
+	InvalidUsers      csvSetValue  `tfsdk:"invalid_users"`
 	Name              types.String `tfsdk:"name"`
 	Newfileman        types.String `tfsdk:"newfileman"`
 	OldDirectory      types.String `tfsdk:"old_directory"`
 	Oldfileman        types.String `tfsdk:"oldfileman"`
 	ReadOnly          types.Bool   `tfsdk:"read_only"`
 	RequireEncryption types.Bool   `tfsdk:"require_encryption"`
-	ValidUsers        types.String `tfsdk:"valid_users"`
+	ValidUsers        csvSetValue  `tfsdk:"valid_users"`
 	Router            types.String `tfsdk:"router"`
 }
 
@@ -62,11 +58,11 @@ func (r *IPSmbSharesResource) Configure(_ context.Context, req resource.Configur
 
 func (r *IPSmbSharesResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/smb/shares`.",
+		Description: "Manages the RouterOS `/ip/smb/shares` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"comment": schema.StringAttribute{
@@ -76,62 +72,64 @@ func (r *IPSmbSharesResource) Schema(_ context.Context, _ resource.SchemaRequest
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"directory": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `directory`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"invalid_users": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid-users`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"newfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `newfileman`.",
 			},
 			"old_directory": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `old-directory`.",
 			},
 			"oldfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `oldfileman`.",
 			},
 			"read_only": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-only`.",
 			},
 			"require_encryption": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `require-encryption`.",
 			},
 			"valid_users": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `valid-users`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -298,6 +296,10 @@ func (r *IPSmbSharesResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/smb/shares matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -354,9 +356,9 @@ func iPSmbSharesApply(ctx context.Context, obj client.Object, m *IPSmbSharesMode
 	}
 	if v, ok := obj["invalid-users"]; ok {
 		if v != "" {
-			m.InvalidUsers = types.StringValue(v)
+			m.InvalidUsers = newCSVSetValue(v)
 		} else {
-			m.InvalidUsers = types.StringNull()
+			m.InvalidUsers = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["name"]; ok {
@@ -407,9 +409,9 @@ func iPSmbSharesApply(ctx context.Context, obj client.Object, m *IPSmbSharesMode
 	}
 	if v, ok := obj["valid-users"]; ok {
 		if v != "" {
-			m.ValidUsers = types.StringValue(v)
+			m.ValidUsers = newCSVSetValue(v)
 		} else {
-			m.ValidUsers = types.StringNull()
+			m.ValidUsers = newCSVSetNull()
 		}
 	}
 }

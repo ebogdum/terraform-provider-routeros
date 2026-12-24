@@ -2,12 +2,12 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_romon_port"
 description: |-
-  RoMON port references a specific interface; values vary per device. Skipped.
+  Reads the RouterOS `/tool/romon/port` menu.
 ---
 
 # Data Source: routeros_tool_romon_port
 
-RoMON port references a specific interface; values vary per device. Skipped.
+Reads the RouterOS `/tool/romon/port` menu.
 
 ## Example Usage
 
@@ -23,21 +23,12 @@ data "routeros_tool_romon_port" "port_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `cost` - (Optional) Type: `int`. Default: `100`.
-* `disabled` - (Optional) Type: `bool`.
-* `forbid` - (Optional) Type: `bool`.
-* `interface` - (Optional) Type: `string`.
-* `secrets` - (Optional) Type: `string`. **Sensitive.**
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.
-* `default` - Type: `bool`.
-* `dynamic` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`. Sensitive. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.

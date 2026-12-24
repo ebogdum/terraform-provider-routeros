@@ -7,7 +7,7 @@ import (
 
 func registryResources() []func() resource.Resource {
 	out := []func() resource.Resource{}
-	out = append(out, handwrittenResources()...)
+	out = append(out, menuResources()...)
 	out = append(out, NewCapsManAaaResource)
 	out = append(out, NewCapsManAccessListResource)
 	out = append(out, NewCapsManActualInterfaceConfigurationResource)
@@ -394,12 +394,14 @@ func registryResources() []func() resource.Resource {
 	out = append(out, NewSystemResourceIRQRPSResource)
 	out = append(out, NewSystemResourceIRQResource)
 	out = append(out, NewToolMACServerMACWinboxResource)
-	return out
+	for i, newResource := range out {
+		out[i] = manage(newResource)
+	}
+	return append(out, NewRuleOrderResource)
 }
 
 func registryDataSources() []func() datasource.DataSource {
 	out := []func() datasource.DataSource{}
-	out = append(out, handwrittenDataSources()...)
 	out = append(out, NewCapsManAccessListDataSource)
 	out = append(out, NewCapsManActualInterfaceConfigurationDataSource)
 	out = append(out, NewCapsManChannelDataSource)

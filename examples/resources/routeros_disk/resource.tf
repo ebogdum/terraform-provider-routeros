@@ -4,7 +4,6 @@ resource "routeros_disk" "disk_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # acquired = false
   # media_interface = "replace-me"
   # media_sharing = false
   # mount_compress = false

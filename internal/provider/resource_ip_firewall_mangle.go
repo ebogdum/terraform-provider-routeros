@@ -2,10 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallMangleResource{}
 	_ resource.ResourceWithImportState = &IPFirewallMangleResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPFirewallMangleResource struct {
@@ -41,18 +38,18 @@ type IPFirewallMangleModel struct {
 	ConnectionBytes         types.String `tfsdk:"connection_bytes"`
 	ConnectionLimit         types.String `tfsdk:"connection_limit"`
 	ConnectionMark          types.String `tfsdk:"connection_mark"`
-	ConnectionNATState      types.String `tfsdk:"connection_nat_state"`
+	ConnectionNATState      csvSetValue  `tfsdk:"connection_nat_state"`
 	ConnectionRate          types.String `tfsdk:"connection_rate"`
-	ConnectionState         types.String `tfsdk:"connection_state"`
+	ConnectionState         csvSetValue  `tfsdk:"connection_state"`
 	ConnectionType          types.String `tfsdk:"connection_type"`
 	Content                 types.String `tfsdk:"content"`
 	Disabled                types.Bool   `tfsdk:"disabled"`
 	Dscp                    types.String `tfsdk:"dscp"`
 	DstAddress              types.String `tfsdk:"dst_address"`
 	DstAddressList          types.String `tfsdk:"dst_address_list"`
-	DstAddressType          types.String `tfsdk:"dst_address_type"`
+	DstAddressType          csvSetValue  `tfsdk:"dst_address_type"`
 	DstLimit                types.String `tfsdk:"dst_limit"`
-	DstPort                 types.String `tfsdk:"dst_port"`
+	DstPort                 csvSetValue  `tfsdk:"dst_port"`
 	Fragment                types.String `tfsdk:"fragment"`
 	Hotspot                 types.String `tfsdk:"hotspot"`
 	IcmpOptions             types.String `tfsdk:"icmp_options"`
@@ -85,7 +82,7 @@ type IPFirewallMangleModel struct {
 	Packets                 types.String `tfsdk:"packets"`
 	Passthrough             types.String `tfsdk:"passthrough"`
 	PerConnectionClassifier types.String `tfsdk:"per_connection_classifier"`
-	Port                    types.String `tfsdk:"port"`
+	Port                    csvSetValue  `tfsdk:"port"`
 	Priority                types.String `tfsdk:"priority"`
 	Protocol                types.String `tfsdk:"protocol"`
 	Psd                     types.String `tfsdk:"psd"`
@@ -98,9 +95,9 @@ type IPFirewallMangleModel struct {
 	SniffTargetPort         types.String `tfsdk:"sniff_target_port"`
 	SrcAddress              types.String `tfsdk:"src_address"`
 	SrcAddressList          types.String `tfsdk:"src_address_list"`
-	SrcAddressType          types.String `tfsdk:"src_address_type"`
+	SrcAddressType          csvSetValue  `tfsdk:"src_address_type"`
 	SrcMACAddress           types.String `tfsdk:"src_mac_address"`
-	SrcPort                 types.String `tfsdk:"src_port"`
+	SrcPort                 csvSetValue  `tfsdk:"src_port"`
 	TCPFlags                types.String `tfsdk:"tcp_flags"`
 	TCPMss                  types.String `tfsdk:"tcp_mss"`
 	Time                    csvSetValue  `tfsdk:"time"`
@@ -126,11 +123,11 @@ func (r *IPFirewallMangleResource) Configure(_ context.Context, req resource.Con
 
 func (r *IPFirewallMangleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "IP firewall mangle rule. Ordered by `position` (sort key, not identity).",
+		Description: "Manages the RouterOS `/ip/firewall/mangle` menu. `position` orders the rules of one apply. Use `routeros_rule_order` to fix the order of the whole chain.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"tos": schema.StringAttribute{
@@ -145,26 +142,25 @@ func (r *IPFirewallMangleResource) Schema(_ context.Context, _ resource.SchemaRe
 			},
 			"action": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 			},
 			"address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list`.",
 			},
 			"address_list_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list-timeout`.",
 			},
 			"bytes": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bytes`.",
 			},
 			"chain": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `chain`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -174,42 +170,44 @@ func (r *IPFirewallMangleResource) Schema(_ context.Context, _ resource.SchemaRe
 			"connection_bytes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-bytes`.",
 			},
 			"connection_limit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-limit`.",
 			},
 			"connection_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-mark`.",
 			},
 			"connection_nat_state": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-nat-state`.",
 			},
 			"connection_rate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-rate`.",
 			},
 			"connection_state": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-state`.",
 			},
 			"connection_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-type`.",
 			},
 			"content": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `content`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -219,308 +217,312 @@ func (r *IPFirewallMangleResource) Schema(_ context.Context, _ resource.SchemaRe
 			"dscp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dscp`.",
 			},
 			"dst_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 			},
 			"dst_address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address-list`.",
 			},
 			"dst_address_type": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address-type`.",
 			},
 			"dst_limit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-limit`.",
 			},
 			"dst_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-port`.",
 			},
 			"fragment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fragment`.",
 			},
 			"hotspot": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hotspot`.",
 			},
 			"icmp_options": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `icmp-options`.",
 			},
 			"in_bridge_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-bridge-port`.",
 			},
 			"in_bridge_port_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-bridge-port-list`.",
 			},
 			"in_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-interface`.",
 			},
 			"in_interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-interface-list`.",
 			},
 			"ingress_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ingress-priority`.",
 			},
 			"ipsec_policy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipsec-policy`.",
 			},
 			"ipv4_options": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv4-options`.",
 			},
 			"jump_target": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `jump-target`.",
 			},
 			"layer7_protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `layer7-protocol`.",
 			},
 			"limit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit`.",
 			},
 			"log": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `log`.",
 			},
 			"log_prefix": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `log-prefix`.",
 			},
 			"new_connection_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-connection-mark`.",
 			},
 			"new_dscp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-dscp`.",
 			},
 			"new_mss": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-mss`.",
 			},
 			"new_packet_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-packet-mark`.",
 			},
 			"new_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-priority`.",
 			},
 			"new_routing_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-routing-mark`.",
 			},
 			"new_ttl": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `new-ttl`.",
 			},
 			"nth": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nth`.",
 			},
 			"out_bridge_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-bridge-port`.",
 			},
 			"out_bridge_port_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-bridge-port-list`.",
 			},
 			"out_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-interface`.",
 			},
 			"out_interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `out-interface-list`.",
 			},
 			"packet_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packet-mark`.",
 			},
 			"packet_size": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packet-size`.",
 			},
 			"packets": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packets`.",
 			},
 			"passthrough": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `passthrough`.",
 			},
 			"per_connection_classifier": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `per-connection-classifier`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `protocol`.",
 			},
 			"psd": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `psd`.",
 			},
 			"random": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `random`.",
 			},
 			"realm": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `realm`.",
 			},
 			"route_dst": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `route-dst`.",
 			},
 			"routing_mark": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-mark`.",
 			},
 			"sniff_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sniff-id`.",
 			},
 			"sniff_target": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sniff-target`.",
 			},
 			"sniff_target_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sniff-target-port`.",
 			},
 			"src_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address`.",
 			},
 			"src_address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address-list`.",
 			},
 			"src_address_type": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-address-type`.",
 			},
 			"src_mac_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-mac-address`.",
 			},
 			"src_port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `src-port`.",
 			},
 			"tcp_flags": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-flags`.",
 			},
 			"tcp_mss": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tcp-mss`.",
 			},
 			"time": schema.StringAttribute{
 				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `time`.",
 			},
 			"tls_host": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tls-host`.",
 			},
 			"ttl": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ttl`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"position": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Sort key for placement in the ordered chain. Lower = higher in the chain. Persisted on the device via a [tf:pos=N] prefix in the comment so destroy+apply rebuilds the same order.",
+				Description: "Sort key among rules that also set `position` and are created or changed in the same apply. Lower goes first. Kept in Terraform state only. To fix the order of existing and new rules together, use `routeros_rule_order`.",
 			},
 		},
 	}
@@ -767,12 +769,15 @@ func (r *IPFirewallMangleResource) Create(ctx context.Context, req resource.Crea
 	if !plan.Position.IsNull() && !plan.Position.IsUnknown() {
 		r.reg.RegisterOrdered(plan.Router.ValueString(), "/ip/firewall/mangle", obj[".id"], plan.Position.ValueInt64())
 		snap := r.reg.OrderedSnapshot(plan.Router.ValueString(), "/ip/firewall/mangle")
-		if err := c.PlaceOrdered(ctx, plan.Router.ValueString(), "/ip/firewall/mangle", obj[".id"], plan.Position.ValueInt64(), snap); err != nil {
+		if err := c.PlaceOrdered(ctx, "/ip/firewall/mangle", obj[".id"], plan.Position.ValueInt64(), snap); errors.Is(err, client.ErrNoOrderedPeers) {
+			warnUnplaced(&resp.Diagnostics, "/ip/firewall/mangle", plan.Position.ValueInt64())
+		} else if err != nil {
 			// Resource exists on the device; write minimal state so Terraform
 			// tracks it (and a future apply can repair the order or delete it)
 			// instead of creating a duplicate.
 			iPFirewallMangleApply(ctx, obj, &plan)
 			nullifyUnknownAttrs(&plan)
+			plan.Position = types.Int64Null()
 			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Order /ip/firewall/mangle failed", err.Error())
 			return
@@ -788,8 +793,6 @@ func (r *IPFirewallMangleResource) Create(ctx context.Context, req resource.Crea
 		obj = reread
 	}
 	iPFirewallMangleApply(ctx, obj, &plan)
-	// Apply has already split the marker off the comment; carry position
-	// from plan into state explicitly because the wire shows the encoded form.
 	nullifyUnknownAttrs(&plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -1054,14 +1057,8 @@ func (r *IPFirewallMangleResource) Update(ctx context.Context, req resource.Upda
 	if !plan.Tos.Equal(state.Tos) && !plan.Tos.IsUnknown() {
 		body["tos"] = plan.Tos.ValueString()
 	}
-	// If position OR comment changed, re-encode the marker into the comment
-	// so the device-side prefix stays in sync.
-	if !plan.Comment.Equal(state.Comment) {
-		if plan.Comment.IsNull() || plan.Comment.IsUnknown() {
-			body["comment"] = ""
-		} else {
-			body["comment"] = plan.Comment.ValueString()
-		}
+	if !plan.Comment.Equal(state.Comment) && !plan.Comment.IsUnknown() {
+		body["comment"] = plan.Comment.ValueString()
 	}
 	if len(body) > 0 {
 		obj, err := c.Set(ctx, "/ip/firewall/mangle", state.ID.ValueString(), body)
@@ -1077,15 +1074,18 @@ func (r *IPFirewallMangleResource) Update(ctx context.Context, req resource.Upda
 		r.reg.RegisterOrdered(plan.Router.ValueString(), "/ip/firewall/mangle", plan.ID.ValueString(), plan.Position.ValueInt64())
 		if !plan.Position.Equal(state.Position) {
 			snap := r.reg.OrderedSnapshot(plan.Router.ValueString(), "/ip/firewall/mangle")
-			if err := c.PlaceOrdered(ctx, plan.Router.ValueString(), "/ip/firewall/mangle", plan.ID.ValueString(), plan.Position.ValueInt64(), snap); err != nil {
-				// Set already applied; persist the new attributes so state matches the
-				// device even if the re-order failed.
+			if err := c.PlaceOrdered(ctx, "/ip/firewall/mangle", plan.ID.ValueString(), plan.Position.ValueInt64(), snap); errors.Is(err, client.ErrNoOrderedPeers) {
+				warnUnplaced(&resp.Diagnostics, "/ip/firewall/mangle", plan.Position.ValueInt64())
+			} else if err != nil {
+				plan.Position = state.Position
 				nullifyUnknownAttrs(&plan)
 				resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 				resp.Diagnostics.AddError("Order /ip/firewall/mangle failed", err.Error())
 				return
 			}
 		}
+	} else {
+		r.reg.UnregisterOrdered(plan.Router.ValueString(), "/ip/firewall/mangle", plan.ID.ValueString())
 	}
 	nullifyUnknownAttrs(&plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -1132,6 +1132,10 @@ func (r *IPFirewallMangleResource) ImportState(ctx context.Context, req resource
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/firewall/mangle matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1155,9 +1159,6 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	} else {
 		m.P2p = types.StringNull()
 	}
-	// Strip the [tf:pos=N] marker from the comment before exposing to state.
-	// Position is TF-state-only metadata; never written to the device. Keep
-	// whatever the user planned. Comment is left untouched.
 	if m.Position.IsUnknown() {
 		m.Position = types.Int64Null()
 	}
@@ -1226,9 +1227,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["connection-nat-state"]; ok {
 		if v != "" {
-			m.ConnectionNATState = types.StringValue(v)
+			m.ConnectionNATState = newCSVSetValue(v)
 		} else {
-			m.ConnectionNATState = types.StringNull()
+			m.ConnectionNATState = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["connection-rate"]; ok {
@@ -1240,9 +1241,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["connection-state"]; ok {
 		if v != "" {
-			m.ConnectionState = types.StringValue(v)
+			m.ConnectionState = newCSVSetValue(v)
 		} else {
-			m.ConnectionState = types.StringNull()
+			m.ConnectionState = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["connection-type"]; ok {
@@ -1291,9 +1292,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["dst-address-type"]; ok {
 		if v != "" {
-			m.DstAddressType = types.StringValue(v)
+			m.DstAddressType = newCSVSetValue(v)
 		} else {
-			m.DstAddressType = types.StringNull()
+			m.DstAddressType = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["dst-limit"]; ok {
@@ -1305,9 +1306,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["dst-port"]; ok {
 		if v != "" {
-			m.DstPort = types.StringValue(v)
+			m.DstPort = newCSVSetValue(v)
 		} else {
-			m.DstPort = types.StringNull()
+			m.DstPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["fragment"]; ok {
@@ -1536,9 +1537,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["priority"]; ok {
@@ -1627,9 +1628,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["src-address-type"]; ok {
 		if v != "" {
-			m.SrcAddressType = types.StringValue(v)
+			m.SrcAddressType = newCSVSetValue(v)
 		} else {
-			m.SrcAddressType = types.StringNull()
+			m.SrcAddressType = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["src-mac-address"]; ok {
@@ -1641,9 +1642,9 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 	}
 	if v, ok := obj["src-port"]; ok {
 		if v != "" {
-			m.SrcPort = types.StringValue(v)
+			m.SrcPort = newCSVSetValue(v)
 		} else {
-			m.SrcPort = types.StringNull()
+			m.SrcPort = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["tcp-flags"]; ok {
@@ -1661,7 +1662,6 @@ func iPFirewallMangleApply(ctx context.Context, obj client.Object, m *IPFirewall
 		}
 	}
 	if v, ok := obj["time"]; ok {
-		_ = v
 		if v != "" {
 			m.Time = newCSVSetValue(v)
 		} else {

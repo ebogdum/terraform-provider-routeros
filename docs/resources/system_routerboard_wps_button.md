@@ -7,7 +7,7 @@ description: |-
 
 # Resource: routeros_system_routerboard_wps_button
 
-Manages RouterOS `/system/routerboard/wps-button` — what the WPS button runs
+Manages RouterOS `/system/routerboard/wps-button` - what the WPS button runs
 when it is held.
 
 The script named by `on_event` is a separate object managed as
@@ -32,19 +32,20 @@ resource "routeros_system_routerboard_wps_button" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `enabled` - (Optional) Type: `bool`. Whether the button fires `on_event` at all.
-* `hold_time` - (Optional) Type: `string`. How long the button must be held for the event to fire, as a RouterOS range -- e.g. `0s..1m`. Not a plain duration.
+* `hold_time` - (Optional) Type: `string`. How long the button must be held for the event to fire, as a RouterOS range - e.g. `0s..1m`. Not a plain duration.
 * `on_event` - (Optional) Type: `string`. Name of the script to run, or a built-in event such as `dark-mode` or `wps-accept`. Empty means nothing is bound.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_routerboard_wps_button.this 'home'

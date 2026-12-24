@@ -2,7 +2,7 @@
 subcategory: "Queues"
 page_title: "RouterOS: routeros_queue_simple"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/queue/simple` menu.
 ---
 
 # Resource: routeros_queue_simple
@@ -38,24 +38,23 @@ resource "routeros_queue_simple" "simple_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `bucket_size` - (Optional) Type: `string`. RouterOS `bucket-size`.
-* `burst_limit` - (Optional) Type: `string`.
-* `burst_threshold` - (Optional) Type: `string`.
-* `burst_time` - (Optional) Type: `string`.
+* `burst_limit` - (Optional) Type: `string`. RouterOS `burst-limit`.
+* `burst_threshold` - (Optional) Type: `string`. RouterOS `burst-threshold`.
+* `burst_time` - (Optional) Type: `string`. RouterOS `burst-time`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `dst` - (Optional) Type: `string`. RouterOS `dst`.
-* `limit_at` - (Optional) Type: `string`.
-* `max_limit` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `packet_marks` - (Optional) Type: `string`.
-* `parent` - (Optional) Type: `string`.
-* `place_before` - (Read-only) Type: `string`. RouterOS .id (e.g. *3) of the entry this one should be moved before. Use to enforce explicit ordering on ordered menus.
-* `place_before_ros` - (Optional) Type: `string`.
-* `priority` - (Optional) Type: `string`.
-* `queue` - (Optional) Type: `string`.
-* `target` - (Required) Type: `string`.
+* `limit_at` - (Optional) Type: `string`. RouterOS `limit-at`.
+* `max_limit` - (Optional) Type: `string`. RouterOS `max-limit`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `packet_marks` - (Optional) Type: `string`. RouterOS `packet-marks`.
+* `parent` - (Optional) Type: `string`. RouterOS `parent`.
+* `place_before` - (Optional) Type: `string`. RouterOS `.id` (e.g. `*3`) of the queue this one is moved before. The first matching queue wins, so order matters. Use `routeros_rule_order` to order several queues.
+* `priority` - (Optional) Type: `string`. RouterOS `priority`.
+* `queue` - (Optional) Type: `string`. RouterOS `queue`.
+* `target` - (Required) Type: `string`. RouterOS `target`.
 * `time` - (Optional) Type: `string`. RouterOS `time`.
 * `total_bucket_size` - (Optional) Type: `string`. RouterOS `total-bucket-size`.
 * `total_burst_limit` - (Optional) Type: `string`. RouterOS `total-burst-limit`.
@@ -68,12 +67,14 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `place_before_ros` - (Read-only) Type: `string`. Never filled by RouterOS. **Deprecated.** RouterOS has no such property. Remove references to it.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -82,6 +83,6 @@ terraform import routeros_queue_simple.example '*3'
 # Named router
 terraform import routeros_queue_simple.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_queue_simple.example 'home/my-resource-name'
 ```

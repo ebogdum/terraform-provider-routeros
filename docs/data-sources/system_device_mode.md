@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_device_mode"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/system/device-mode` menu.
 ---
 
 # Data Source: routeros_system_device_mode
 
-Manages the RouterOS `/system/device-mode` menu.
+Reads the RouterOS `/system/device-mode` menu.
 
 ## Example Usage
 
@@ -23,37 +23,12 @@ data "routeros_system_device_mode" "device_mode_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `allowed_versions` - (Optional) Type: `list`.
-* `attempt_count` - (Optional) Type: `int`.
-* `bandwidth_test` - (Optional) Type: `bool`.
-* `container` - (Optional) Type: `bool`.
-* `email` - (Optional) Type: `bool`.
-* `fetch` - (Optional) Type: `bool`.
-* `flagged` - (Optional) Type: `bool`.
-* `flagging_enabled` - (Optional) Type: `bool`.
-* `hotspot` - (Optional) Type: `bool`.
-* `install_any_version` - (Optional) Type: `bool`.
-* `ipsec` - (Optional) Type: `bool`.
-* `l2tp` - (Optional) Type: `bool`.
-* `mode` - (Optional) Type: `string`.
-* `partitions` - (Optional) Type: `bool`.
-* `pptp` - (Optional) Type: `bool`.
-* `proxy` - (Optional) Type: `bool`.
-* `romon` - (Optional) Type: `bool`.
-* `routerboard` - (Optional) Type: `bool`.
-* `scheduler` - (Optional) Type: `bool`.
-* `smb` - (Optional) Type: `bool`.
-* `sniffer` - (Optional) Type: `bool`.
-* `socks` - (Optional) Type: `bool`.
-* `traffic_gen` - (Optional) Type: `bool`.
-* `zerotier` - (Optional) Type: `bool`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

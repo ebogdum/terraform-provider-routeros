@@ -2,115 +2,80 @@ package client
 
 import "testing"
 
-// The same concept has three spellings across three boards, all on RouterOS
-// 7.23: a hAP ax^3 has both mirror-source and mirror-target, an RB5009 calls it
-// mirror-egress-target, a CRS305 has only mirror-target.
-func TestMirrorTargetIsNamedDifferentlyPerBoard(t *testing.T) {
-	for _, tc := range []struct{ board, prop, wantWire, wantAbsent string }{
-		{"hAP ax^3", "mirror-source", "mirror-source", ""},
-		{"RB5009UPr+S+", "mirror-source", "mirror-egress-target", ""},
-		{"CRS305-1G-4S+", "mirror-source", "mirror-source", "mirror-target"},
-		{"hAP ax^3", "mirror-target", "mirror-target", ""},
-		{"CRS305-1G-4S+", "mirror-target", "mirror-target", ""},
-		{"RB5009UPr+S+", "mirror-target", "mirror-target", "mirror-egress-target"},
+func TestTheEmbeddedMatrixIsValid(t *testing.T) {
+	if _, err := loadMatrix(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestABrokenMatrixIsReported(t *testing.T) {
+	for _, raw := range []string{
+		`{`,
+		`{"menus":{"/x":{"a":[{"versions":"7.24","wire":"b"}]}}}`,
+		`{"menus":{"/x":{"a":[{"versions":">=7.24"}]}}}`,
+		`{"menus":{"/x":{"a":[{"boards":["["],"wire":"b"}]}}}`,
 	} {
-		wire, absent := resolveProperty("/interface/ethernet/switch", tc.prop, tc.board)
-		if wire != tc.wantWire {
-			t.Errorf("%s %s -> wire %q, want %q", tc.board, tc.prop, wire, tc.wantWire)
-		}
-		if (tc.wantAbsent == "") != (absent == "") {
-			t.Errorf("%s %s -> absent %q, want absent=%v", tc.board, tc.prop, absent, tc.wantAbsent != "")
+		if _, err := parseMatrix([]byte(raw)); err == nil {
+			t.Errorf("%s was accepted", raw)
 		}
 	}
 }
 
-func TestL3HWOffloadingOnlyOnSwitchChipsThatHaveIt(t *testing.T) {
-	for board, want := range map[string]bool{
-		"CRS305-1G-4S+": false, "CRS326-24G-2S+": false,
-		"RB5009UPr+S+": true, "hAP ax^3": true,
+func TestNamesFollowVersionAndBoard(t *testing.T) {
+	m, err := loadMatrix()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ menu, prop, board, version, want string }{
+		{"/ip/service", "address", "any", "7.23.2", "address"},
+		{"/ip/service", "address", "any", "7.24", "available-from"},
+		{"/ip/service", "address", "any", "7.24beta3 (testing)", "available-from"},
+		{"/ip/service", "address", "any", "", "address"},
+		{"/interface/vxlan", "vtep-vrf", "any", "7.19.6", "vrf"},
+		{"/interface/vxlan", "vtep-vrf", "any", "7.20", "vtep-vrf"},
+		{"/interface/ethernet/switch", "mirror-source", "RB5009UPr+S+", "7.23.3", "mirror-egress-target"},
+		{"/interface/ethernet/switch", "mirror-source", "hAP ax^3", "7.23.3", "mirror-source"},
 	} {
-		absent := KnownAbsent("/interface/ethernet/switch", "l3-hw-offloading", board)
-		if (absent != "") != want {
-			t.Errorf("%s: absent=%q, want absent=%v", board, absent, want)
+		got := pickWire(m.Menus[tc.menu][tc.prop], tc.prop, Device{Board: tc.board, Version: tc.version})
+		if got != tc.want {
+			t.Errorf("%s %s on %s %s = %q, want %q", tc.menu, tc.prop, tc.board, tc.version, got, tc.want)
 		}
 	}
 }
 
-// A name on no board at all needs no board list to reject it.
-func TestFasttrackHWIsOnNoBoard(t *testing.T) {
-	for _, board := range []string{"hAP ax^3", "RB5009UPr+S+", "CRS305-1G-4S+", "Anything"} {
-		if KnownAbsent("/interface/ethernet/switch", "fasttrack-hw", board) == "" {
-			t.Errorf("%s: fasttrack-hw was not rejected", board)
-		}
+func TestARenamedPropertySurvivesTheRoundTrip(t *testing.T) {
+	m, err := loadMatrix()
+	if err != nil {
+		t.Fatal(err)
+	}
+	props, d := m.Menus["/ip/service"], Device{Version: "7.24.1"}
+	out, _, err := toWire(props, d, nil, Object{"address": "10.0.0.0/8", "name": "ssh"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out["available-from"] != "10.0.0.0/8" || out["name"] != "ssh" || len(out) != 2 {
+		t.Fatalf("wire = %v", out)
+	}
+	fromWire(props, d, out)
+	if out["address"] != "10.0.0.0/8" {
+		t.Fatalf("row = %v, want address back", out)
 	}
 }
 
-func TestApplyMatrixRenamesAndRejects(t *testing.T) {
-	body := Object{"mirror-source": "ether1", "name": "switch1"}
-	out, absent := applyMatrix("/interface/ethernet/switch", "RB5009UPr+S+", body)
-	if _, ok := out["mirror-egress-target"]; !ok {
-		t.Errorf("mirror-source was not renamed: %v", out)
-	}
-	if out["name"] != "switch1" {
-		t.Errorf("an unaffected property was disturbed: %v", out)
-	}
-	if len(absent) != 0 {
-		t.Errorf("nothing should be absent here: %v", absent)
-	}
-
-	out, absent = applyMatrix("/interface/ethernet/switch", "CRS305-1G-4S+",
-		Object{"cpu-flow-control": "yes", "name": "switch1"})
-	if _, ok := absent["cpu-flow-control"]; !ok {
-		t.Errorf("cpu-flow-control should be absent on a CRS305: %v", absent)
-	}
-	if _, ok := out["cpu-flow-control"]; ok {
-		t.Error("an absent property was still put on the wire")
+func TestTheDevicesOwnListWinsOverTheVersion(t *testing.T) {
+	rules := []matrixRule{{Versions: ">=7.24", Wire: "new"}}
+	got := wireName(rules, "old", Device{Version: "7.24"}, map[string]bool{"old": true})
+	if got != "old" {
+		t.Errorf("got %q, want the name the device lists", got)
 	}
 }
 
-// An unknown board must not be second-guessed: the matrix says nothing, so the
-// property goes out as written and the device decides.
-func TestAnUnknownBoardIsLeftAlone(t *testing.T) {
-	out, absent := applyMatrix("/interface/ethernet/switch", "Some Future Board",
-		Object{"mirror-source": "ether1"})
-	if len(absent) != 0 {
-		t.Errorf("absent = %v, want none", absent)
+func TestTwoNamesForOnePropertyMustAgree(t *testing.T) {
+	props := map[string][]matrixRule{"a": {{Wire: "b"}}}
+	if _, _, err := toWire(props, Device{}, nil, Object{"a": "1", "b": "2"}); err == nil {
+		t.Error("different values for one property were accepted")
 	}
-	if _, ok := out["mirror-source"]; !ok {
-		t.Errorf("out = %v, want mirror-source untouched", out)
+	if _, _, err := toWire(props, Device{}, nil, Object{"a": "1", "b": "1"}); err != nil {
+		t.Errorf("equal values: %v", err)
 	}
-	if out, _ := applyMatrix("/some/unlisted/menu", "hAP ax^3", Object{"x": "1"}); out["x"] != "1" {
-		t.Error("an unlisted menu was disturbed")
-	}
-	if out, _ := applyMatrix("/interface/ethernet/switch", "", Object{"mirror-source": "e"}); out["mirror-source"] != "e" {
-		t.Error("an unknown board name was not left alone")
-	}
-}
-
-// The matrix runs before the device is asked, so a board known not to have a
-// property is refused with the reason rather than a bare "not accepted".
-func TestMatrixRejectionExplainsItself(t *testing.T) {
-	e := &UnsupportedArgs{
-		Menu: "/interface/ethernet/switch", Board: "hAP ax^3", Version: "7.23.2",
-		Rejected: []string{"fasttrack-hw"},
-		Reasons:  []string{`fasttrack_hw ("fasttrack-hw") -- not a property of this menu on RouterOS 7.23`},
-	}
-	msg := e.Error()
-	for _, want := range []string{"hAP ax^3", "7.23.2", "/interface/ethernet/switch",
-		"fasttrack_hw", "not a property of this menu"} {
-		if !contains(msg, want) {
-			t.Errorf("message is missing %q: %s", want, msg)
-		}
-	}
-}
-
-func contains(s, sub string) bool {
-	return len(s) >= len(sub) && (func() bool {
-		for i := 0; i+len(sub) <= len(s); i++ {
-			if s[i:i+len(sub)] == sub {
-				return true
-			}
-		}
-		return false
-	}())
 }

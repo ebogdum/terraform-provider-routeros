@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -19,8 +18,6 @@ import (
 var (
 	_ resource.Resource                = &ToolEMailResource{}
 	_ resource.ResourceWithImportState = &ToolEMailResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolEMailResource struct {
@@ -56,11 +53,11 @@ func (r *ToolEMailResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *ToolEMailResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/e-mail`.",
+		Description: "Manages the RouterOS `/tool/e-mail` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"certificate_verification": schema.StringAttribute{Optional: true, Computed: true,
@@ -68,30 +65,30 @@ func (r *ToolEMailResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "yes", "yes-without-crl"}...)},
 			},
 			"from": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `from`.",
 			},
 			"password": schema.StringAttribute{Optional: true, Computed: true, Sensitive: true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"port": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"server": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `server`.",
 			},
 			"tls": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Transport security: `no`, `starttls` (upgrade a plain connection via STARTTLS), or `yes` (implicit TLS).",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "starttls", "yes"}...)},
 			},
 			"user": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"vrf": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -206,7 +203,6 @@ func toolEMailUpsert(ctx context.Context, reg *client.Registry, plan, state *Too
 func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 	_ = ctx
 	if v, ok := obj["certificate-verification"]; ok {
-		_ = v
 		if v != "" {
 			m.CertificateVerification = types.StringValue(v)
 		} else {
@@ -214,7 +210,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["from"]; ok {
-		_ = v
 		if v != "" {
 			m.From = types.StringValue(v)
 		} else {
@@ -222,7 +217,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {
@@ -232,7 +226,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		m.Password = types.StringNull()
 	}
 	if v, ok := obj["port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Port = types.Int64Value(n)
 		} else {
@@ -240,7 +233,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["server"]; ok {
-		_ = v
 		if v != "" {
 			m.Server = types.StringValue(v)
 		} else {
@@ -248,7 +240,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["tls"]; ok {
-		_ = v
 		if v != "" {
 			m.TLS = types.StringValue(v)
 		} else {
@@ -256,7 +247,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["user"]; ok {
-		_ = v
 		if v != "" {
 			m.User = types.StringValue(v)
 		} else {
@@ -264,7 +254,6 @@ func toolEMailApply(ctx context.Context, obj client.Object, m *ToolEMailModel) {
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

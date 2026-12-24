@@ -4,15 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Go Reference](https://pkg.go.dev/badge/github.com/ebogdum/terraform-provider-routeros.svg)](https://pkg.go.dev/github.com/ebogdum/terraform-provider-routeros)
 
-Manage MikroTik **RouterOS 7.x** devices as code with Terraform. Complete
-coverage of every device menu -- **420 menus, 182 resources, 276 data sources,
-75 actions, 3289 properties** -- generated from a schema validated
-property-by-property against a live router.
+I built this provider to manage MikroTik **RouterOS 7.x** devices as code with
+Terraform. It has **320 resources, 286 data sources and 75 actions**, all over
+the RouterOS REST API.
 
-Manage one MikroTik router or an entire fleet from a single Terraform
-configuration. Apply firewall rules in deterministic order, import existing
-device state, detect and correct out-of-band drift, and ship secrets safely
-through the plugin framework's sensitive-value handling.
+You can manage one router or a whole fleet from a single configuration, keep
+firewall rules in a fixed order, import what is already on a device, and see and
+correct changes made outside Terraform.
 
 > **Keywords:** terraform-provider-mikrotik, terraform-provider-routeros,
 > mikrotik terraform, routeros terraform, mikrotik infrastructure as code,
@@ -38,18 +36,17 @@ through the plugin framework's sensitive-value handling.
 
 ## Why this provider
 
-| Feature | This provider |
+| Feature | What you get |
 |---|---|
 | RouterOS API | REST (HTTPS) |
-| Menu coverage | 420 menus (every menu surfaced over REST) |
-| Resources / data sources / actions | 182 / 276 / 75 |
+| Resources / data sources / actions | 320 / 286 / 75 |
 | Multi-router from one provider block | Yes (named map, no provider aliases) |
-| Deterministic firewall ordering | Yes (`position` integer; stable across destroy/recreate) |
-| Lockout safety guards | Firewall, user, user-group, mac-server |
-| Sensitive field redaction | 28 properties marked sensitive |
-| Out-of-band drift detection | Yes (verified end-to-end) |
+| Firewall ordering | Yes (`routeros_rule_order` fixes the order of new and existing rules) |
+| RouterOS versions | Names that changed between versions or boards are translated for the router in use |
+| Lockout safety guards | Firewall, users, user groups, services, watchdog, MAC server |
+| Secrets | Hidden in plan output; write-only password for `routeros_user` |
+| Out-of-band drift detection | Yes, including properties removed on the router |
 | Terraform import | Yes (`<router>/<.id>` format) |
-| Schema source | Live device + WebFig skin files + Confluence docs + per-property device validation |
 | Plugin framework | terraform-plugin-framework (v1.19.0) |
 | Minimum Terraform | 1.4 |
 | Minimum RouterOS | 7.1 (REST API requirement) |
@@ -61,7 +58,7 @@ terraform {
   required_providers {
     routeros = {
       source  = "ebogdum/routeros"
-      version = "~> 2.0"
+      version = "~> 5.0"
     }
   }
 }
@@ -83,13 +80,11 @@ resource "routeros_ip_firewall_filter" "allow_established" {
   chain            = "input"
   action           = "accept"
   connection_state = "established,related"
-  position         = 100
   comment          = "Managed by Terraform"
-  lockout_ack      = true
 }
 ```
 
-`terraform init && terraform apply` and you are done.
+Run `terraform init`, then `terraform apply`.
 
 ### Install for local development
 
@@ -111,7 +106,7 @@ EOF
 ## Multi-router fleet management
 
 Manage every router in your network from a single Terraform configuration.
-No provider aliases, no duplicate blocks -- just a named map.
+No provider aliases, no duplicate blocks - just a named map.
 
 ```hcl
 provider "routeros" {
@@ -154,17 +149,16 @@ resource "routeros_ip_firewall_filter" "edge_to_core" {
   chain            = "forward"
   action           = "accept"
   src_address_list = data.routeros_ip_firewall_address_list.core_lan.records[0].list
-  position         = 200
   comment          = "Allow core LAN inbound"
 }
 ```
 
-Omit `router =` to target the default -- the entry named `default`, or the
+Omit `router =` to target the default - the entry named `default`, or the
 first router in sorted order if there is no `default`.
 
 ## Coverage
 
-Every menu the REST API surfaces is mapped. Categories include:
+Menus covered include:
 
 - **IP**: address, route, pool, ARP, DHCP server/client/relay, DNS, firewall
   (filter, NAT, mangle, raw, address-list, layer7-protocol, service-port),
@@ -197,50 +191,56 @@ Every menu the REST API surfaces is mapped. Categories include:
 - **SNMP**: community, send-trap.
 - **Container**, **LCD**, **IoT/LoRa**, **disk**, **environment**, **RADIUS**.
 
-Every resource has a matching data source for querying existing state.
+Most resources have a data source of the same name for reading existing rows.
 
 ## Safety guards
 
-The provider refuses to apply changes that would obviously sever management
-access. Each guard is conservative and per-resource -- set
-`lockout_ack = true` on the specific resource to override.
+I added guards for changes that would cut off your access to the router. They
+refuse the change with an error. If you mean it, set `lockout_ack = true` on that
+resource.
 
 | Resource | What it refuses |
 |---|---|
-| `routeros_ip_firewall_filter`, `routeros_ipv6_firewall_filter` | `chain=input|forward` + `action=drop|reject|tarpit` with no narrowing match (would drop your own session) |
-| `routeros_user` | Deleting or disabling the last admin account |
-| `routeros_user_group` | Removing `api`, `web`, `winbox`, `ssh`, `password`, `policy`, or `write` from the `full` group |
-| `routeros_tool_mac_server` | Emptying `allowed-interface-list` (kills MAC-Winbox recovery) |
+| `routeros_ip_firewall_filter`, `routeros_ipv6_firewall_filter`, `routeros_interface_bridge_filter` | A drop, reject or tarpit rule on `input` or `forward` that matches everything |
+| `routeros_ip_firewall_raw`, `routeros_ipv6_firewall_raw` | A `prerouting` drop rule that matches everything |
+| `routeros_ip_firewall_nat`, `routeros_ipv6_firewall_nat` | A `dstnat` redirect that matches everything |
+| `routeros_ip_service` | Disabling the last management service |
+| `routeros_user` | Deleting, disabling or demoting the last enabled administrator, or the account the provider signs in with |
+| `routeros_user_group` | Taking a sign-in or write permission away from the `full` group |
+| `routeros_tool_mac_server` | Emptying `allowed-interface-list`, which ends MAC-Winbox recovery |
+| `routeros_system_watchdog` | Settings that make the router reboot itself |
 
-Sensitive properties (passwords, secrets, keys, OTP, SIM PIN -- 28 total
-across the schema) are marked `Sensitive: true`. Terraform redacts them in
-plan output, state files, and CLI display.
+A guard looks at one rule at a time. It cannot tell whether a rule that has a
+condition still matches your own session.
+
+## Secrets
+
+Passwords, keys and tokens are marked sensitive, so Terraform hides them in plan
+output. **They are still plain text in the state file.** Encrypt the state
+backend and restrict who can read it. For `routeros_user`, `password_wo` with
+`password_wo_version` keeps the password out of plan and state (Terraform 1.11
+or later).
 
 ## Drift detection and reconciliation
 
-The provider's Read implementation queries the device directly on every plan.
-If a row is changed outside Terraform (via Winbox, CLI, or another tool),
-the next plan shows the drift and the following apply reconciles it.
+Every plan reads the router. If something was changed, added or removed outside
+Terraform, the plan shows it and the next apply puts it back.
 
-This is verified by an explicit acceptance test (`TestAccDriftCorrectionIPAddress`)
-that:
-1. Creates a row through Terraform.
-2. Mutates that row's `comment` field via raw REST, outside Terraform.
-3. Re-applies the original config.
-4. Asserts the field is restored.
+An attribute you remove from the configuration is cleared on the router when
+RouterOS is able to unset it. Otherwise the router keeps its value.
 
 ## Resources, data sources, and actions
 
 ### Resources
 
-Every collection-style menu (`/ip/address`, `/ip/firewall/filter`, ...) is a
-resource. Every singleton menu (`/system/identity`, `/ip/dns`, ...) is a
-resource that maps to a single device-wide value.
+A menu with rows (`/ip/address`, `/ip/firewall/filter`, ...) is a resource per
+row. A settings menu (`/system/identity`, `/ip/dns`, ...) is one
+resource per router.
 
 ### Data sources
 
-Every collection-style menu is also a data source -- query existing rows by
-property filter, project specific fields via `proplist`.
+Data sources query existing rows by property (`filter`) and return only the
+columns you name (`proplist`).
 
 ```hcl
 data "routeros_ip_address" "wan_ips" {
@@ -256,9 +256,9 @@ output "wan_ip" {
 
 ### Actions
 
-Action resources represent RouterOS commands (`/system/reboot`, `/log/info`,
-`/tool/fetch`, `/certificate/sign`, `/file/read`, etc.). Re-running the
-action is triggered by changing the `trigger` attribute (string).
+Actions run RouterOS commands (`/system/reboot`, `/log/info`,
+`/tool/fetch`, `/certificate/sign`, `/file/read`, etc.). Change `trigger` to run one again. `params` and
+`output` are sensitive.
 
 ```hcl
 resource "routeros_log_info" "marker" {
@@ -269,16 +269,15 @@ resource "routeros_log_info" "marker" {
 
 ## Authentication and TLS
 
-The provider speaks RouterOS REST over HTTPS by default. Three authentication
-modes are supported:
+Use HTTPS. There are three ways to connect:
 
 | Mode | How |
 |---|---|
-| **Insecure HTTP** | `host = "http://..."` (lab gear only) |
+| **HTTP** | `host = "http://..."` (the password crosses the network unencrypted) |
 | **HTTPS with self-signed cert** | `host = "https://..."` + `insecure = true` |
 | **HTTPS with verified cert** | `host = "https://..."` + `ca_cert = file("ca.pem")` |
 
-Environment variables provide a shorthand for single-router setups:
+For a single router you can use environment variables instead:
 
 | Env var | Equivalent attribute |
 |---|---|
@@ -289,6 +288,11 @@ Environment variables provide a shorthand for single-router setups:
 | `ROUTEROS_INSECURE` | `insecure` |
 | `ROUTEROS_VERSION` | `ros_version` |
 
+They are ignored when the provider block has a `routers` map and no `host`.
+
+`timeout` (seconds, default 90) and `max_retries` (default 3) apply to all
+routers. `ros_version` overrides the version the router reports.
+
 ## Development
 
 Requires Go 1.26+ (see [go.mod](go.mod)) and Terraform 1.4+.
@@ -296,7 +300,8 @@ Requires Go 1.26+ (see [go.mod](go.mod)) and Terraform 1.4+.
 ```sh
 make build              # local provider binary
 make test               # unit tests
-make testacc            # acceptance -- RUNS DESTRUCTIVE WRITES; requires ROUTEROS_HOST/USER/PASSWORD
+make testacc            # acceptance -- WRITES TO THE ROUTER; requires ROUTEROS_HOST/USER/PASSWORD
+make testacc-destructive # also reboots and resets it
 make release-snapshot   # goreleaser dry-run (no publish, no sign)
 make release            # signed release (requires GPG_FINGERPRINT)
 make vet                # go vet (with and without the acceptance build tag)
@@ -308,44 +313,36 @@ Layout:
 internal/client/         REST client, multi-router registry, type coercion, retry
                          classification, ordered-move support.
 internal/schemautil/     Validators, plan modifiers, lockout guards.
-internal/provider/       Provider entrypoint + generated resources +
-                         handwritten lifecycle/drift/action/import tests.
+internal/provider/       Provider entrypoint, resources, data sources, actions, tests.
 docs/                    Terraform Registry markdown.
-examples/                Per-resource .tf snippets + examples/curated/home-router/.
+examples/                One .tf snippet per resource and data source.
 ```
 
-The Go code in `internal/provider/` is the committed output of a code
-generator that lives in a separate, non-published toolchain repo. This
-repo carries only the compiled provider, its handwritten runtime, and
-its release plumbing.
+`make test` runs every resource through create, plan, update, drift, import and
+destroy against an in-process fake router. It needs no hardware.
 
 ## Release process
 
-Releases are cut by pushing a `v*` semver tag:
+I tag the commit and run the release on my own machine:
 
 ```sh
 git tag -s v1.2.3 -m 'release v1.2.3'
 git push origin v1.2.3
+make release
 ```
 
-GitHub Actions then:
+`make release` builds the archives, signs the checksum file with the key in
+`GPG_FINGERPRINT` and creates the GitHub release. The Terraform Registry picks up
+the published release.
 
-1. Imports the GPG signing key (`GPG_PRIVATE_KEY` + `PASSPHRASE` repo secrets).
-2. Runs `goreleaser release --clean`, which builds 13 archives across
-   linux / darwin / windows / freebsd × amd64 / arm64 / 386 / arm.
-3. Signs the SHA256SUMS file with the imported GPG key.
-4. Creates a draft GitHub release with the auto-generated changelog body
-   for manual review and publish.
-5. The Terraform Registry picks up the published release and indexes it.
-
-CI on every PR runs: `vet`, unit tests, build, golangci-lint, gen-diff
-(ensures generated files match what the schema produces), and
-`tfplugindocs validate`. Acceptance tests run on `main` against a self-hosted
-runner with a real CHR matrix (ROS 7.20, 7.22, latest).
+Every pull request runs `vet`, the tests, a build and a vulnerability scan.
 
 ## Upgrading
 
-v2.0.0 renames and retypes attributes that could not have worked on v1. See
+v5.0.0 has breaking changes. Read the Breaking section of the
+[changelog](CHANGELOG.md) before you upgrade.
+
+In v2.0.0 I renamed and retyped attributes that could not have worked on v1. See
 the [v2 upgrade guide](docs/guides/upgrading-to-v2.md) for the edits needed.
 
 ## Release history
@@ -354,4 +351,4 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT -- see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

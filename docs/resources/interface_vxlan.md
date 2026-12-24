@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_vxlan"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/vxlan` menu.
 ---
 
 # Resource: routeros_interface_vxlan
@@ -37,11 +37,11 @@ resource "routeros_interface_vxlan" "vxlan_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `allow_fast_path` - (Optional) Type: `string`. RouterOS `allow-fast-path`.
-* `arp` - (Optional) Type: `string`.
-* `arp_timeout` - (Optional) Type: `string`.
-* `bridge` - (Optional) Type: `string`.
+* `arp` - (Optional) Type: `string`. RouterOS `arp`.
+* `arp_timeout` - (Optional) Type: `string`. RouterOS `arp-timeout`.
+* `bridge` - (Optional) Type: `string`. RouterOS `bridge`.
 * `bridge_pvid` - (Optional) Type: `string`. RouterOS `bridge-pvid`.
 * `checksum` - (Optional) Type: `string`. RouterOS `checksum`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
@@ -49,31 +49,32 @@ This resource supports the following arguments:
 * `dont_fragment` - (Optional) Type: `string`. RouterOS `dont-fragment`.
 * `group` - (Optional) Type: `string`. RouterOS `group`.
 * `hw` - (Optional) Type: `string`. RouterOS `hw`.
-* `interface` - (Optional) Type: `string`.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
 * `learning` - (Optional) Type: `string`. RouterOS `learning`.
-* `local_address` - (Optional) Type: `string`.
+* `local_address` - (Optional) Type: `string`. RouterOS `local-address`.
 * `loop_protect` - (Optional) Type: `string`. RouterOS `loop-protect`.
 * `loop_protect_disable_time` - (Optional) Type: `string`. RouterOS `loop-protect-disable-time`.
 * `loop_protect_send_interval` - (Optional) Type: `string`. RouterOS `loop-protect-send-interval`.
-* `mac_address` - (Optional) Type: `string`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
 * `max_fdb_size` - (Optional) Type: `string`. RouterOS `max-fdb-size`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `port` - (Optional) Type: `string`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `port` - (Optional) Type: `string`. RouterOS `port`.
 * `rem_csum` - (Optional) Type: `string`. RouterOS `rem-csum`.
-* `ttl` - (Optional) Type: `string`.
-* `vni` - (Required) Type: `string`.
+* `ttl` - (Optional) Type: `string`. RouterOS `ttl`.
+* `vni` - (Required) Type: `string`. RouterOS `vni`.
 * `vtep_vrf` - (Optional) Type: `string`. RouterOS `vtep-vrf`.
 * `vteps_ip_version` - (Optional) Type: `string`. RouterOS `vteps-ip-version`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -82,6 +83,6 @@ terraform import routeros_interface_vxlan.example '*3'
 # Named router
 terraform import routeros_interface_vxlan.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_vxlan.example 'home/my-resource-name'
 ```

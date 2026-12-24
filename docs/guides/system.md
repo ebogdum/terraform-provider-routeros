@@ -7,7 +7,7 @@ description: |-
 
 # system example
 
-Example: a baseline "system" config every router benefits from -- identity,
+Example: a baseline "system" config every router benefits from - identity,
 NTP, a script, a scheduler that runs the script every hour, and a log/info
 action that leaves an audit trail entry on every apply.
 
@@ -66,7 +66,6 @@ resource "routeros_system_ntp_client" "this" {
 
 resource "routeros_system_script" "log_uptime" {
   name    = "tf-example-log-uptime"
-  owner   = var.routeros_user
   source  = ":log info (\"uptime: \" . [/system resource get uptime])"
   policy  = ["read", "write", "policy", "test"]
   comment = "managed by terraform"

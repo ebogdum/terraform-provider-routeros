@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &CertificateBuiltinResource{}
 	_ resource.ResourceWithImportState = &CertificateBuiltinResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CertificateBuiltinResource struct {
@@ -47,7 +43,7 @@ type CertificateBuiltinModel struct {
 	SerialNumber   types.String `tfsdk:"serial_number"`
 	Skid           types.String `tfsdk:"skid"`
 	State          types.String `tfsdk:"state"`
-	SubjectAltName types.String `tfsdk:"subject_alt_name"`
+	SubjectAltName csvSetValue  `tfsdk:"subject_alt_name"`
 	Unit           types.String `tfsdk:"unit"`
 	Router         types.String `tfsdk:"router"`
 }
@@ -68,11 +64,11 @@ func (r *CertificateBuiltinResource) Configure(_ context.Context, req resource.C
 
 func (r *CertificateBuiltinResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "System-generated certificates — read-only.",
+		Description: "Manages the RouterOS `/certificate/builtin` menu. Read-only: RouterOS creates these certificates itself, so they can only be imported.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"key_size": schema.StringAttribute{
@@ -83,7 +79,7 @@ func (r *CertificateBuiltinResource) Schema(_ context.Context, _ resource.Schema
 			"akid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `akid`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -93,17 +89,17 @@ func (r *CertificateBuiltinResource) Schema(_ context.Context, _ resource.Schema
 			"common_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `common-name`.",
 			},
 			"country": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `country`.",
 			},
 			"days_valid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `days-valid`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -113,68 +109,69 @@ func (r *CertificateBuiltinResource) Schema(_ context.Context, _ resource.Schema
 			"invalid_after": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid-after`.",
 			},
 			"invalid_before": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid-before`.",
 			},
 			"issuer": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `issuer`.",
 			},
 			"key_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-type`.",
 			},
 			"key_usage": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `key-usage`.",
 			},
 			"locality": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `locality`.",
 			},
 			"organization": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `organization`.",
 			},
 			"serial_number": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `serial-number`.",
 			},
 			"skid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `skid`.",
 			},
 			"state": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 			},
 			"subject_alt_name": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `subject-alt-name`.",
 			},
 			"unit": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `unit`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -248,7 +245,7 @@ func (r *CertificateBuiltinResource) Create(ctx context.Context, req resource.Cr
 	if !(plan.KeySize.IsNull() || plan.KeySize.IsUnknown()) {
 		body["key-size"] = plan.KeySize.ValueString()
 	}
-	obj, err := c.Add(ctx, "/certificate/builtin", body)
+	obj, err := adoptRow(ctx, c, "/certificate/builtin", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /certificate/builtin failed", err.Error())
 		return
@@ -367,19 +364,7 @@ func (r *CertificateBuiltinResource) Update(ctx context.Context, req resource.Up
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *CertificateBuiltinResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state CertificateBuiltinModel
-	if diags := req.State.Get(ctx, &state); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, state.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	if err := c.Remove(ctx, "/certificate/builtin", state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Delete /certificate/builtin failed", err.Error())
-	}
+func (r *CertificateBuiltinResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
 }
 
 func (r *CertificateBuiltinResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -405,6 +390,10 @@ func (r *CertificateBuiltinResource) ImportState(ctx context.Context, req resour
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /certificate/builtin matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
@@ -454,7 +443,6 @@ func certificateBuiltinApply(ctx context.Context, obj client.Object, m *Certific
 		}
 	}
 	if v, ok := obj["days-valid"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DaysValid = types.Int64Value(n)
 		} else {
@@ -501,7 +489,6 @@ func certificateBuiltinApply(ctx context.Context, obj client.Object, m *Certific
 		}
 	}
 	if v, ok := obj["key-usage"]; ok {
-		_ = v
 		m.KeyUsage = decodeStringSet(ctx, v)
 	} else {
 		m.KeyUsage = types.SetNull(types.StringType)
@@ -543,9 +530,9 @@ func certificateBuiltinApply(ctx context.Context, obj client.Object, m *Certific
 	}
 	if v, ok := obj["subject-alt-name"]; ok {
 		if v != "" {
-			m.SubjectAltName = types.StringValue(v)
+			m.SubjectAltName = newCSVSetValue(v)
 		} else {
-			m.SubjectAltName = types.StringNull()
+			m.SubjectAltName = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["unit"]; ok {

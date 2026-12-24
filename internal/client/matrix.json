@@ -1,59 +1,79 @@
 {
-  "matrix_version": 1,
-  "source": "Device schema dumps. hAP ax^3 7.23.2 collected directly; RB5009UPr+S+ and CRS305-1G-4S+ 7.23.3 from issue #8.",
+  "matrix_version": 2,
+  "about": "Only names that differ between RouterOS versions or boards. Everything else is the same everywhere and is not listed.",
+  "paths": {
+    "/ip/cloud/back-to-home-user": [
+      {"versions": "<7.18", "wire": "/ip/cloud/back-to-home-users"}
+    ]
+  },
   "menus": {
+    "/ip/service": {
+      "address": [
+        {"versions": ">=7.24", "wire": "available-from"}
+      ]
+    },
+    "/interface/dot1x/server": {
+      "reauth-timeout": [
+        {"versions": ">=7.24", "wire": "reauth-period"}
+      ]
+    },
+    "/interface/bridge": {
+      "last-member-interval": [
+        {"versions": ">=7.25", "wire": "last-member-query-interval"}
+      ]
+    },
+    "/interface/vrrp": {
+      "group-authority": [
+        {"versions": "<7.10", "wire": "group-master"}
+      ],
+      "group-master": [
+        {"versions": ">=7.10", "wire": "group-authority"}
+      ]
+    },
+    "/interface/vxlan": {
+      "vtep-vrf": [
+        {"versions": "<7.20", "wire": "vrf"}
+      ]
+    },
+    "/user/ssh-keys": {
+      "info": [
+        {"versions": "<7.21", "wire": "key-owner"}
+      ]
+    },
+    "/ip/hotspot/user": {
+      "otp-secret": [
+        {"versions": "<7.21.3", "wire": "totp-secret"}
+      ]
+    },
+    "/routing/bgp/connection": {
+      "output.as-override": [
+        {"versions": "<7.10", "wire": "as-override"}
+      ],
+      "output.remove-private-as": [
+        {"versions": "<7.10", "wire": "remove-private-as"}
+      ]
+    },
+    "/routing/bgp/template": {
+      "output.as-override": [
+        {"versions": "<7.10", "wire": "as-override"}
+      ],
+      "output.remove-private-as": [
+        {"versions": "<7.10", "wire": "remove-private-as"}
+      ]
+    },
+    "/tool/e-mail": {
+      "server": [
+        {"versions": "<7.12", "wire": "address"}
+      ]
+    },
     "/interface/ethernet/switch": {
       "mirror-source": [
-        {"boards": ["RB5009*"], "wire": "mirror-egress-target"},
-        {"boards": ["CRS3*", "CRS5*"], "absent": "this switch chip names the mirror target `mirror-target`"}
-      ],
-      "mirror-target": [
-        {"boards": ["RB5009*"], "absent": "this board names the mirror target `mirror-egress-target`"}
-      ],
-      "l3-hw-offloading": [
-        {"boards": ["!CRS3*", "!CRS5*"], "absent": "only switch chips with L3 hardware offloading carry this"}
-      ],
-      "cpu-flow-control": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "not present on this switch chip"}
-      ],
-      "fasttrack-hw": [
-        {"boards": ["*"], "absent": "not a property of this menu on RouterOS 7.23"}
-      ],
-      "autorestart": [
-        {"boards": ["*"], "absent": "lives in /interface/ethernet/switch/l3hw-settings"}
-      ],
-      "icmp-reply-on-error": [
-        {"boards": ["*"], "absent": "lives in /interface/ethernet/switch/l3hw-settings"}
-      ],
-      "ipv6-hw": [
-        {"boards": ["*"], "absent": "lives in /interface/ethernet/switch/l3hw-settings"}
+        {"boards": ["RB5009*"], "wire": "mirror-egress-target"}
       ]
     },
-    "/interface/ethernet/switch/port": {
-      "default-vlan-id": [
-        {"boards": ["*"], "absent": "vlan-id lives on /interface/ethernet/switch/rule"}
-      ]
-    },
-    "/ip/neighbor/discovery-settings": {
-      "lldp-poe-power": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "this board exposes lldp-dcbx instead"}
-      ]
-    },
-    "/interface/ethernet": {
-      "poe-out": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "no PoE-out on this board"}
-      ],
-      "poe-priority": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "no PoE-out on this board"}
-      ],
-      "poe-voltage": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "no PoE-out on this board"}
-      ],
-      "power-cycle-interval": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "no PoE-out on this board"}
-      ],
-      "power-cycle-ping-enabled": [
-        {"boards": ["CRS3*", "CRS5*"], "absent": "no PoE-out on this board"}
+    "/interface/ethernet/switch/rule": {
+      "mirror": [
+        {"boards": ["RB5009*"], "wire": "mirror-ports"}
       ]
     }
   }

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &CapsManProvisioningResource{}
 	_ resource.ResourceWithImportState = &CapsManProvisioningResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type CapsManProvisioningResource struct {
@@ -64,17 +60,17 @@ func (r *CapsManProvisioningResource) Configure(_ context.Context, req resource.
 
 func (r *CapsManProvisioningResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/caps-man/provisioning`.",
+		Description: "Manages the RouterOS `/caps-man/provisioning` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"action": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `action`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"none", "create-enabled", "create-disabled", "create-dynamic-enabled"}...)},
 			},
 			"comment": schema.StringAttribute{
@@ -85,7 +81,7 @@ func (r *CapsManProvisioningResource) Schema(_ context.Context, _ resource.Schem
 			"common_name_regexp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `common-name-regexp`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -95,55 +91,55 @@ func (r *CapsManProvisioningResource) Schema(_ context.Context, _ resource.Schem
 			"hw_supported_modes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hw-supported-modes`.",
 			},
 			"identity_regexp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `identity-regexp`.",
 			},
 			"ip_address_ranges": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ip-address-ranges`.",
 			},
 			"master_configuration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `master-configuration`.",
 			},
 			"name_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name-format`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"cap", "prefix", "identity", "prefix-identity"}...)},
 			},
 			"name_prefix": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name-prefix`.",
 			},
 			"radio_mac": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `radio-mac`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"slave_configuration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave-configuration`.",
 			},
 			"slave_configurations": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slave-configurations`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -338,6 +334,10 @@ func (r *CapsManProvisioningResource) ImportState(ctx context.Context, req resou
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /caps-man/provisioning matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

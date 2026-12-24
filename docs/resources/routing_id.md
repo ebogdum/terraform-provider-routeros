@@ -2,7 +2,7 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_id"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/routing/id` menu.
 ---
 
 # Resource: routeros_routing_id
@@ -28,25 +28,26 @@ resource "routeros_routing_id" "id_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `bool`.
-* `dynamic_id` - (Read-only) Type: `string`.
-* `inactive` - (Read-only) Type: `bool`.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `select_dynamic_id` - (Optional) Type: `string`.
-* `select_from_vrf` - (Optional) Type: `string`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `select_dynamic_id` - (Optional) Type: `string`. RouterOS `select-dynamic-id`.
+* `select_from_vrf` - (Optional) Type: `string`. RouterOS `select-from-vrf`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `dynamic_id` - (Read-only) Type: `string`. RouterOS `dynamic-id`.
+* `inactive` - (Read-only) Type: `bool`. RouterOS `inactive`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -55,6 +56,6 @@ terraform import routeros_routing_id.example '*3'
 # Named router
 terraform import routeros_routing_id.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_routing_id.example 'home/my-resource-name'
 ```

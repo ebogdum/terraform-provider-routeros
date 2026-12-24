@@ -7,7 +7,6 @@ resource "routeros_interface_wifi_channel" "channel_example" {
 
   # Optional attributes (uncomment as needed):
   # band = "5ghz-ax"
-  # channel_width = "replace-me"
   # deprioritize_unii_3_4 = "replace-me"
   # frequency = "2.412e+06"
   # reselect_interval = "replace-me"

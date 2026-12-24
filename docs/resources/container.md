@@ -2,12 +2,14 @@
 subcategory: "Containers"
 page_title: "RouterOS: routeros_container"
 description: |-
-  Requires container package + capable architecture
+  Manages the RouterOS `/container` menu.
 ---
 
 # Resource: routeros_container
 
-Requires container package + capable architecture
+Manages the RouterOS `/container` menu.
+
+Needs the container package and a board that supports it.
 
 ## Example Usage
 
@@ -45,14 +47,14 @@ resource "routeros_container" "container_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `auto_restart_interval` - (Optional) Type: `string`. Specify an interval at which Container will be restarted on Container failure. Example: 10s
 * `cmd` - (Optional) Type: `string`. The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.
 * `comment` - (Optional) Type: `string`. Short description
 * `cpu_list` - (Optional) Type: `string`. specifies which CPU cores the container is allowed to run on
 * `devices` - (Optional) Type: `string`. passes through physical device to the container
 * `dns` - (Optional) Type: `string`. If container needs different DNS, it can be configured here
-* `domain_name` - (Optional) Type: `string`.
+* `domain_name` - (Optional) Type: `string`. RouterOS `domain-name`.
 * `entrypoint` - (Optional) Type: `string`. An ENTRYPOINT allows to specify executable to run when starting container. Example: /bin/sh
 * `envlist` - (Optional) Type: `string`. list of environmental variables (configured under /container envs ) to be used with container
 * `hostname` - (Optional) Type: `string`. Assigning a hostname to a container helps in identifying and managing the container more easily
@@ -71,12 +73,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -84,7 +87,4 @@ terraform import routeros_container.example '*3'
 
 # Named router
 terraform import routeros_container.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_container.example 'home/my-resource-name'
 ```

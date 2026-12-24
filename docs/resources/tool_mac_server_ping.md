@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_mac_server_ping"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/mac-server/ping` menu.
 ---
 
 # Resource: routeros_tool_mac_server_ping
@@ -24,17 +24,18 @@ resource "routeros_tool_mac_server_ping" "ping_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `enabled` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `enabled` - (Optional) Type: `string`. RouterOS `enabled`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_mac_server_ping.this 'home'

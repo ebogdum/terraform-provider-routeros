@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeMstiResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeMstiResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeMstiResource struct {
@@ -57,17 +53,17 @@ func (r *InterfaceBridgeMstiResource) Configure(_ context.Context, req resource.
 
 func (r *InterfaceBridgeMstiResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/interface/bridge/msti` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bridge`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -81,31 +77,31 @@ func (r *InterfaceBridgeMstiResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"identifier": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `identifier`.",
 			},
 			"priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"status": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status`.",
 			},
 			"vlan_mapping": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-mapping`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -260,6 +256,10 @@ func (r *InterfaceBridgeMstiResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge/msti matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -306,7 +306,6 @@ func interfaceBridgeMstiApply(ctx context.Context, obj client.Object, m *Interfa
 		}
 	}
 	if v, ok := obj["identifier"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Identifier = types.Int64Value(n)
 		} else {
@@ -316,7 +315,6 @@ func interfaceBridgeMstiApply(ctx context.Context, obj client.Object, m *Interfa
 		m.Identifier = types.Int64Null()
 	}
 	if v, ok := obj["priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Priority = types.Int64Value(n)
 		} else {
@@ -326,7 +324,6 @@ func interfaceBridgeMstiApply(ctx context.Context, obj client.Object, m *Interfa
 		m.Priority = types.Int64Null()
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Status = types.Int64Value(n)
 		} else {

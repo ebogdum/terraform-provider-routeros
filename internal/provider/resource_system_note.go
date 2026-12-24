@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &SystemNoteResource{}
 	_ resource.ResourceWithImportState = &SystemNoteResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemNoteResource struct {
@@ -50,25 +47,25 @@ func (r *SystemNoteResource) Configure(_ context.Context, req resource.Configure
 
 func (r *SystemNoteResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/note`.",
+		Description: "Manages the RouterOS `/system/note` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"note": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `note`.",
 			},
 			"show_at_cli_login": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `show-at-cli-login`.",
 			},
 			"show_at_login": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `show-at-login`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -168,7 +165,6 @@ func systemNoteUpsert(ctx context.Context, reg *client.Registry, plan, state *Sy
 func systemNoteApply(ctx context.Context, obj client.Object, m *SystemNoteModel) {
 	_ = ctx
 	if v, ok := obj["note"]; ok {
-		_ = v
 		if v != "" {
 			m.Note = types.StringValue(v)
 		} else {
@@ -176,7 +172,6 @@ func systemNoteApply(ctx context.Context, obj client.Object, m *SystemNoteModel)
 		}
 	}
 	if v, ok := obj["show-at-cli-login"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ShowAtCliLogin = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -186,7 +181,6 @@ func systemNoteApply(ctx context.Context, obj client.Object, m *SystemNoteModel)
 		}
 	}
 	if v, ok := obj["show-at-login"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ShowAtLogin = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingRipNeighborResource{}
 	_ resource.ResourceWithImportState = &RoutingRipNeighborResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingRipNeighborResource struct {
@@ -52,32 +48,32 @@ func (r *RoutingRipNeighborResource) Configure(_ context.Context, req resource.C
 
 func (r *RoutingRipNeighborResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Discovered; needs rip neighbor fixture",
+		Description: "Manages the RouterOS `/routing/rip/neighbor` menu. Read-only: RouterOS creates these rows itself, so they can only be imported.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"instance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -103,7 +99,7 @@ func (r *RoutingRipNeighborResource) Create(ctx context.Context, req resource.Cr
 	if !(plan.Instance.IsNull() || plan.Instance.IsUnknown()) {
 		body["instance"] = plan.Instance.ValueString()
 	}
-	obj, err := c.Add(ctx, "/routing/rip/neighbor", body)
+	obj, err := adoptRow(ctx, c, "/routing/rip/neighbor", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /routing/rip/neighbor failed", err.Error())
 		return
@@ -174,19 +170,7 @@ func (r *RoutingRipNeighborResource) Update(ctx context.Context, req resource.Up
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *RoutingRipNeighborResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state RoutingRipNeighborModel
-	if diags := req.State.Get(ctx, &state); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, state.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	if err := c.Remove(ctx, "/routing/rip/neighbor", state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Delete /routing/rip/neighbor failed", err.Error())
-	}
+func (r *RoutingRipNeighborResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
 }
 
 func (r *RoutingRipNeighborResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -212,6 +196,10 @@ func (r *RoutingRipNeighborResource) ImportState(ctx context.Context, req resour
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/rip/neighbor matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

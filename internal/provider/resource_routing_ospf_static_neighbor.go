@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingOSPFStaticNeighborResource{}
 	_ resource.ResourceWithImportState = &RoutingOSPFStaticNeighborResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingOSPFStaticNeighborResource struct {
@@ -60,22 +56,22 @@ func (r *RoutingOSPFStaticNeighborResource) Configure(_ context.Context, req res
 
 func (r *RoutingOSPFStaticNeighborResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "References an existing ospf area; auto-test can't synthesise.",
+		Description: "Manages the RouterOS `/routing/ospf/static-neighbor` menu. Needs an existing OSPF area.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"area": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `area`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -90,23 +86,23 @@ func (r *RoutingOSPFStaticNeighborResource) Schema(_ context.Context, _ resource
 			"instance_id": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance-id`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"poll_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poll-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -261,6 +257,10 @@ func (r *RoutingOSPFStaticNeighborResource) ImportState(ctx context.Context, req
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/ospf/static-neighbor matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -305,7 +305,6 @@ func routingOSPFStaticNeighborApply(ctx context.Context, obj client.Object, m *R
 		}
 	}
 	if v, ok := obj["instance-id"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.InstanceID = types.Int64Value(n)
 		} else {

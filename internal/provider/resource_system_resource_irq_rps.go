@@ -18,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemResourceIRQRPSResource{}
 	_ resource.ResourceWithImportState = &SystemResourceIRQRPSResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemResourceIRQRPSResource struct {
@@ -50,27 +47,28 @@ func (r *SystemResourceIRQRPSResource) Configure(_ context.Context, req resource
 
 func (r *SystemResourceIRQRPSResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/resource/irq/rps`.",
+		Description: "Manages the RouterOS `/system/resource/irq/rps` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "RouterOS `disabled`.",
+				Description: "Whether the entry is disabled.",
 			},
 			"name": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Interface name of the fixed row to adopt (e.g. `ether1`).",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Optional:      true,
+				Computed:      true,
+				Description:   "Interface name of the fixed row to adopt (e.g. `ether1`).",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -221,6 +219,10 @@ func (r *SystemResourceIRQRPSResource) ImportState(ctx context.Context, req reso
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/resource/irq/rps matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

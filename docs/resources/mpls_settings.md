@@ -2,7 +2,7 @@
 subcategory: "MPLS"
 page_title: "RouterOS: routeros_mpls_settings"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/mpls/settings` menu.
 ---
 
 # Resource: routeros_mpls_settings
@@ -26,21 +26,22 @@ resource "routeros_mpls_settings" "settings_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `allow_fast_path` - (Optional) Type: `bool`.
-* `dynamic_label_range` - (Optional) Type: `string`.
-* `mpls_fast_path_bytes` - (Optional) Type: `int`.
-* `mpls_fast_path_packets` - (Optional) Type: `int`.
-* `propagate_ttl` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `allow_fast_path` - (Optional) Type: `bool`. RouterOS `allow-fast-path`.
+* `dynamic_label_range` - (Optional) Type: `string`. RouterOS `dynamic-label-range`.
+* `propagate_ttl` - (Optional) Type: `bool`. RouterOS `propagate-ttl`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `mpls_fast_path_bytes` - (Read-only) Type: `number`. RouterOS `mpls-fast-path-bytes`.
+* `mpls_fast_path_packets` - (Read-only) Type: `number`. RouterOS `mpls-fast-path-packets`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_mpls_settings.this 'home'

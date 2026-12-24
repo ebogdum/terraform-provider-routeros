@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_bandwidth_server"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/bandwidth-server` menu.
 ---
 
 # Resource: routeros_tool_bandwidth_server
@@ -29,22 +29,23 @@ resource "routeros_tool_bandwidth_server" "bandwidth_server_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `allocate_udp_ports_from` - (Optional) Type: `int`. Beginning of UDP port range
-* `allowed_addresses4` - (Optional) Type: `string`.
-* `allowed_addresses6` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `allocate_udp_ports_from` - (Optional) Type: `number`. Beginning of UDP port range
+* `allowed_addresses4` - (Optional) Type: `string`. RouterOS `allowed-addresses4`.
+* `allowed_addresses6` - (Optional) Type: `string`. RouterOS `allowed-addresses6`.
 * `authenticate` - (Optional) Type: `bool`. Communicate only with authenticated clients
 * `enabled` - (Optional) Type: `bool`. Defines whether bandwidth server is enabled or not
-* `max_sessions` - (Optional) Type: `int`. Maximal simultaneous test count
+* `max_sessions` - (Optional) Type: `number`. Maximal simultaneous test count
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_bandwidth_server.this 'home'

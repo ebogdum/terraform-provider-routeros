@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6DHCPClientResource{}
 	_ resource.ResourceWithImportState = &IPV6DHCPClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6DHCPClientResource struct {
@@ -39,8 +35,8 @@ type IPV6DHCPClientModel struct {
 	PrefixAddressLists         types.String `tfsdk:"prefix_address_lists"`
 	PoolPrefixLength           types.String `tfsdk:"pool_prefix_length"`
 	PoolName                   types.String `tfsdk:"pool_name"`
-	DhcpOptions                types.String `tfsdk:"dhcp_options"`
-	DefaultRouteTables         types.String `tfsdk:"default_route_tables"`
+	DhcpOptions                csvSetValue  `tfsdk:"dhcp_options"`
+	DefaultRouteTables         csvSetValue  `tfsdk:"default_route_tables"`
 	CustomIapdId               types.String `tfsdk:"custom_iapd_id"`
 	CustomIanaId               types.String `tfsdk:"custom_iana_id"`
 	CustomDuid                 types.String `tfsdk:"custom_duid"`
@@ -52,7 +48,7 @@ type IPV6DHCPClientModel struct {
 	DefaultRouteDistance       types.String `tfsdk:"default_route_distance"`
 	Disabled                   types.Bool   `tfsdk:"disabled"`
 	Interface                  types.String `tfsdk:"interface"`
-	Request                    types.String `tfsdk:"request"`
+	Request                    csvSetValue  `tfsdk:"request"`
 	Router                     types.String `tfsdk:"router"`
 }
 
@@ -72,11 +68,11 @@ func (r *IPV6DHCPClientResource) Configure(_ context.Context, req resource.Confi
 
 func (r *IPV6DHCPClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/dhcp-client`.",
+		Description: "Manages the RouterOS `/ipv6/dhcp-client` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"validate_server_duid": schema.StringAttribute{
@@ -125,11 +121,13 @@ func (r *IPV6DHCPClientResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Description: "RouterOS `pool-name`.",
 			},
 			"dhcp_options": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dhcp-options`.",
 			},
 			"default_route_tables": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `default-route-tables`.",
@@ -177,7 +175,7 @@ func (r *IPV6DHCPClientResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"default_route_distance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-distance`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -186,16 +184,17 @@ func (r *IPV6DHCPClientResource) Schema(_ context.Context, _ resource.SchemaRequ
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"request": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `request`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -452,6 +451,10 @@ func (r *IPV6DHCPClientResource) ImportState(ctx context.Context, req resource.I
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/dhcp-client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -511,14 +514,14 @@ func iPV6DHCPClientApply(ctx context.Context, obj client.Object, m *IPV6DHCPClie
 		m.PoolName = types.StringNull()
 	}
 	if v, ok := obj["dhcp-options"]; ok && v != "" {
-		m.DhcpOptions = types.StringValue(v)
+		m.DhcpOptions = newCSVSetValue(v)
 	} else {
-		m.DhcpOptions = types.StringNull()
+		m.DhcpOptions = newCSVSetNull()
 	}
 	if v, ok := obj["default-route-tables"]; ok && v != "" {
-		m.DefaultRouteTables = types.StringValue(v)
+		m.DefaultRouteTables = newCSVSetValue(v)
 	} else {
-		m.DefaultRouteTables = types.StringNull()
+		m.DefaultRouteTables = newCSVSetNull()
 	}
 	if v, ok := obj["custom-iapd-id"]; ok && v != "" {
 		m.CustomIapdId = types.StringValue(v)
@@ -587,9 +590,9 @@ func iPV6DHCPClientApply(ctx context.Context, obj client.Object, m *IPV6DHCPClie
 	}
 	if v, ok := obj["request"]; ok {
 		if v != "" {
-			m.Request = types.StringValue(v)
+			m.Request = newCSVSetValue(v)
 		} else {
-			m.Request = types.StringNull()
+			m.Request = newCSVSetNull()
 		}
 	}
 }

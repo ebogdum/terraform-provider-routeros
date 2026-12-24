@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &CapsManAaaResource{}
 	_ resource.ResourceWithImportState = &CapsManAaaResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type CapsManAaaResource struct {
@@ -30,7 +27,7 @@ type CapsManAaaModel struct {
 	CalledFormat  types.String `tfsdk:"called_format"`
 	InterimUpdate types.String `tfsdk:"interim_update"`
 	MACCaching    types.String `tfsdk:"mac_caching"`
-	MACFormat     types.String `tfsdk:"mac_format"`
+	MACFormat     csvSetValue  `tfsdk:"mac_format"`
 	MACMode       types.String `tfsdk:"mac_mode"`
 	Router        types.String `tfsdk:"router"`
 }
@@ -51,31 +48,33 @@ func (r *CapsManAaaResource) Configure(_ context.Context, req resource.Configure
 
 func (r *CapsManAaaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/caps-man/aaa`.",
+		Description: "Manages the RouterOS `/caps-man/aaa` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"called_format": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `called-format`.",
 			},
 			"interim_update": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 			},
 			"mac_caching": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `mac-caching`.",
 			},
-			"mac_format": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"mac_format": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `mac-format`.",
 			},
 			"mac_mode": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `mac-mode`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -181,7 +180,6 @@ func capsManAaaUpsert(ctx context.Context, reg *client.Registry, plan, state *Ca
 func capsManAaaApply(ctx context.Context, obj client.Object, m *CapsManAaaModel) {
 	_ = ctx
 	if v, ok := obj["called-format"]; ok {
-		_ = v
 		if v != "" {
 			m.CalledFormat = types.StringValue(v)
 		} else {
@@ -189,7 +187,6 @@ func capsManAaaApply(ctx context.Context, obj client.Object, m *CapsManAaaModel)
 		}
 	}
 	if v, ok := obj["interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = types.StringValue(v)
 		} else {
@@ -197,7 +194,6 @@ func capsManAaaApply(ctx context.Context, obj client.Object, m *CapsManAaaModel)
 		}
 	}
 	if v, ok := obj["mac-caching"]; ok {
-		_ = v
 		if v != "" {
 			m.MACCaching = types.StringValue(v)
 		} else {
@@ -205,15 +201,13 @@ func capsManAaaApply(ctx context.Context, obj client.Object, m *CapsManAaaModel)
 		}
 	}
 	if v, ok := obj["mac-format"]; ok {
-		_ = v
 		if v != "" {
-			m.MACFormat = types.StringValue(v)
+			m.MACFormat = newCSVSetValue(v)
 		} else {
-			m.MACFormat = types.StringNull()
+			m.MACFormat = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["mac-mode"]; ok {
-		_ = v
 		if v != "" {
 			m.MACMode = types.StringValue(v)
 		} else {

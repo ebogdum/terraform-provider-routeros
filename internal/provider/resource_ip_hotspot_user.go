@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPHotspotUserResource{}
 	_ resource.ResourceWithImportState = &IPHotspotUserResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPHotspotUserResource struct {
@@ -78,152 +74,150 @@ func (r *IPHotspotUserResource) Configure(_ context.Context, req resource.Config
 
 func (r *IPHotspotUserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/hotspot/user`.",
+		Description: "Manages the RouterOS `/ip/hotspot/user` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"bytes_in": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bytes-in`.",
 			},
 			"bytes_out": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bytes-out`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"def": schema.BoolAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `def`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `default`); RouterOS rejects it. Read-only and ignored on write - use `default`.",
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"email": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `email`.",
 			},
 			"limit_bytes_in": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-bytes-in`.",
 			},
 			"limit_bytes_out": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-bytes-out`.",
 			},
 			"limit_bytes_total": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-bytes-total`.",
 			},
 			"limit_uptime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `limit-uptime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nondef": schema.StringAttribute{
-				Optional:           true,
 				Computed:           true,
-				Description:        "",
+				Description:        "RouterOS `nondef`.",
 				DeprecationMessage: "Not a RouterOS REST property (WebFig-only spelling of `default`); RouterOS rejects it. Read-only and ignored on write - use `default`.",
 			},
 			"nondefro": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nondefro`.",
 			},
 			"otp_secret": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `otp-secret`.",
 			},
 			"packets_in": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packets-in`.",
 			},
 			"packets_out": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `packets-out`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"reset_all_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-all-counters`.",
 			},
 			"reset_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters`.",
 			},
 			"routes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routes`.",
 			},
 			"server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `server`.",
 			},
 			"uptime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `uptime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -432,6 +426,10 @@ func (r *IPHotspotUserResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/hotspot/user matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -453,7 +451,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 		}
 	}
 	if v, ok := obj["bytes-in"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BytesIn = types.Int64Value(n)
 		} else {
@@ -463,7 +460,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 		m.BytesIn = types.Int64Null()
 	}
 	if v, ok := obj["bytes-out"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BytesOut = types.Int64Value(n)
 		} else {
@@ -583,7 +579,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 	// in m.OtpSecret already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["otp-secret"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.OtpSecret = types.StringValue(v)
 		} else {
@@ -593,7 +588,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 		m.OtpSecret = types.StringNull()
 	}
 	if v, ok := obj["packets-in"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PacketsIn = types.Int64Value(n)
 		} else {
@@ -603,7 +597,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 		m.PacketsIn = types.Int64Null()
 	}
 	if v, ok := obj["packets-out"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PacketsOut = types.Int64Value(n)
 		} else {
@@ -617,7 +610,6 @@ func iPHotspotUserApply(ctx context.Context, obj client.Object, m *IPHotspotUser
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {

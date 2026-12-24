@@ -2,17 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_smb_users"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/ip/smb/users` menu.
 ---
 
 # Resource: routeros_ip_smb_users
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/ip/smb/users` menu.
 
 ## Example Usage
 
@@ -33,23 +28,24 @@ resource "routeros_ip_smb_users" "users_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `disabled` - (Optional) Type: `bool`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `password` - (Optional) Type: `string`. **Sensitive.**
-* `read_only` - (Optional) Type: `bool`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `read_only` - (Optional) Type: `bool`. RouterOS `read-only`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -58,6 +54,6 @@ terraform import routeros_ip_smb_users.example '*3'
 # Named router
 terraform import routeros_ip_smb_users.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_smb_users.example 'home/my-resource-name'
 ```

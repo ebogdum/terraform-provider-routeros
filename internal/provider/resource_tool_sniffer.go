@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &ToolSnifferResource{}
 	_ resource.ResourceWithImportState = &ToolSnifferResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolSnifferResource struct {
@@ -79,112 +76,112 @@ func (r *ToolSnifferResource) Configure(_ context.Context, req resource.Configur
 
 func (r *ToolSnifferResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/sniffer`.",
+		Description: "Manages the RouterOS `/tool/sniffer` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"file_limit": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `file-limit`.",
 			},
 			"file_name": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `file-name`.",
 			},
 			"filter_cpu": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-cpu`.",
 			},
 			"filter_direction": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-direction`.",
 			},
 			"filter_dst_ip_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-dst-ip-address`.",
 			},
 			"filter_dst_ipv6_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-dst-ipv6-address`.",
 			},
 			"filter_dst_mac_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-dst-mac-address`.",
 			},
 			"filter_dst_port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-dst-port`.",
 			},
 			"filter_interface": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-interface`.",
 			},
 			"filter_ip_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-ip-address`.",
 			},
 			"filter_ip_protocol": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-ip-protocol`.",
 			},
 			"filter_ipv6_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-ipv6-address`.",
 			},
 			"filter_mac_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-mac-address`.",
 			},
 			"filter_mac_protocol": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-mac-protocol`.",
 			},
 			"filter_operator_between_entries": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-operator-between-entries`.",
 			},
 			"filter_port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-port`.",
 			},
 			"filter_size": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-size`.",
 			},
 			"filter_src_ip_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-src-ip-address`.",
 			},
 			"filter_src_ipv6_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-src-ipv6-address`.",
 			},
 			"filter_src_mac_address": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-src-mac-address`.",
 			},
 			"filter_src_port": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-src-port`.",
 			},
 			"filter_stream": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-stream`.",
 			},
 			"filter_vlan": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `filter-vlan`.",
 			},
 			"max_packet_size": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `max-packet-size`.",
 			},
 			"memory_limit": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `memory-limit`.",
 			},
 			"memory_scroll": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `memory-scroll`.",
 			},
 			"only_headers": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `only-headers`.",
 			},
 			"quick_rows": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `quick-rows`.",
 			},
 			"quick_show_frame": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `quick-show-frame`.",
 			},
 			"running": schema.BoolAttribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `running`.",
 			},
 			"streaming_enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `streaming-enabled`.",
 			},
 			"streaming_server": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `streaming-server`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -368,7 +365,6 @@ func toolSnifferUpsert(ctx context.Context, reg *client.Registry, plan, state *T
 func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferModel) {
 	_ = ctx
 	if v, ok := obj["file-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.FileLimit = types.Int64Value(n)
 		} else {
@@ -376,7 +372,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["file-name"]; ok {
-		_ = v
 		if v != "" {
 			m.FileName = types.StringValue(v)
 		} else {
@@ -384,7 +379,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-cpu"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterCpu = types.StringValue(v)
 		} else {
@@ -392,7 +386,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-direction"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterDirection = types.StringValue(v)
 		} else {
@@ -400,7 +393,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-dst-ip-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterDstIPAddress = types.StringValue(v)
 		} else {
@@ -408,7 +400,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-dst-ipv6-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterDstIPV6Address = types.StringValue(v)
 		} else {
@@ -416,7 +407,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-dst-mac-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterDstMACAddress = types.StringValue(v)
 		} else {
@@ -424,7 +414,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-dst-port"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterDstPort = types.StringValue(v)
 		} else {
@@ -432,7 +421,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-interface"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterInterface = types.StringValue(v)
 		} else {
@@ -440,7 +428,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-ip-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterIPAddress = types.StringValue(v)
 		} else {
@@ -448,7 +435,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-ip-protocol"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterIPProtocol = types.StringValue(v)
 		} else {
@@ -456,7 +442,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-ipv6-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterIPV6Address = types.StringValue(v)
 		} else {
@@ -464,7 +449,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-mac-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterMACAddress = types.StringValue(v)
 		} else {
@@ -472,7 +456,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-mac-protocol"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterMACProtocol = types.StringValue(v)
 		} else {
@@ -480,7 +463,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-operator-between-entries"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterOperatorBetweenEntries = types.StringValue(v)
 		} else {
@@ -488,7 +470,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-port"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterPort = types.StringValue(v)
 		} else {
@@ -496,7 +477,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-size"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterSize = types.StringValue(v)
 		} else {
@@ -504,7 +484,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-src-ip-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterSrcIPAddress = types.StringValue(v)
 		} else {
@@ -512,7 +491,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-src-ipv6-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterSrcIPV6Address = types.StringValue(v)
 		} else {
@@ -520,7 +498,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-src-mac-address"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterSrcMACAddress = types.StringValue(v)
 		} else {
@@ -528,7 +505,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-src-port"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterSrcPort = types.StringValue(v)
 		} else {
@@ -536,7 +512,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-stream"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.FilterStream = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -546,7 +521,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["filter-vlan"]; ok {
-		_ = v
 		if v != "" {
 			m.FilterVLAN = types.StringValue(v)
 		} else {
@@ -554,7 +528,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["max-packet-size"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxPacketSize = types.Int64Value(n)
 		} else {
@@ -562,7 +535,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["memory-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MemoryLimit = types.Int64Value(n)
 		} else {
@@ -570,7 +542,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["memory-scroll"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.MemoryScroll = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -580,7 +551,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["only-headers"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.OnlyHeaders = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -590,7 +560,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["quick-rows"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.QuickRows = types.Int64Value(n)
 		} else {
@@ -598,7 +567,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["quick-show-frame"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.QuickShowFrame = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -608,7 +576,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["running"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Running = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -618,7 +585,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["streaming-enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.StreamingEnabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -628,7 +594,6 @@ func toolSnifferApply(ctx context.Context, obj client.Object, m *ToolSnifferMode
 		}
 	}
 	if v, ok := obj["streaming-server"]; ok {
-		_ = v
 		if v != "" {
 			m.StreamingServer = types.StringValue(v)
 		} else {

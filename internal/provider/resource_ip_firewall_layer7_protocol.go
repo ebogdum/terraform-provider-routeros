@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallLayer7ProtocolResource{}
 	_ resource.ResourceWithImportState = &IPFirewallLayer7ProtocolResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPFirewallLayer7ProtocolResource struct {
@@ -54,11 +50,11 @@ func (r *IPFirewallLayer7ProtocolResource) Configure(_ context.Context, req reso
 
 func (r *IPFirewallLayer7ProtocolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Layer7 patterns are unique by name; test re-runs trip \"already have such name\" unless previous artefact is cleaned. Skipped to keep the suite idempotent.",
+		Description: "Manages the RouterOS `/ip/firewall/layer7-protocol` menu. Names must be unique.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"regexp": schema.StringAttribute{
@@ -78,8 +74,8 @@ func (r *IPFirewallLayer7ProtocolResource) Schema(_ context.Context, _ resource.
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -214,6 +210,10 @@ func (r *IPFirewallLayer7ProtocolResource) ImportState(ctx context.Context, req 
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/firewall/layer7-protocol matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)

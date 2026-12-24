@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiCapResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiCapResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type InterfaceWifiCapResource struct {
@@ -35,7 +32,7 @@ type InterfaceWifiCapModel struct {
 	CapsManAddresses              types.String `tfsdk:"caps_man_addresses"`
 	CapsManNames                  types.String `tfsdk:"caps_man_names"`
 	CapsManCertificateCommonNames types.String `tfsdk:"caps_man_certificate_common_names"`
-	DiscoveryInterfaces           types.String `tfsdk:"discovery_interfaces"`
+	DiscoveryInterfaces           csvSetValue  `tfsdk:"discovery_interfaces"`
 	Certificate                   types.String `tfsdk:"certificate"`
 	LockToCapsMan                 types.Bool   `tfsdk:"lock_to_caps_man"`
 	SlavesStatic                  types.Bool   `tfsdk:"slaves_static"`
@@ -58,15 +55,11 @@ func (r *InterfaceWifiCapResource) Configure(_ context.Context, req resource.Con
 
 func (r *InterfaceWifiCapResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/cap` -- how this device finds and binds to its " +
-			"CAPsMAN controller.\n\n" +
-			"`enabled` alone is not enough to rebuild a CAP: without `caps_man_addresses` (or a discovery " +
-			"interface that reaches the controller) the radios come up unmanaged and the provisioned SSIDs " +
-			"never appear.",
+		Description: "Manages the RouterOS `/interface/wifi/cap` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"slaves_datapath": schema.StringAttribute{
@@ -87,7 +80,8 @@ func (r *InterfaceWifiCapResource) Schema(_ context.Context, _ resource.SchemaRe
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "Whether CAP mode is enabled on this device.",
 			},
-			"caps_man_addresses": schema.StringAttribute{Optional: true, Computed: true,
+			"caps_man_addresses": schema.StringAttribute{
+				Optional: true, Computed: true,
 				Description: "Comma-separated list of CAPsMAN controller addresses to connect to. " +
 					"Without this the CAP relies on discovery over `discovery_interfaces`.",
 			},
@@ -97,7 +91,9 @@ func (r *InterfaceWifiCapResource) Schema(_ context.Context, _ resource.SchemaRe
 			"caps_man_certificate_common_names": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Comma-separated list of controller certificate CommonNames to accept.",
 			},
-			"discovery_interfaces": schema.StringAttribute{Optional: true, Computed: true,
+			"discovery_interfaces": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "Comma-separated list of interfaces used to discover a CAPsMAN controller.",
 			},
 			"certificate": schema.StringAttribute{Optional: true, Computed: true,
@@ -110,8 +106,8 @@ func (r *InterfaceWifiCapResource) Schema(_ context.Context, _ resource.SchemaRe
 				Description: "Create static rather than dynamic interfaces for provisioned radios.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -250,7 +246,6 @@ func interfaceWifiCapApply(ctx context.Context, obj client.Object, m *InterfaceW
 		m.MldDatapath = types.StringNull()
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -278,7 +273,10 @@ func interfaceWifiCapApply(ctx context.Context, obj client.Object, m *InterfaceW
 	applyStr("caps-man-addresses", &m.CapsManAddresses)
 	applyStr("caps-man-names", &m.CapsManNames)
 	applyStr("caps-man-certificate-common-names", &m.CapsManCertificateCommonNames)
-	applyStr("discovery-interfaces", &m.DiscoveryInterfaces)
+	m.DiscoveryInterfaces = newCSVSetNull()
+	if v := obj["discovery-interfaces"]; v != "" {
+		m.DiscoveryInterfaces = newCSVSetValue(v)
+	}
 	applyStr("certificate", &m.Certificate)
 	applyBool("lock-to-caps-man", &m.LockToCapsMan)
 	applyBool("slaves-static", &m.SlavesStatic)

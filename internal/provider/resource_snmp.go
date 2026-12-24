@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &SNMPResource{}
 	_ resource.ResourceWithImportState = &SNMPResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SNMPResource struct {
@@ -37,9 +34,9 @@ type SNMPModel struct {
 	Location       types.String `tfsdk:"location"`
 	SrcAddress     types.String `tfsdk:"src_address"`
 	TrapCommunity  types.String `tfsdk:"trap_community"`
-	TrapGenerators types.String `tfsdk:"trap_generators"`
-	TrapInterfaces types.String `tfsdk:"trap_interfaces"`
-	TrapTarget     types.String `tfsdk:"trap_target"`
+	TrapGenerators csvSetValue  `tfsdk:"trap_generators"`
+	TrapInterfaces csvSetValue  `tfsdk:"trap_interfaces"`
+	TrapTarget     csvSetValue  `tfsdk:"trap_target"`
 	TrapVersion    types.Int64  `tfsdk:"trap_version"`
 	Vrf            types.String `tfsdk:"vrf"`
 	Router         types.String `tfsdk:"router"`
@@ -61,11 +58,11 @@ func (r *SNMPResource) Configure(_ context.Context, req resource.ConfigureReques
 
 func (r *SNMPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Singleton; live-edit risks orphaning agent — skip in acc",
+		Description: "Manages the RouterOS `/snmp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"contact": schema.StringAttribute{Optional: true, Computed: true,
@@ -74,11 +71,11 @@ func (r *SNMPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "Used to disable/enable SNMP service",
 			},
-			"engine_id": schema.StringAttribute{Optional: true, Computed: true,
+			"engine_id": schema.StringAttribute{Computed: true,
 				Description: "For SNMP v3, used as part of the identifier. You can configure the suffix part of the engine id using this argument. If the SNMP client is not capable to detect set engine-id value then this prefix hex has to be used 0x80003a8c04",
 			},
 			"engine_id_suffix": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `engine-id-suffix`.",
 			},
 			"location": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Location information",
@@ -87,16 +84,24 @@ func (r *SNMPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Description: "Force the router to always use the same IP source address for all of the SNMP messages",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
-			"trap_community": schema.StringAttribute{Optional: true, Computed: true,
+			"trap_community": schema.StringAttribute{
+				Sensitive: true,
+				Optional:  true, Computed: true,
 				Description: "Which communities configured in the community menu to use when sending out the trap.",
 			},
-			"trap_generators": schema.StringAttribute{Optional: true, Computed: true,
+			"trap_generators": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "What action will generate traps: interfaces - interface changes; start-trap - SNMP server starting on the router temp-exception - send trap when temperature reached\u00a0100c (or value configured for cpu-overtemp-temperature at /system health )",
 			},
-			"trap_interfaces": schema.StringAttribute{Optional: true, Computed: true,
+			"trap_interfaces": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "List of interfaces that traps are going to be sent out.",
 			},
-			"trap_target": schema.StringAttribute{Optional: true, Computed: true,
+			"trap_target": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "IP (IPv4 or IPv6) addresses of SNMP data collectors that have to receive the trap",
 			},
 			"trap_version": schema.Int64Attribute{Optional: true, Computed: true,
@@ -106,8 +111,8 @@ func (r *SNMPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Description: "Set VRF on which service is listening for incoming connections",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -231,7 +236,6 @@ func sNMPUpsert(ctx context.Context, reg *client.Registry, plan, state *SNMPMode
 func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 	_ = ctx
 	if v, ok := obj["contact"]; ok {
-		_ = v
 		if v != "" {
 			m.Contact = types.StringValue(v)
 		} else {
@@ -239,7 +243,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -249,7 +252,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["engine-id"]; ok {
-		_ = v
 		if v != "" {
 			m.EngineID = types.StringValue(v)
 		} else {
@@ -257,7 +259,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["engine-id-suffix"]; ok {
-		_ = v
 		if v != "" {
 			m.EngineIDSuffix = types.StringValue(v)
 		} else {
@@ -265,7 +266,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["location"]; ok {
-		_ = v
 		if v != "" {
 			m.Location = types.StringValue(v)
 		} else {
@@ -273,7 +273,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["src-address"]; ok {
-		_ = v
 		if v != "" {
 			m.SrcAddress = types.StringValue(v)
 		} else {
@@ -281,7 +280,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["trap-community"]; ok {
-		_ = v
 		if v != "" {
 			m.TrapCommunity = types.StringValue(v)
 		} else {
@@ -289,31 +287,27 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["trap-generators"]; ok {
-		_ = v
 		if v != "" {
-			m.TrapGenerators = types.StringValue(v)
+			m.TrapGenerators = newCSVSetValue(v)
 		} else {
-			m.TrapGenerators = types.StringNull()
+			m.TrapGenerators = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["trap-interfaces"]; ok {
-		_ = v
 		if v != "" {
-			m.TrapInterfaces = types.StringValue(v)
+			m.TrapInterfaces = newCSVSetValue(v)
 		} else {
-			m.TrapInterfaces = types.StringNull()
+			m.TrapInterfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["trap-target"]; ok {
-		_ = v
 		if v != "" {
-			m.TrapTarget = types.StringValue(v)
+			m.TrapTarget = newCSVSetValue(v)
 		} else {
-			m.TrapTarget = types.StringNull()
+			m.TrapTarget = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["trap-version"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TrapVersion = types.Int64Value(n)
 		} else {
@@ -321,7 +315,6 @@ func sNMPApply(ctx context.Context, obj client.Object, m *SNMPModel) {
 		}
 	}
 	if v, ok := obj["vrf"]; ok {
-		_ = v
 		if v != "" {
 			m.Vrf = types.StringValue(v)
 		} else {

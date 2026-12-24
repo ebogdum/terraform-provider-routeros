@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_health_settings"
 description: |-
-  Mirrors RouterOS /system/health/settings.
+  Manages the RouterOS `/system/health/settings` menu.
 ---
 
 # Resource: routeros_system_health_settings
 
-Mirrors RouterOS `/system/health/settings`.
+Manages the RouterOS `/system/health/settings` menu.
 
 ## Example Usage
 
@@ -26,7 +26,7 @@ resource "routeros_system_health_settings" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `cpu_overtemp_check` - (Optional) Type: `bool`. RouterOS `cpu-overtemp-check`.
 * `cpu_overtemp_startup_delay` - (Optional) Type: `string`. RouterOS `cpu-overtemp-startup-delay`.
 * `cpu_overtemp_threshold` - (Optional) Type: `string`. RouterOS `cpu-overtemp-threshold`.
@@ -41,12 +41,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_health_settings.this 'home'

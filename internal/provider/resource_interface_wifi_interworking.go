@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiInterworkingResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiInterworkingResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiInterworkingResource struct {
@@ -33,7 +29,7 @@ type InterfaceWifiInterworkingModel struct {
 	Hotspot20Dgaf          types.String `tfsdk:"hotspot20_dgaf"`
 	X3gppInfo              types.String `tfsdk:"x3gpp_info"`
 	X3gppInfoRaw           types.String `tfsdk:"x3gpp_info_raw"`
-	AuthenticationTypes    types.String `tfsdk:"authentication_types"`
+	AuthenticationTypes    csvSetValue  `tfsdk:"authentication_types"`
 	Comment                types.String `tfsdk:"comment"`
 	ConnectionCapabilities types.String `tfsdk:"connection_capabilities"`
 	Dgaf                   types.String `tfsdk:"dgaf"`
@@ -84,11 +80,11 @@ func (r *InterfaceWifiInterworkingResource) Configure(_ context.Context, req res
 
 func (r *InterfaceWifiInterworkingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/wifi/interworking`.",
+		Description: "Manages the RouterOS `/interface/wifi/interworking` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"hotspot20_dgaf": schema.StringAttribute{
@@ -99,17 +95,18 @@ func (r *InterfaceWifiInterworkingResource) Schema(_ context.Context, _ resource
 			"x3gpp_info": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `3gpp-info`.",
 			},
 			"x3gpp_info_raw": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `3gpp-info-raw`.",
 			},
 			"authentication_types": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication-types`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -119,12 +116,12 @@ func (r *InterfaceWifiInterworkingResource) Schema(_ context.Context, _ resource
 			"connection_capabilities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connection-capabilities`.",
 			},
 			"dgaf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hotspot20-dgaf`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -134,131 +131,131 @@ func (r *InterfaceWifiInterworkingResource) Schema(_ context.Context, _ resource
 			"domain_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `domain-names`.",
 			},
 			"esr": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `esr`.",
 			},
 			"hessid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hessid`.",
 			},
 			"hotspot20": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hotspot20`.",
 			},
 			"internet": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `internet`.",
 			},
 			"ipv4_availability": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv4-availability`.",
 			},
 			"ipv6_availability": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ipv6-availability`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"network_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `network-type`.",
 			},
 			"operational_classes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `operational-classes`.",
 			},
 			"operator_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `operator-names`.",
 			},
 			"realms": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `realms`.",
 			},
 			"realms_raw": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `realms-raw`.",
 			},
 			"roaming_ois": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `roaming-ois`.",
 			},
 			"uesa": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `uesa`.",
 			},
 			"venue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `venue`.",
 			},
 			"venue_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `venue-names`.",
 			},
 			"wan_at_capacity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-at-capacity`.",
 			},
 			"wan_downlink": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-downlink`.",
 			},
 			"wan_downlink_load": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-downlink-load`.",
 			},
 			"wan_measurement_duration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-measurement-duration`.",
 			},
 			"wan_status": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-status`.",
 			},
 			"wan_symmetric": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-symmetric`.",
 			},
 			"wan_uplink": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-uplink`.",
 			},
 			"wan_uplink_load": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wan-uplink-load`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -575,6 +572,10 @@ func (r *InterfaceWifiInterworkingResource) ImportState(ctx context.Context, req
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi/interworking matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -609,9 +610,9 @@ func interfaceWifiInterworkingApply(ctx context.Context, obj client.Object, m *I
 	}
 	if v, ok := obj["authentication-types"]; ok {
 		if v != "" {
-			m.AuthenticationTypes = types.StringValue(v)
+			m.AuthenticationTypes = newCSVSetValue(v)
 		} else {
-			m.AuthenticationTypes = types.StringNull()
+			m.AuthenticationTypes = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {

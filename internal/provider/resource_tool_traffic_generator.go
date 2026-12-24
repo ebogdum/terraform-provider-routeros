@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &ToolTrafficGeneratorResource{}
 	_ resource.ResourceWithImportState = &ToolTrafficGeneratorResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type ToolTrafficGeneratorResource struct {
@@ -56,39 +53,39 @@ func (r *ToolTrafficGeneratorResource) Configure(_ context.Context, req resource
 
 func (r *ToolTrafficGeneratorResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/traffic-generator`.",
+		Description: "Manages the RouterOS `/tool/traffic-generator` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"latency_distribution_max": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `latency-distribution-max`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
-			"latency_distribution_measure_interval": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"latency_distribution_measure_interval": schema.StringAttribute{Computed: true,
+				Description: "RouterOS `latency-distribution-measure-interval`.",
 			},
-			"latency_distribution_samples": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"latency_distribution_samples": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `latency-distribution-samples`.",
 			},
 			"measure_out_of_order": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `measure-out-of-order`.",
 			},
 			"running": schema.BoolAttribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `running`.",
 			},
 			"stats_samples_to_keep": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `stats-samples-to-keep`.",
 			},
 			"test_id": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `test-id`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -191,7 +188,6 @@ func toolTrafficGeneratorUpsert(ctx context.Context, reg *client.Registry, plan,
 func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTrafficGeneratorModel) {
 	_ = ctx
 	if v, ok := obj["latency-distribution-max"]; ok {
-		_ = v
 		if v != "" {
 			m.LatencyDistributionMax = newDurationValue(v)
 		} else {
@@ -199,7 +195,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["latency-distribution-measure-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.LatencyDistributionMeasureInterval = types.StringValue(v)
 		} else {
@@ -207,7 +202,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["latency-distribution-samples"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.LatencyDistributionSamples = types.Int64Value(n)
 		} else {
@@ -215,7 +209,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["measure-out-of-order"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.MeasureOutOfOrder = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -225,7 +218,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["running"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Running = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -235,7 +227,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["stats-samples-to-keep"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.StatsSamplesToKeep = types.Int64Value(n)
 		} else {
@@ -243,7 +234,6 @@ func toolTrafficGeneratorApply(ctx context.Context, obj client.Object, m *ToolTr
 		}
 	}
 	if v, ok := obj["test-id"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TestID = types.Int64Value(n)
 		} else {

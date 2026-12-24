@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_ethernet_switch_port_isolation"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/ethernet/switch/port-isolation` menu.
 ---
 
 # Resource: routeros_interface_ethernet_switch_port_isolation
@@ -16,9 +16,7 @@ resource "routeros_interface_ethernet_switch_port_isolation" "port_isolation_exa
   # router = "my-router"  # which router to target; omit for the default
 
   # Optional attributes (uncomment as needed):
-  # forward_to = "replace-me"
   # forwarding_override = "ether5"
-  # override = "replace-me"
 }
 ```
 
@@ -26,22 +24,23 @@ resource "routeros_interface_ethernet_switch_port_isolation" "port_isolation_exa
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `forward_to` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `forwarding_override` - (Optional) Type: `string`. Name of the switch port this port may forward to, overriding the default isolation. Empty means no override.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Read-only) Type: `string`.
-* `override` - (Optional) Type: `string`.
-* `switch` - (Read-only) Type: `string`.
+* `name` - (Optional) Type: `string`. Port name of the fixed row to adopt (e.g. `ether1`).
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `forward_to` - (Read-only) Type: `string`. RouterOS `forward-to`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `override` - (Read-only) Type: `string`. RouterOS `override`.
+* `switch` - (Read-only) Type: `string`. RouterOS `switch`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -50,6 +49,6 @@ terraform import routeros_interface_ethernet_switch_port_isolation.example '*3'
 # Named router
 terraform import routeros_interface_ethernet_switch_port_isolation.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_ethernet_switch_port_isolation.example 'home/my-resource-name'
 ```

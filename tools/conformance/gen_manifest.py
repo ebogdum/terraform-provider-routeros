@@ -56,10 +56,14 @@ UNSAFE_ATTRS = {
 
 
 def ssh(script, timeout=240):
-    return subprocess.run(
+    r = subprocess.run(
         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
          "%s@%s" % (USER, HOST), script],
-        capture_output=True, text=True, timeout=timeout).stdout
+        capture_output=True, text=True, timeout=timeout)
+    if r.returncode != 0:
+        sys.exit("ssh to %s@%s exited %d: %s"
+                 % (USER, HOST, r.returncode, r.stderr.strip()[:300]))
+    return r.stdout
 
 
 def cpath(menu, *rest):

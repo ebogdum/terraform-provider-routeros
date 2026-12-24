@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_route"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/route` menu.
 ---
 
 # Data Source: routeros_ip_route
 
-Manages the RouterOS `/ip/route` menu.
+Reads the RouterOS `/ip/route` menu.
 
 ## Example Usage
 
@@ -23,33 +23,12 @@ data "routeros_ip_route" "route_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `distance` - (Optional) Type: `int`.
-* `dst_address` - (Optional) Type: `cidr`.
-* `ecmp` - (Optional) Type: `bool`.
-* `gateway` - (Optional) Type: `ip`.
-* `hw_offloaded` - (Optional) Type: `bool`.
-* `routing_table` - (Optional) Type: `string`.
-* `scope` - (Optional) Type: `int`.
-* `target_scope` - (Optional) Type: `int`.
-* `vrf_interface` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `active` - Type: `bool`.
-* `connect` - Type: `bool`.
-* `dhcp` - Type: `bool`.
-* `dynamic` - Type: `bool`.
-* `immediate_gw` - Type: `string`.
-* `inactive` - Type: `bool`.
-* `local_address` - Type: `string`.
-* `rtype` - Type: `int`.
-* `type` - Type: `int`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

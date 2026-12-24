@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_configuration"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/configuration` menu.
 ---
 
 # Resource: routeros_caps_man_configuration
@@ -31,26 +31,27 @@ resource "routeros_caps_man_configuration" "configuration_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `channel` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `channel` - (Optional) Type: `string`. RouterOS `channel`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `country` - (Optional) Type: `string`.
+* `country` - (Optional) Type: `string`. RouterOS `country`.
 * `datapath` - (Optional) Type: `string`. Name of a `/caps-man/datapath` profile to apply.
-* `distance` - (Optional) Type: `string`.
-* `mode` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
+* `distance` - (Optional) Type: `string`. RouterOS `distance`.
+* `mode` - (Optional) Type: `string`. RouterOS `mode`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
 * `rates` - (Optional) Type: `string`. Name of a `/caps-man/rates` profile to apply.
 * `security` - (Optional) Type: `string`. Name of a `/caps-man/security` profile to apply.
-* `ssid` - (Optional) Type: `string`.
+* `ssid` - (Optional) Type: `string`. RouterOS `ssid`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -59,6 +60,6 @@ terraform import routeros_caps_man_configuration.example '*3'
 # Named router
 terraform import routeros_caps_man_configuration.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_caps_man_configuration.example 'home/my-resource-name'
 ```

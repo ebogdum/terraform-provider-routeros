@@ -46,10 +46,10 @@ func TestWifiCapSchemaCoversCapsManBinding(t *testing.T) {
 func TestWifiCapRoundTripsCapsManAddresses(t *testing.T) {
 	var m InterfaceWifiCapModel
 	interfaceWifiCapApply(context.Background(), client.Object{
-		"enabled": "true", "caps-man-addresses": "192.168.10.1", "slaves-static": "false",
+		"enabled": "true", "caps-man-addresses": "192.168.88.1", "slaves-static": "false",
 	}, &m)
-	if got := m.CapsManAddresses.ValueString(); got != "192.168.10.1" {
-		t.Errorf("caps_man_addresses = %q, want 192.168.10.1", got)
+	if got := m.CapsManAddresses.ValueString(); got != "192.168.88.1" {
+		t.Errorf("caps_man_addresses = %q, want 192.168.88.1", got)
 	}
 	if !m.Enabled.ValueBool() {
 		t.Error("enabled did not round-trip")

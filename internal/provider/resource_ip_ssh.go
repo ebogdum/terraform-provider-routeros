@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPSSHResource{}
 	_ resource.ResourceWithImportState = &IPSSHResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPSSHResource struct {
@@ -35,7 +32,7 @@ type IPSSHModel struct {
 	HostKeySize                    types.Int64  `tfsdk:"host_key_size"`
 	HostKeyType                    types.String `tfsdk:"host_key_type"`
 	PasswordAuthentication         types.String `tfsdk:"password_authentication"`
-	PublickeyAuthenticationOptions types.String `tfsdk:"publickey_authentication_options"`
+	PublickeyAuthenticationOptions csvSetValue  `tfsdk:"publickey_authentication_options"`
 	StrongCrypto                   types.Bool   `tfsdk:"strong_crypto"`
 	Router                         types.String `tfsdk:"router"`
 }
@@ -56,11 +53,11 @@ func (r *IPSSHResource) Configure(_ context.Context, req resource.ConfigureReque
 
 func (r *IPSSHResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/ssh`.",
+		Description: "Manages the RouterOS `/ip/ssh` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ciphers": schema.StringAttribute{Optional: true, Computed: true,
@@ -79,15 +76,17 @@ func (r *IPSSHResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"password_authentication": schema.StringAttribute{Optional: true, Computed: true,
 				Description: "Whether to allow password login at the same time when public key authorization is configured for a user.",
 			},
-			"publickey_authentication_options": schema.StringAttribute{Optional: true, Computed: true,
+			"publickey_authentication_options": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "Sets public key authentication options. The touch-required option causes public key authentication using a FIDO authenticator algorithm\u00a0to always require the signature to attest that a physically present user explicitly confirmed the authentication (usually by touching the authenticator). The verify-required option requires a FIDO key signature attest that the user was verified, e.g. via a PIN.",
 			},
 			"strong_crypto": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "Use stronger encryption, HMAC algorithms, use bigger DH primes and disallow weaker ones: use 256 and 192 bit encryption instead of 128 bits; disable null encryption; use sha256 for hashing instead of sha1; disable md5; use 2048bit prime for Diffie-Hellman exchange instead of 1024bit.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -199,7 +198,6 @@ func iPSSHUpsert(ctx context.Context, reg *client.Registry, plan, state *IPSSHMo
 func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 	_ = ctx
 	if v, ok := obj["ciphers"]; ok {
-		_ = v
 		if v != "" {
 			m.Ciphers = types.StringValue(v)
 		} else {
@@ -207,7 +205,6 @@ func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 		}
 	}
 	if v, ok := obj["forwarding-enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.ForwardingEnabled = types.StringValue(v)
 		} else {
@@ -215,7 +212,6 @@ func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 		}
 	}
 	if v, ok := obj["host-key-size"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.HostKeySize = types.Int64Value(n)
 		} else {
@@ -223,7 +219,6 @@ func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 		}
 	}
 	if v, ok := obj["host-key-type"]; ok {
-		_ = v
 		if v != "" {
 			m.HostKeyType = types.StringValue(v)
 		} else {
@@ -231,7 +226,6 @@ func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 		}
 	}
 	if v, ok := obj["password-authentication"]; ok {
-		_ = v
 		if v != "" {
 			m.PasswordAuthentication = types.StringValue(v)
 		} else {
@@ -239,15 +233,13 @@ func iPSSHApply(ctx context.Context, obj client.Object, m *IPSSHModel) {
 		}
 	}
 	if v, ok := obj["publickey-authentication-options"]; ok {
-		_ = v
 		if v != "" {
-			m.PublickeyAuthenticationOptions = types.StringValue(v)
+			m.PublickeyAuthenticationOptions = newCSVSetValue(v)
 		} else {
-			m.PublickeyAuthenticationOptions = types.StringNull()
+			m.PublickeyAuthenticationOptions = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["strong-crypto"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.StrongCrypto = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

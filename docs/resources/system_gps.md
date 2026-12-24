@@ -2,12 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_gps"
 description: |-
-  Requires GPS hardware/package
+  Manages the RouterOS `/system/gps` menu.
 ---
 
 # Resource: routeros_system_gps
 
-Requires GPS hardware/package
+Manages the RouterOS `/system/gps` menu.
+
+Needs the GPS package and hardware.
 
 ## Example Usage
 
@@ -31,7 +33,7 @@ resource "routeros_system_gps" "gps_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `channel` - (Optional) Type: `string`. Port channel used by the device
 * `coordinate_format` - (Optional) Type: `string`. Which coordinate format to use, "Decimal Degrees", "Degrees Minutes Seconds" or "NMEA format DDDMM.MM[MM]"
 * `enabled` - (Optional) Type: `string`. Whether GPS is enabled
@@ -43,12 +45,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -56,7 +59,4 @@ terraform import routeros_system_gps.example '*3'
 
 # Named router
 terraform import routeros_system_gps.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_system_gps.example 'home/my-resource-name'
 ```

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingSettingsResource{}
 	_ resource.ResourceWithImportState = &RoutingSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type RoutingSettingsResource struct {
@@ -56,11 +53,11 @@ func (r *RoutingSettingsResource) Configure(_ context.Context, req resource.Conf
 
 func (r *RoutingSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/settings`.",
+		Description: "Manages the RouterOS `/routing/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"dynamic_in_chain": schema.StringAttribute{
@@ -74,28 +71,28 @@ func (r *RoutingSettingsResource) Schema(_ context.Context, _ resource.SchemaReq
 				Description: "RouterOS `connected-in-chain`.",
 			},
 			"check_gateway_ping_count": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `check-gateway-ping-count`.",
 			},
 			"check_gateway_ping_interval": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `check-gateway-ping-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"check_gateway_ping_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `check-gateway-ping-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"policy_rules": schema.ListAttribute{Optional: true, Computed: true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `policy-rules`.",
 			},
 			"single_process": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `single-process`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -217,7 +214,6 @@ func routingSettingsApply(ctx context.Context, obj client.Object, m *RoutingSett
 		m.ConnectedInChain = types.StringNull()
 	}
 	if v, ok := obj["check-gateway-ping-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.CheckGatewayPingCount = types.Int64Value(n)
 		} else {
@@ -225,7 +221,6 @@ func routingSettingsApply(ctx context.Context, obj client.Object, m *RoutingSett
 		}
 	}
 	if v, ok := obj["check-gateway-ping-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.CheckGatewayPingInterval = newDurationValue(v)
 		} else {
@@ -233,7 +228,6 @@ func routingSettingsApply(ctx context.Context, obj client.Object, m *RoutingSett
 		}
 	}
 	if v, ok := obj["check-gateway-ping-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.CheckGatewayPingTimeout = newDurationValue(v)
 		} else {
@@ -241,11 +235,9 @@ func routingSettingsApply(ctx context.Context, obj client.Object, m *RoutingSett
 		}
 	}
 	if v, ok := obj["policy-rules"]; ok {
-		_ = v
 		m.PolicyRules = decodeStringList(ctx, v)
 	}
 	if v, ok := obj["single-process"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.SingleProcess = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

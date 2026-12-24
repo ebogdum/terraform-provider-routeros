@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_tftp"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/tftp` menu.
 ---
 
 # Resource: routeros_ip_tftp
@@ -30,27 +30,28 @@ resource "routeros_ip_tftp" "tftp_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `allow` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `allow` - (Optional) Type: `bool`. RouterOS `allow`.
 * `allow_overwrite` - (Optional) Type: `string`. RouterOS `allow-overwrite`.
 * `allow_rollover` - (Optional) Type: `string`. RouterOS `allow-rollover`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `hits` - (Read-only) Type: `int`.
-* `ip_addresses` - (Optional) Type: `string`.
-* `read_only` - (Optional) Type: `bool`.
+* `ip_addresses` - (Optional) Type: `string`. RouterOS `ip-addresses`.
+* `read_only` - (Optional) Type: `bool`. RouterOS `read-only`.
 * `reading_window_size` - (Optional) Type: `string`. RouterOS `reading-window-size`.
-* `real_filename` - (Optional) Type: `string`.
-* `req_filename` - (Optional) Type: `string`.
+* `real_filename` - (Optional) Type: `string`. RouterOS `real-filename`.
+* `req_filename` - (Optional) Type: `string`. RouterOS `req-filename`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `hits` - (Read-only) Type: `number`. RouterOS `hits`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -58,7 +59,4 @@ terraform import routeros_ip_tftp.example '*3'
 
 # Named router
 terraform import routeros_ip_tftp.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ip_tftp.example 'home/my-resource-name'
 ```

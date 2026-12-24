@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_upnp"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/upnp` menu.
 ---
 
 # Resource: routeros_ip_upnp
@@ -26,19 +26,20 @@ resource "routeros_ip_upnp" "upnp_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `allow_disable_external_interface` - (Optional) Type: `bool`.
-* `enabled` - (Optional) Type: `bool`.
-* `show_dummy_rule` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `allow_disable_external_interface` - (Optional) Type: `bool`. RouterOS `allow-disable-external-interface`.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
+* `show_dummy_rule` - (Optional) Type: `bool`. RouterOS `show-dummy-rule`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_upnp.this 'home'

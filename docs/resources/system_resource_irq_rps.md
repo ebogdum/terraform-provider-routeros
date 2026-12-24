@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_resource_irq_rps"
 description: |-
-  Mirrors RouterOS /system/resource/irq/rps.
+  Manages the RouterOS `/system/resource/irq/rps` menu.
 ---
 
 # Resource: routeros_system_resource_irq_rps
 
-Mirrors RouterOS `/system/resource/irq/rps`.
+Manages the RouterOS `/system/resource/irq/rps` menu.
 
 ## Example Usage
 
@@ -25,18 +25,19 @@ resource "routeros_system_resource_irq_rps" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `disabled` - (Optional) Type: `bool`. RouterOS `disabled`.
-* `name` - (Read-only) Type: `string`. RouterOS `name`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `name` - (Optional) Type: `string`. Interface name of the fixed row to adopt (e.g. `ether1`).
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_system_resource_irq_rps.example 'home::*3'

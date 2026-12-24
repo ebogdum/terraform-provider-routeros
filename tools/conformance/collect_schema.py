@@ -40,8 +40,6 @@ class Rest:
     def __init__(self, host, user, password, insecure, timeout):
         scheme = "http" if host.startswith("http://") else "https"
         bare = re.sub(r"^https?://", "", host).rstrip("/")
-        if not host.startswith(("http://", "https://")):
-            scheme = "http"
         self.base = "%s://%s/rest" % (scheme, bare)
         self.timeout = timeout
         self.auth = base64.b64encode(("%s:%s" % (user, password)).encode()).decode()

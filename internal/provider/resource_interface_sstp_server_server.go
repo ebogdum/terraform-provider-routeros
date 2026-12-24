@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,9 +19,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceSSTPServerServerResource{}
 	_ resource.ResourceWithImportState = &InterfaceSSTPServerServerResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceSSTPServerServerResource struct {
@@ -65,11 +61,11 @@ func (r *InterfaceSSTPServerServerResource) Configure(_ context.Context, req res
 
 func (r *InterfaceSSTPServerServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/sstp-server/server`.",
+		Description: "Manages the RouterOS `/interface/sstp-server/server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"authentication": schema.StringAttribute{
@@ -141,8 +137,8 @@ func (r *InterfaceSSTPServerServerResource) Schema(_ context.Context, _ resource
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

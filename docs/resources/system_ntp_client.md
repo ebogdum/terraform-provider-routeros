@@ -2,7 +2,7 @@
 subcategory: "NTP"
 page_title: "RouterOS: routeros_system_ntp_client"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/system/ntp/client` menu.
 ---
 
 # Resource: routeros_system_ntp_client
@@ -27,22 +27,23 @@ resource "routeros_system_ntp_client" "client_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `enabled` - (Optional) Type: `bool`.
-* `freq_drift` - (Optional) Type: `int`.
-* `mode` - (Optional) Type: `string`.
-* `servers` - (Optional) Type: `string`.
-* `status` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
+* `mode` - (Optional) Type: `string`. RouterOS `mode`.
+* `servers` - (Optional) Type: `string`. RouterOS `servers`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `freq_drift` - (Read-only) Type: `number`. RouterOS `freq-drift`.
+* `status` - (Read-only) Type: `string`. RouterOS `status`.
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_ntp_client.this 'home'

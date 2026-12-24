@@ -2,17 +2,12 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_radius"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/radius` menu.
 ---
 
 # Resource: routeros_radius
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/radius` menu.
 
 ## Example Usage
 
@@ -31,16 +26,13 @@ resource "routeros_radius" "radius_example" {
   # certificate = "replace-me"
   # domain = "example.local"
   # protocol = "udp"
-  # radsec = "replace-me"
   # radsec_timeout = "replace-me"
   # realm = "replace-me"
   # require_message_auth = ""
-  # reset_status = "replace-me"
   # secret = "REDACTED"
   # service = "ppp"
   # src_address = "10.99.0.0/24"
   # timeout = 0
-  # udp = "replace-me"
 }
 ```
 
@@ -48,36 +40,37 @@ resource "routeros_radius" "radius_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `accounting_backup` - (Optional) Type: `bool`. Whether the configuration is for the backup RADIUS server
-* `accounting_port` - (Optional) Type: `int`. RADIUS server port used for accounting
-* `address` - (Optional) Type: `string`. IPv4 or IPv6 address of RADIUS server. The following formats are accepted: - ipv4 - ipv4 @ vrf - ipv6 - ipv6 @ vrf
-* `authentication_port` - (Optional) Type: `int`. RADIUS server port used for authentication.
+* `accounting_port` - (Optional) Type: `number`. RADIUS server port used for accounting
+* `address` - (Optional) Type: `string`. IPv4 or IPv6 address of RADIUS server. The following formats are accepted: -   ipv4 -   ipv4 @ vrf -   ipv6 -   ipv6 @ vrf
+* `authentication_port` - (Optional) Type: `number`. RADIUS server port used for authentication.
 * `called_id` - (Optional) Type: `string`. Value depends on Point-to-Point protocol: PPPoE - service name, PPTP - server's IP address, L2TP - server's IP address.
 * `certificate` - (Optional) Type: `string`. Certificate file to use for communicating with RADIUS Server with RadSec enabled.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `domain` - (Optional) Type: `string`. Microsoft Windows domain of client passed to RADIUS servers that require domain validation.
 * `protocol` - (Optional) Type: `string`. Specifies the protocol to use when communicating with the RADIUS Server.
-* `radsec` - (Read-only) Type: `string`.
 * `radsec_timeout` - (Optional) Type: `string`. Timeout after which the request should be resent over RadSec protocol.
 * `realm` - (Optional) Type: `string`. Explicitly stated realm (user domain), so the users do not have to provide proper ISP domain name in the user name.
 * `require_message_auth` - (Optional) Type: `string`. Specifies if Message-Authenticator attributes are required.
-* `reset_status` - (Read-only) Type: `string`.
-* `secret` - (Optional) Type: `string`. The shared secret used to access the RADIUS server. **Sensitive.**
+* `secret` - (Optional, Sensitive) Type: `string`. The shared secret used to access the RADIUS server.
 * `service` - (Optional) Type: `string`. Router services that will use this RADIUS server: hotspot - HotSpot authentication service login - router's local user authentication ppp - Point-to-Point clients authentication wireless - wireless client authentication dhcp - DHCP protocol client authentication (client's MAC address is sent as User-Name) ipsec - ipsec client authentification dot1x - dot1x authentification
 * `src_address` - (Optional) Type: `string`. Source IP/IPv6 address of the packets sent to the RADIUS server
-* `timeout` - (Optional) Type: `int`. Timeout after which the request should be resent.
-* `udp` - (Read-only) Type: `string`.
+* `timeout` - (Optional) Type: `string`. Timeout after which the request should be resent.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `radsec` - (Read-only) Type: `string`. RouterOS `radsec`.
+* `reset_status` - (Read-only) Type: `string`. RouterOS `reset-status`.
+* `udp` - (Read-only) Type: `string`. RouterOS `udp`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -85,7 +78,4 @@ terraform import routeros_radius.example '*3'
 
 # Named router
 terraform import routeros_radius.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_radius.example 'home/my-resource-name'
 ```

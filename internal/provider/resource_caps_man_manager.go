@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &CapsManManagerResource{}
 	_ resource.ResourceWithImportState = &CapsManManagerResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type CapsManManagerResource struct {
@@ -53,34 +50,34 @@ func (r *CapsManManagerResource) Configure(_ context.Context, req resource.Confi
 
 func (r *CapsManManagerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/caps-man/manager`.",
+		Description: "Manages the RouterOS `/caps-man/manager` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ca_certificate": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ca-certificate`.",
 			},
 			"certificate": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `certificate`.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"package_path": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `package-path`.",
 			},
 			"require_peer_certificate": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `require-peer-certificate`.",
 			},
 			"upgrade_policy": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `upgrade-policy`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -189,7 +186,6 @@ func capsManManagerUpsert(ctx context.Context, reg *client.Registry, plan, state
 func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManagerModel) {
 	_ = ctx
 	if v, ok := obj["ca-certificate"]; ok {
-		_ = v
 		if v != "" {
 			m.CACertificate = types.StringValue(v)
 		} else {
@@ -197,7 +193,6 @@ func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManag
 		}
 	}
 	if v, ok := obj["certificate"]; ok {
-		_ = v
 		if v != "" {
 			m.Certificate = types.StringValue(v)
 		} else {
@@ -205,7 +200,6 @@ func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManag
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -215,7 +209,6 @@ func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManag
 		}
 	}
 	if v, ok := obj["package-path"]; ok {
-		_ = v
 		if v != "" {
 			m.PackagePath = types.StringValue(v)
 		} else {
@@ -223,7 +216,6 @@ func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManag
 		}
 	}
 	if v, ok := obj["require-peer-certificate"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.RequirePeerCertificate = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -233,7 +225,6 @@ func capsManManagerApply(ctx context.Context, obj client.Object, m *CapsManManag
 		}
 	}
 	if v, ok := obj["upgrade-policy"]; ok {
-		_ = v
 		if v != "" {
 			m.UpgradePolicy = types.StringValue(v)
 		} else {

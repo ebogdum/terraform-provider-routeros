@@ -6,5 +6,4 @@ resource "routeros_routing_table" "table_example" {
   # Optional attributes (uncomment as needed):
   # fib = false
   # name = "tf-example"
-  # used = false
 }

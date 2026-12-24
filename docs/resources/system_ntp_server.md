@@ -2,7 +2,7 @@
 subcategory: "NTP"
 page_title: "RouterOS: routeros_system_ntp_server"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/system/ntp/server` menu.
 ---
 
 # Resource: routeros_system_ntp_server
@@ -32,25 +32,26 @@ resource "routeros_system_ntp_server" "server_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `auth_key` - (Optional) Type: `string`. **Sensitive.**
-* `broadcast` - (Optional) Type: `bool`.
-* `broadcast_addresses` - (Optional) Type: `string`.
-* `enabled` - (Optional) Type: `bool`.
-* `local_clock_stratum` - (Optional) Type: `int`.
-* `manycast` - (Optional) Type: `bool`.
-* `multicast` - (Optional) Type: `bool`.
-* `use_local_clock` - (Optional) Type: `bool`.
-* `vrf` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `auth_key` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `broadcast` - (Optional) Type: `bool`. RouterOS `broadcast`.
+* `broadcast_addresses` - (Optional) Type: `string`. RouterOS `broadcast-addresses`.
+* `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
+* `local_clock_stratum` - (Optional) Type: `number`. RouterOS `local-clock-stratum`.
+* `manycast` - (Optional) Type: `bool`. RouterOS `manycast`.
+* `multicast` - (Optional) Type: `bool`. RouterOS `multicast`.
+* `use_local_clock` - (Optional) Type: `bool`. RouterOS `use-local-clock`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_ntp_server.this 'home'

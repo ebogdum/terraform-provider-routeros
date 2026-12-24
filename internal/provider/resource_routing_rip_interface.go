@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingRipInterfaceResource{}
 	_ resource.ResourceWithImportState = &RoutingRipInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingRipInterfaceResource struct {
@@ -33,7 +29,7 @@ type RoutingRipInterfaceModel struct {
 	Cost            types.String `tfsdk:"cost"`
 	Disabled        types.Bool   `tfsdk:"disabled"`
 	Instance        types.String `tfsdk:"instance"`
-	Interfaces      types.String `tfsdk:"interfaces"`
+	Interfaces      csvSetValue  `tfsdk:"interfaces"`
 	KeyChain        types.String `tfsdk:"key_chain"`
 	Mode            types.String `tfsdk:"mode"`
 	Name            types.String `tfsdk:"name"`
@@ -61,78 +57,79 @@ func (r *RoutingRipInterfaceResource) Configure(_ context.Context, req resource.
 
 func (r *RoutingRipInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Discovered; needs rip instance",
+		Description: "Manages the RouterOS `/routing/rip/interface` menu. Manages one existing interface, selected by `name`. RouterOS creates the rows.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cost`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"instance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"key_chain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `key-chain`.",
 			},
 			"mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mode`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"poison_reverse": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `poison-reverse`.",
 			},
 			"source_addresses": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `source-addresses`.",
 			},
 			"split_horizon": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `split-horizon`.",
 			},
 			"use_bfd": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-bfd`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -185,7 +182,7 @@ func (r *RoutingRipInterfaceResource) Create(ctx context.Context, req resource.C
 	if !(plan.UseBfd.IsNull() || plan.UseBfd.IsUnknown()) {
 		body["use-bfd"] = plan.UseBfd.ValueString()
 	}
-	obj, err := c.Add(ctx, "/routing/rip/interface", body)
+	obj, err := adoptRow(ctx, c, "/routing/rip/interface", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /routing/rip/interface failed", err.Error())
 		return
@@ -283,19 +280,7 @@ func (r *RoutingRipInterfaceResource) Update(ctx context.Context, req resource.U
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *RoutingRipInterfaceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state RoutingRipInterfaceModel
-	if diags := req.State.Get(ctx, &state); diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
-	c := pickClient(r.reg, state.Router, &resp.Diagnostics)
-	if c == nil {
-		return
-	}
-	if err := c.Remove(ctx, "/routing/rip/interface", state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Delete /routing/rip/interface failed", err.Error())
-	}
+func (r *RoutingRipInterfaceResource) Delete(_ context.Context, _ resource.DeleteRequest, _ *resource.DeleteResponse) {
 }
 
 func (r *RoutingRipInterfaceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -321,6 +306,10 @@ func (r *RoutingRipInterfaceResource) ImportState(ctx context.Context, req resou
 	}
 	if len(rows) == 0 {
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/rip/interface matches %q", id))
+		return
+	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
@@ -361,9 +350,9 @@ func routingRipInterfaceApply(ctx context.Context, obj client.Object, m *Routing
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["key-chain"]; ok {
@@ -392,7 +381,6 @@ func routingRipInterfaceApply(ctx context.Context, obj client.Object, m *Routing
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {

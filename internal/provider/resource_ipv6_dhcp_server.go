@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &IPV6DHCPServerResource{}
 	_ resource.ResourceWithImportState = &IPV6DHCPServerResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPV6DHCPServerResource struct {
@@ -42,9 +38,9 @@ type IPV6DHCPServerModel struct {
 	BindingScript       types.String `tfsdk:"binding_script"`
 	AllowDualStackQueue types.String `tfsdk:"allow_dual_stack_queue"`
 	AddressPool         types.String `tfsdk:"address_pool"`
-	AddressLists        types.String `tfsdk:"address_lists"`
+	AddressLists        csvSetValue  `tfsdk:"address_lists"`
 	Comment             types.String `tfsdk:"comment"`
-	DHCPOption          types.String `tfsdk:"dhcp_option"`
+	DHCPOption          csvSetValue  `tfsdk:"dhcp_option"`
 	Disabled            types.Bool   `tfsdk:"disabled"`
 	Interface           types.String `tfsdk:"interface"`
 	LeaseTime           types.String `tfsdk:"lease_time"`
@@ -68,11 +64,11 @@ func (r *IPV6DHCPServerResource) Configure(_ context.Context, req resource.Confi
 
 func (r *IPV6DHCPServerResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ipv6/dhcp-server`.",
+		Description: "Manages the RouterOS `/ipv6/dhcp-server` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"use_reconfigure": schema.StringAttribute{
@@ -136,6 +132,7 @@ func (r *IPV6DHCPServerResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Description: "RouterOS `address-pool`.",
 			},
 			"address_lists": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `address-lists`.",
@@ -146,9 +143,10 @@ func (r *IPV6DHCPServerResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Description: "Free-form comment.",
 			},
 			"dhcp_option": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-option`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -157,21 +155,21 @@ func (r *IPV6DHCPServerResource) Schema(_ context.Context, _ resource.SchemaRequ
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"lease_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lease-time`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -404,6 +402,10 @@ func (r *IPV6DHCPServerResource) ImportState(ctx context.Context, req resource.I
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ipv6/dhcp-server matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -478,9 +480,9 @@ func iPV6DHCPServerApply(ctx context.Context, obj client.Object, m *IPV6DHCPServ
 		m.AddressPool = types.StringNull()
 	}
 	if v, ok := obj["address-lists"]; ok && v != "" {
-		m.AddressLists = types.StringValue(v)
+		m.AddressLists = newCSVSetValue(v)
 	} else {
-		m.AddressLists = types.StringNull()
+		m.AddressLists = newCSVSetNull()
 	}
 	if v, ok := obj["comment"]; ok {
 		if v != "" {
@@ -491,9 +493,9 @@ func iPV6DHCPServerApply(ctx context.Context, obj client.Object, m *IPV6DHCPServ
 	}
 	if v, ok := obj["dhcp-option"]; ok {
 		if v != "" {
-			m.DHCPOption = types.StringValue(v)
+			m.DHCPOption = newCSVSetValue(v)
 		} else {
-			m.DHCPOption = types.StringNull()
+			m.DHCPOption = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["disabled"]; ok {

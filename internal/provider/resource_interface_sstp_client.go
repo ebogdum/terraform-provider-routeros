@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceSSTPClientResource{}
 	_ resource.ResourceWithImportState = &InterfaceSSTPClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceSSTPClientResource struct {
@@ -33,13 +29,13 @@ type InterfaceSSTPClientModel struct {
 	VerifyServerAddressFromCertificate types.String `tfsdk:"verify_server_address_from_certificate"`
 	TlsVersion                         types.String `tfsdk:"tls_version"`
 	ProxyPort                          types.String `tfsdk:"proxy_port"`
-	Port                               types.String `tfsdk:"port"`
+	Port                               csvSetValue  `tfsdk:"port"`
 	Pfs                                types.String `tfsdk:"pfs"`
 	HttpProxy                          types.String `tfsdk:"http_proxy"`
 	Ciphers                            types.String `tfsdk:"ciphers"`
 	AddSni                             types.String `tfsdk:"add_sni"`
 	AddDefaultRoute                    types.String `tfsdk:"add_default_route"`
-	Authentication                     types.String `tfsdk:"authentication"`
+	Authentication                     csvSetValue  `tfsdk:"authentication"`
 	Certificate                        types.String `tfsdk:"certificate"`
 	Comment                            types.String `tfsdk:"comment"`
 	ConnectTo                          types.String `tfsdk:"connect_to"`
@@ -74,11 +70,11 @@ func (r *InterfaceSSTPClientResource) Configure(_ context.Context, req resource.
 
 func (r *InterfaceSSTPClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/sstp-client`.",
+		Description: "Manages the RouterOS `/interface/sstp-client` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"verify_server_address_from_certificate": schema.StringAttribute{
@@ -97,6 +93,7 @@ func (r *InterfaceSSTPClientResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `proxy-port`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `port`.",
@@ -127,14 +124,15 @@ func (r *InterfaceSSTPClientResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `add-default-route`.",
 			},
 			"authentication": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication`.",
 			},
 			"certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `certificate`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -143,17 +141,17 @@ func (r *InterfaceSSTPClientResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"connect_to": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `connect-to`.",
 			},
 			"default_route_distance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-distance`.",
 			},
 			"dial_on_demand": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dial-on-demand`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -163,51 +161,51 @@ func (r *InterfaceSSTPClientResource) Schema(_ context.Context, _ resource.Schem
 			"keepalive_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keepalive-timeout`.",
 			},
 			"max_mru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mru`.",
 			},
 			"max_mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mtu`.",
 			},
 			"mrru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mrru`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"user": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"verify_server_certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `verify-server-certificate`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -476,6 +474,10 @@ func (r *InterfaceSSTPClientResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/sstp-client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -505,9 +507,9 @@ func interfaceSSTPClientApply(ctx context.Context, obj client.Object, m *Interfa
 		m.ProxyPort = types.StringNull()
 	}
 	if v, ok := obj["port"]; ok && v != "" {
-		m.Port = types.StringValue(v)
+		m.Port = newCSVSetValue(v)
 	} else {
-		m.Port = types.StringNull()
+		m.Port = newCSVSetNull()
 	}
 	if v, ok := obj["pfs"]; ok && v != "" {
 		m.Pfs = types.StringValue(v)
@@ -536,9 +538,9 @@ func interfaceSSTPClientApply(ctx context.Context, obj client.Object, m *Interfa
 	}
 	if v, ok := obj["authentication"]; ok {
 		if v != "" {
-			m.Authentication = types.StringValue(v)
+			m.Authentication = newCSVSetValue(v)
 		} else {
-			m.Authentication = types.StringNull()
+			m.Authentication = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["certificate"]; ok {

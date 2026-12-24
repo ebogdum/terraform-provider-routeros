@@ -2,12 +2,14 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_logging_action"
 description: |-
-  RouterOS rejects hyphens AND underscores in action names on some 7.x versions; not portable.
+  Manages the RouterOS `/system/logging/action` menu.
 ---
 
 # Resource: routeros_system_logging_action
 
-RouterOS rejects hyphens AND underscores in action names on some 7.x versions; not portable.
+Manages the RouterOS `/system/logging/action` menu.
+
+Some RouterOS versions refuse hyphens and underscores in `name`.
 
 ## Example Usage
 
@@ -39,43 +41,44 @@ resource "routeros_system_logging_action" "action_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `add_topics_string` - (Optional) Type: `string`. RouterOS `add-topics-string`.
 * `cef_event_delimiter` - (Optional) Type: `string`. RouterOS `cef-event-delimiter`.
 * `check_certificate` - (Optional) Type: `string`. RouterOS `check-certificate`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `disk_file_count` - (Optional) Type: `int`.
-* `disk_file_name` - (Optional) Type: `string`.
-* `disk_lines_per_file` - (Optional) Type: `int`.
-* `disk_stop_on_full` - (Optional) Type: `bool`.
+* `disk_file_count` - (Optional) Type: `number`. RouterOS `disk-file-count`.
+* `disk_file_name` - (Optional) Type: `string`. RouterOS `disk-file-name`.
+* `disk_lines_per_file` - (Optional) Type: `number`. RouterOS `disk-lines-per-file`.
+* `disk_stop_on_full` - (Optional) Type: `bool`. RouterOS `disk-stop-on-full`.
 * `email_cc` - (Optional) Type: `string`. RouterOS `email-cc`.
 * `email_start_tls` - (Optional) Type: `string`. RouterOS `email-start-tls`.
 * `email_to` - (Optional) Type: `string`. RouterOS `email-to`.
-* `memory_lines` - (Optional) Type: `int`.
-* `memory_stop_on_full` - (Optional) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `remember` - (Optional) Type: `bool`.
-* `remote` - (Optional) Type: `string`.
-* `remote_log_format` - (Optional) Type: `string`.
-* `remote_port` - (Optional) Type: `int`.
-* `remote_protocol` - (Optional) Type: `string`.
+* `memory_lines` - (Optional) Type: `number`. RouterOS `memory-lines`.
+* `memory_stop_on_full` - (Optional) Type: `bool`. RouterOS `memory-stop-on-full`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `remember` - (Optional) Type: `bool`. RouterOS `remember`.
+* `remote` - (Optional) Type: `string`. RouterOS `remote`.
+* `remote_log_format` - (Optional) Type: `string`. RouterOS `remote-log-format`.
+* `remote_port` - (Optional) Type: `number`. RouterOS `remote-port`.
+* `remote_protocol` - (Optional) Type: `string`. RouterOS `remote-protocol`.
 * `script` - (Optional) Type: `string`. RouterOS `script`.
-* `src_address` - (Optional) Type: `string`.
+* `src_address` - (Optional) Type: `string`. RouterOS `src-address`.
 * `syslog_facility` - (Optional) Type: `string`. RouterOS `syslog-facility`.
 * `syslog_severity` - (Optional) Type: `string`. RouterOS `syslog-severity`.
 * `syslog_time_format` - (Optional) Type: `string`. RouterOS `syslog-time-format`.
-* `target` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `target` - (Optional) Type: `string`. RouterOS `target`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -84,6 +87,6 @@ terraform import routeros_system_logging_action.example '*3'
 # Named router
 terraform import routeros_system_logging_action.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_system_logging_action.example 'home/my-resource-name'
 ```

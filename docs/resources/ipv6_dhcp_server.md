@@ -2,7 +2,7 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ipv6_dhcp_server"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/dhcp-server` menu.
 ---
 
 # Resource: routeros_ipv6_dhcp_server
@@ -30,19 +30,19 @@ resource "routeros_ipv6_dhcp_server" "dhcp_server_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `address_lists` - (Optional) Type: `string`. RouterOS `address-lists`.
 * `address_pool` - (Optional) Type: `string`. RouterOS `address-pool`.
 * `allow_dual_stack_queue` - (Optional) Type: `string`. RouterOS `allow-dual-stack-queue`.
 * `binding_script` - (Optional) Type: `string`. RouterOS `binding-script`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `dhcp_option` - (Optional) Type: `string`.
+* `dhcp_option` - (Optional) Type: `string`. RouterOS `dhcp-option`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `ignore_ia_na_bindings` - (Optional) Type: `string`. RouterOS `ignore-ia-na-bindings`.
 * `insert_queue_before` - (Optional) Type: `string`. RouterOS `insert-queue-before`.
-* `interface` - (Required) Type: `string`.
-* `lease_time` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
+* `interface` - (Required) Type: `string`. RouterOS `interface`.
+* `lease_time` - (Optional) Type: `string`. RouterOS `lease-time`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
 * `parent_queue` - (Optional) Type: `string`. RouterOS `parent-queue`.
 * `preference` - (Optional) Type: `string`. RouterOS `preference`.
 * `prefix_pool` - (Optional) Type: `string`. RouterOS `prefix-pool`.
@@ -53,12 +53,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -67,6 +68,6 @@ terraform import routeros_ipv6_dhcp_server.example '*3'
 # Named router
 terraform import routeros_ipv6_dhcp_server.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ipv6_dhcp_server.example 'home/my-resource-name'
 ```

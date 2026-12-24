@@ -2,12 +2,14 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_macsec"
 description: |-
-  MACsec needs a base interface; skipped on hardware without a suitable parent.
+  Manages the RouterOS `/interface/macsec` menu.
 ---
 
 # Resource: routeros_interface_macsec
 
-MACsec needs a base interface; skipped on hardware without a suitable parent.
+Manages the RouterOS `/interface/macsec` menu.
+
+Needs an existing base interface.
 
 ## Example Usage
 
@@ -28,24 +30,25 @@ resource "routeros_interface_macsec" "macsec_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `cak` - (Optional) Type: `string`. RouterOS `cak`.
 * `ckn` - (Optional) Type: `string`. RouterOS `ckn`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `interface` - (Optional) Type: `string`. RouterOS `interface`.
-* `mtu` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `profile` - (Optional) Type: `string`.
+* `mtu` - (Optional) Type: `string`. RouterOS `mtu`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `profile` - (Optional) Type: `string`. RouterOS `profile`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -54,6 +57,6 @@ terraform import routeros_interface_macsec.example '*3'
 # Named router
 terraform import routeros_interface_macsec.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_macsec.example 'home/my-resource-name'
 ```

@@ -2,7 +2,7 @@
 subcategory: "System & misc"
 page_title: "RouterOS: routeros_caps_man_provisioning"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/caps-man/provisioning` menu.
 ---
 
 # Resource: routeros_caps_man_provisioning
@@ -36,29 +36,30 @@ resource "routeros_caps_man_provisioning" "provisioning_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `action` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `action` - (Optional) Type: `string`. RouterOS `action`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `common_name_regexp` - (Optional) Type: `string`.
+* `common_name_regexp` - (Optional) Type: `string`. RouterOS `common-name-regexp`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `hw_supported_modes` - (Optional) Type: `string`.
-* `identity_regexp` - (Optional) Type: `string`.
-* `ip_address_ranges` - (Optional) Type: `string`.
-* `master_configuration` - (Optional) Type: `string`.
-* `name_format` - (Optional) Type: `string`.
-* `name_prefix` - (Optional) Type: `string`.
-* `radio_mac` - (Optional) Type: `string`.
-* `slave_configuration` - (Optional) Type: `string`.
-* `slave_configurations` - (Optional) Type: `string`.
+* `hw_supported_modes` - (Optional) Type: `string`. RouterOS `hw-supported-modes`.
+* `identity_regexp` - (Optional) Type: `string`. RouterOS `identity-regexp`.
+* `ip_address_ranges` - (Optional) Type: `string`. RouterOS `ip-address-ranges`.
+* `master_configuration` - (Optional) Type: `string`. RouterOS `master-configuration`.
+* `name_format` - (Optional) Type: `string`. RouterOS `name-format`.
+* `name_prefix` - (Optional) Type: `string`. RouterOS `name-prefix`.
+* `radio_mac` - (Optional) Type: `string`. RouterOS `radio-mac`.
+* `slave_configuration` - (Optional) Type: `string`. RouterOS `slave-configuration`.
+* `slave_configurations` - (Optional) Type: `string`. RouterOS `slave-configurations`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -66,7 +67,4 @@ terraform import routeros_caps_man_provisioning.example '*3'
 
 # Named router
 terraform import routeros_caps_man_provisioning.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_caps_man_provisioning.example 'home/my-resource-name'
 ```

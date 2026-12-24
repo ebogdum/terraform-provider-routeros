@@ -9,5 +9,4 @@ resource "routeros_interface_wireguard" "wireguard_example" {
   # mtu = 1420
   # name = "tf-example"
   # private_key = "REDACTED"
-  # wg_export = "replace-me"
 }

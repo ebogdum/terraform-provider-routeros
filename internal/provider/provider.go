@@ -2,16 +2,16 @@ package provider
 
 import (
 	"context"
-	"os"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/ebogdum/terraform-provider-routeros/internal/client"
+	"github.com/ebogdum/terraform-provider-routeros/internal/schemautil"
 )
 
 type rosProvider struct {
@@ -35,16 +35,18 @@ type rosProvider struct {
 //     omitting the attribute uses the router named "default", or the first
 //     router in alphabetical order if "default" isn't defined.
 //
-// The two forms can be combined: a `routers` map registers many; the loose
-// host/username/password registers (or overrides) the "default" entry.
+// The two forms can be combined: a `routers` map registers many; a loose host
+// adds the "default" entry, or fills in what routers.default leaves out.
 type rosProviderModel struct {
-	Host       types.String         `tfsdk:"host"`
-	Username   types.String         `tfsdk:"username"`
-	Password   types.String         `tfsdk:"password"`
-	CACert     types.String         `tfsdk:"ca_cert"`
-	Insecure   types.Bool           `tfsdk:"insecure"`
-	ROSVersion types.String         `tfsdk:"ros_version"`
-	Routers    map[string]routerCfg `tfsdk:"routers"`
+	Host       types.String `tfsdk:"host"`
+	Username   types.String `tfsdk:"username"`
+	Password   types.String `tfsdk:"password"`
+	CACert     types.String `tfsdk:"ca_cert"`
+	Insecure   types.Bool   `tfsdk:"insecure"`
+	ROSVersion types.String `tfsdk:"ros_version"`
+	Timeout    types.Int64  `tfsdk:"timeout"`
+	MaxRetries types.Int64  `tfsdk:"max_retries"`
+	Routers    types.Map    `tfsdk:"routers"`
 }
 
 type routerCfg struct {
@@ -86,6 +88,8 @@ func (p *rosProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *
 			"ca_cert":     schema.StringAttribute{Optional: true, Description: "Single-router CA bundle. Falls back to env ROUTEROS_CA_CERT."},
 			"insecure":    schema.BoolAttribute{Optional: true, Description: "Single-router TLS skip. Falls back to env ROUTEROS_INSECURE."},
 			"ros_version": schema.StringAttribute{Optional: true, Description: "Single-router version override. Falls back to env ROUTEROS_VERSION."},
+			"timeout":     schema.Int64Attribute{Optional: true, Description: "Seconds to wait for one request. Defaults to 90.", Validators: []validator.Int64{schemautil.IntAtLeast(1)}},
+			"max_retries": schema.Int64Attribute{Optional: true, Description: "How often a failed request is repeated. Defaults to 3; 0 turns retries off.", Validators: []validator.Int64{schemautil.IntAtLeast(0)}},
 			"routers": schema.MapNestedAttribute{
 				Optional:     true,
 				Description:  "Named routers. Resources set `router = \"<name>\"` to pick one; omitting uses `default` or the first name in sorted order.",
@@ -103,65 +107,20 @@ func (p *rosProvider) Configure(ctx context.Context, req provider.ConfigureReque
 		return
 	}
 
-	// Defer configuration if any required value is unknown (e.g. supplied by a
-	// variable that hasn't been resolved at plan time). terraform-plugin-
-	// framework will call Configure again at apply time with concrete values.
-	if data.Host.IsUnknown() || data.Username.IsUnknown() || data.Password.IsUnknown() {
+	if data.dependsOnUnknown() {
+		pending := client.NewPendingRegistry()
+		resp.DataSourceData = pending
+		resp.ResourceData = pending
+		resp.EphemeralResourceData = pending
+		if req.ClientCapabilities.DeferralAllowed {
+			resp.Deferred = &provider.Deferred{Reason: provider.DeferredReasonProviderConfigUnknown}
+		}
 		return
 	}
-	for _, r := range data.Routers {
-		if r.Host.IsUnknown() || r.Username.IsUnknown() || r.Password.IsUnknown() {
-			return
-		}
-	}
-
-	configs := map[string]client.Config{}
-	for name, r := range data.Routers {
-		if r.Host.ValueString() == "" {
-			resp.Diagnostics.AddAttributeError(pathRouters.AtMapKey(name).AtName("host"),
-				"router host required",
-				"every entry under `routers` must set host")
-			continue
-		}
-		if r.Username.ValueString() == "" {
-			resp.Diagnostics.AddAttributeError(pathRouters.AtMapKey(name).AtName("username"),
-				"router username required",
-				"every entry under `routers` must set username")
-			continue
-		}
-		configs[name] = client.Config{
-			Host:       r.Host.ValueString(),
-			Username:   r.Username.ValueString(),
-			Password:   r.Password.ValueString(),
-			CACertPEM:  r.CACert.ValueString(),
-			Insecure:   r.Insecure.ValueBool(),
-			ROSVersion: r.ROSVersion.ValueString(),
-		}
-	}
+	configs := data.clientConfigs(ctx, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	// Single-router back-compat: derive a "default" entry from the loose
-	// attributes and the env. If `routers` also defines "default", the loose
-	// values override only the empty fields of the explicit definition.
-	loose := client.Config{
-		Host:       firstNonEmpty(data.Host.ValueString(), os.Getenv("ROUTEROS_HOST")),
-		Username:   firstNonEmpty(data.Username.ValueString(), os.Getenv("ROUTEROS_USER")),
-		Password:   firstNonEmpty(data.Password.ValueString(), os.Getenv("ROUTEROS_PASSWORD")),
-		CACertPEM:  firstNonEmpty(data.CACert.ValueString(), os.Getenv("ROUTEROS_CA_CERT")),
-		Insecure:   data.Insecure.ValueBool() || strings.EqualFold(os.Getenv("ROUTEROS_INSECURE"), "true"),
-		ROSVersion: firstNonEmpty(data.ROSVersion.ValueString(), os.Getenv("ROUTEROS_VERSION")),
-	}
-	if loose.Host != "" {
-		existing, has := configs["default"]
-		if !has {
-			configs["default"] = loose
-		} else {
-			configs["default"] = mergeConfig(existing, loose)
-		}
-	}
-
 	if len(configs) == 0 {
 		resp.Diagnostics.AddError(
 			"No RouterOS routers configured",

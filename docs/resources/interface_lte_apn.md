@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_lte_apn"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/lte/apn` menu.
 ---
 
 # Resource: routeros_interface_lte_apn
@@ -33,32 +33,33 @@ resource "routeros_interface_lte_apn" "apn_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `add_default_route` - (Optional) Type: `bool`.
-* `apn` - (Required) Type: `string`.
-* `authentication` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `add_default_route` - (Optional) Type: `bool`. RouterOS `add-default-route`.
+* `apn` - (Required) Type: `string`. RouterOS `apn`.
+* `authentication` - (Optional) Type: `string`. RouterOS `authentication`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `default_route_distance` - (Optional) Type: `int`.
-* `ip_type` - (Optional) Type: `string`.
+* `default_route_distance` - (Optional) Type: `number`. RouterOS `default-route-distance`.
+* `ip_type` - (Optional) Type: `string`. RouterOS `ip-type`.
 * `ipv6_interface` - (Optional) Type: `string`. RouterOS `ipv6-interface`.
-* `name` - (Required) Type: `string`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
 * `passthrough_interface` - (Optional) Type: `string`. RouterOS `passthrough-interface`.
 * `passthrough_mac` - (Optional) Type: `string`. RouterOS `passthrough-mac`.
 * `passthrough_subnet_size` - (Optional) Type: `string`. RouterOS `passthrough-subnet-size`.
-* `password` - (Optional) Type: `string`. RouterOS `password`. **Sensitive.**
-* `use_network_apn` - (Optional) Type: `bool`.
-* `use_peer_dns` - (Optional) Type: `bool`.
+* `password` - (Optional, Sensitive) Type: `string`. RouterOS `password`. **Sensitive.**
+* `use_network_apn` - (Optional) Type: `bool`. RouterOS `use-network-apn`.
+* `use_peer_dns` - (Optional) Type: `bool`. RouterOS `use-peer-dns`.
 * `user` - (Optional) Type: `string`. RouterOS `user`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -67,6 +68,6 @@ terraform import routeros_interface_lte_apn.example '*3'
 # Named router
 terraform import routeros_interface_lte_apn.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_lte_apn.example 'home/my-resource-name'
 ```

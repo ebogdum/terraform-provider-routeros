@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &CertificateSettingsResource{}
 	_ resource.ResourceWithImportState = &CertificateSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type CertificateSettingsResource struct {
@@ -52,32 +49,32 @@ func (r *CertificateSettingsResource) Configure(_ context.Context, req resource.
 
 func (r *CertificateSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/certificate/settings`.",
+		Description: "Manages the RouterOS `/certificate/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"builtin_trust_store": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `builtin-trust-store`.",
 			},
 			"crl_download": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `crl-download`.",
 			},
 			"crl_store": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `crl-store`.",
 			},
 			"crl_use": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `crl-use`.",
 			},
 			"current_defaults": schema.ListAttribute{Optional: true, Computed: true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `current-defaults`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -183,7 +180,6 @@ func certificateSettingsUpsert(ctx context.Context, reg *client.Registry, plan, 
 func certificateSettingsApply(ctx context.Context, obj client.Object, m *CertificateSettingsModel) {
 	_ = ctx
 	if v, ok := obj["builtin-trust-store"]; ok {
-		_ = v
 		if v != "" {
 			m.BuiltinTrustStore = types.StringValue(v)
 		} else {
@@ -191,7 +187,6 @@ func certificateSettingsApply(ctx context.Context, obj client.Object, m *Certifi
 		}
 	}
 	if v, ok := obj["crl-download"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.CrlDownload = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -201,7 +196,6 @@ func certificateSettingsApply(ctx context.Context, obj client.Object, m *Certifi
 		}
 	}
 	if v, ok := obj["crl-store"]; ok {
-		_ = v
 		if v != "" {
 			m.CrlStore = types.StringValue(v)
 		} else {
@@ -209,7 +203,6 @@ func certificateSettingsApply(ctx context.Context, obj client.Object, m *Certifi
 		}
 	}
 	if v, ok := obj["crl-use"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.CrlUse = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -219,7 +212,6 @@ func certificateSettingsApply(ctx context.Context, obj client.Object, m *Certifi
 		}
 	}
 	if v, ok := obj["current-defaults"]; ok {
-		_ = v
 		m.CurrentDefaults = decodeStringList(ctx, v)
 	}
 }

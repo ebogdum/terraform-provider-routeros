@@ -2,26 +2,22 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_ssh_keys"
 description: |-
-  SSH key import requires a real key file already uploaded to /file. Skipped from automated acc tests.
+  Manages the RouterOS `/user/ssh-keys` menu.
 ---
 
 # Resource: routeros_user_ssh_keys
 
-SSH key import requires a real key file already uploaded to /file. Skipped from automated acc tests.
+Manages the RouterOS `/user/ssh-keys` menu.
+
+Set `user` to the owner of the key and `key` to the public key.
 
 ## Example Usage
 
 ```terraform
 resource "routeros_user_ssh_keys" "ssh_keys_example" {
   # router = "my-router"  # which router to target; omit for the default
-  comment = "managed by terraform"
-  disabled = false
-
-  # Optional attributes (uncomment as needed):
-  # import_ssh_key = "REDACTED"
-  # key = "replace-me"
-  # newk = "replace-me"
-  # oldk = "replace-me"
+  user = "admin"
+  key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f admin@laptop"
 }
 ```
 
@@ -29,27 +25,28 @@ resource "routeros_user_ssh_keys" "ssh_keys_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `bits` - (Read-only) Type: `int`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `fingerprint` - (Read-only) Type: `string`.
-* `import_ssh_key` - (Optional) Type: `string`.
-* `info` - (Read-only) Type: `string`.
-* `key` - (Optional) Type: `string`. **Sensitive.**
-* `key_type` - (Read-only) Type: `string`.
-* `newk` - (Optional) Type: `string`.
-* `oldk` - (Optional) Type: `string`.
-* `user` - (Read-only) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `comment` - (Optional) Type: `string`. Free-form comment. RouterOS cannot change it later, so a new comment replaces the resource.
+* `key` - (Optional, Sensitive) Type: `string`. Public key in OpenSSH form (`ssh-ed25519 AAAA... comment`). Required to create the resource. RouterOS never returns it. A changed key replaces the resource.
+* `user` - (Required) Type: `string`. User who signs in with this key.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `bits` - (Read-only) Type: `number`. RouterOS `bits`.
+* `disabled` - (Read-only) Type: `bool`. Whether the entry is disabled.
+* `fingerprint` - (Read-only) Type: `string`. RouterOS `fingerprint`.
+* `import_ssh_key` - (Read-only) Type: `string`. RouterOS `import-ssh-key`.
+* `info` - (Read-only) Type: `string`. RouterOS `info`.
+* `key_type` - (Read-only) Type: `string`. RouterOS `key-type`.
+* `newk` - (Read-only) Type: `string`. RouterOS `newk`.
+* `oldk` - (Read-only) Type: `string`. RouterOS `oldk`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -57,7 +54,4 @@ terraform import routeros_user_ssh_keys.example '*3'
 
 # Named router
 terraform import routeros_user_ssh_keys.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_user_ssh_keys.example 'home/my-resource-name'
 ```

@@ -2,12 +2,12 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_option_sets"
 description: |-
-  Sets reference existing /ip/dhcp-server/option entries; skipped from automated acc tests.
+  Reads the RouterOS `/ip/dhcp-server/option/sets` menu.
 ---
 
 # Data Source: routeros_ip_dhcp_server_option_sets
 
-Sets reference existing /ip/dhcp-server/option entries; skipped from automated acc tests.
+Reads the RouterOS `/ip/dhcp-server/option/sets` menu.
 
 ## Example Usage
 
@@ -23,13 +23,12 @@ data "routeros_ip_dhcp_server_option_sets" "sets_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

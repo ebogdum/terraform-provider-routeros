@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &SystemUpsResource{}
 	_ resource.ResourceWithImportState = &SystemUpsResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemUpsResource struct {
@@ -55,7 +51,7 @@ type SystemUpsModel struct {
 	OnLine                types.Bool    `tfsdk:"on_line"`
 	OuputVoltage          types.String  `tfsdk:"ouput_voltage"`
 	Overload              types.Bool    `tfsdk:"overload"`
-	Port                  types.String  `tfsdk:"port"`
+	Port                  csvSetValue   `tfsdk:"port"`
 	ReplaceBattery        types.Bool    `tfsdk:"replace_battery"`
 	RunTimeLeft           durationValue `tfsdk:"run_time_left"`
 	SerialNumber          types.String  `tfsdk:"serial_number"`
@@ -83,11 +79,11 @@ func (r *SystemUpsResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *SystemUpsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/system/ups`.",
+		Description: "Manages the RouterOS `/system/ups` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"alarm_setting": schema.StringAttribute{
@@ -98,16 +94,16 @@ func (r *SystemUpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"battery_charge": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `battery-charge`.",
 			},
 			"battery_voltage": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `battery-voltage`.",
 			},
 			"beep": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `beep`.",
 			},
 			"check_capabilities": schema.StringAttribute{
 				Optional:    true,
@@ -126,27 +122,27 @@ func (r *SystemUpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"frequency": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `frequency`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"line_voltage": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `line-voltage`.",
 			},
 			"load": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `load`.",
 			},
 			"low_battery": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `low-battery`.",
 			},
 			"manufacture_date": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `manufacture-date`.",
 			},
 			"min_runtime": schema.StringAttribute{
 				Optional:    true,
@@ -155,21 +151,21 @@ func (r *SystemUpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"model": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `model`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nominal_battery_voltage": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nominal-battery-voltage`.",
 			},
 			"offline_after": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `offline-after`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"offline_time": schema.StringAttribute{
@@ -179,63 +175,64 @@ func (r *SystemUpsResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"on_battery": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-battery`.",
 			},
 			"on_line": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `on-line`.",
 			},
 			"ouput_voltage": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ouput-voltage`.",
 			},
 			"overload": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `overload`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Communication port of the router.",
 			},
 			"replace_battery": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `replace-battery`.",
 			},
 			"run_time_left": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `run-time-left`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"serial_number": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `serial-number`.",
 			},
 			"smart_boost": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smart-boost`.",
 			},
 			"smart_trim": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smart-trim`.",
 			},
 			"temperature": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `temperature`.",
 			},
 			"transfer_cause": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `transfer-cause`.",
 			},
 			"version": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `version`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -408,6 +405,10 @@ func (r *SystemUpsResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/ups matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -429,7 +430,6 @@ func systemUpsApply(ctx context.Context, obj client.Object, m *SystemUpsModel) {
 		}
 	}
 	if v, ok := obj["battery-charge"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BatteryCharge = types.Int64Value(n)
 		} else {
@@ -476,7 +476,6 @@ func systemUpsApply(ctx context.Context, obj client.Object, m *SystemUpsModel) {
 		}
 	}
 	if v, ok := obj["frequency"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Frequency = types.Int64Value(n)
 		} else {
@@ -502,7 +501,6 @@ func systemUpsApply(ctx context.Context, obj client.Object, m *SystemUpsModel) {
 		}
 	}
 	if v, ok := obj["load"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Load = types.Int64Value(n)
 		} else {
@@ -549,7 +547,6 @@ func systemUpsApply(ctx context.Context, obj client.Object, m *SystemUpsModel) {
 		}
 	}
 	if v, ok := obj["nominal-battery-voltage"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.NominalBatteryVoltage = types.Int64Value(n)
 		} else {
@@ -608,9 +605,9 @@ func systemUpsApply(ctx context.Context, obj client.Object, m *SystemUpsModel) {
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["replace-battery"]; ok {

@@ -16,10 +16,8 @@ Covers:
   - srcnat: masquerade outbound traffic
   - dstnat: forward TCP/443 from the WAN interface to a LAN host
   - a growable trusted-sources address list
-  - position-based deterministic ordering (chain stays in this order across
-    destroy/recreate)
-  - lockout_ack = true on every drop rule, required by the provider's
-    lockout safety guard
+  - rules in a fixed order, set with `position`
+  - lockout_ack = true on the drop rules, so the lockout guard lets them through
 
 Apply:
   terraform apply \
@@ -40,10 +38,8 @@ Apply:
 #   - srcnat: masquerade outbound traffic
 #   - dstnat: forward TCP/443 from the WAN interface to a LAN host
 #   - a growable trusted-sources address list
-#   - position-based deterministic ordering (chain stays in this order across
-#     destroy/recreate)
-#   - lockout_ack = true on every drop rule, required by the provider's
-#     lockout safety guard
+#   - rules in a fixed order, set with `position`
+#   - lockout_ack = true on the drop rules, so the lockout guard lets them through
 #
 # Apply:
 #   terraform apply \

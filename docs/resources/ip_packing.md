@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_packing"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/packing` menu.
 ---
 
 # Resource: routeros_ip_packing
@@ -24,21 +24,22 @@ resource "routeros_ip_packing" "packing_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `aggregated_size` - (Optional) Type: `string`. RouterOS `aggregated-size`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `interface` - (Required) Type: `string`.
+* `interface` - (Required) Type: `string`. RouterOS `interface`.
 * `packing` - (Optional) Type: `string`. RouterOS `packing`.
 * `unpacking` - (Optional) Type: `string`. RouterOS `unpacking`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -46,7 +47,4 @@ terraform import routeros_ip_packing.example '*3'
 
 # Named router
 terraform import routeros_ip_packing.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ip_packing.example 'home/my-resource-name'
 ```

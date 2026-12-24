@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPTrafficFlowResource{}
 	_ resource.ResourceWithImportState = &IPTrafficFlowResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPTrafficFlowResource struct {
@@ -34,7 +31,7 @@ type IPTrafficFlowModel struct {
 	CacheEntries        types.String  `tfsdk:"cache_entries"`
 	Enabled             types.Bool    `tfsdk:"enabled"`
 	InactiveFlowTimeout durationValue `tfsdk:"inactive_flow_timeout"`
-	Interfaces          types.String  `tfsdk:"interfaces"`
+	Interfaces          csvSetValue   `tfsdk:"interfaces"`
 	PacketSampling      types.Bool    `tfsdk:"packet_sampling"`
 	SamplingInterval    types.Int64   `tfsdk:"sampling_interval"`
 	SamplingSpace       types.Int64   `tfsdk:"sampling_space"`
@@ -57,11 +54,11 @@ func (r *IPTrafficFlowResource) Configure(_ context.Context, req resource.Config
 
 func (r *IPTrafficFlowResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/traffic-flow`.",
+		Description: "Manages the RouterOS `/ip/traffic-flow` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"active_flow_timeout": schema.StringAttribute{
@@ -73,14 +70,16 @@ func (r *IPTrafficFlowResource) Schema(_ context.Context, _ resource.SchemaReque
 				Description: "Number of flows which can be in router's memory simultaneously.",
 			},
 			"enabled": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"inactive_flow_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
 				Description: "How long to keep the flow active, if it is idle. If a connection does not see any packet within this timeout, then traffic-flow will send a packet out as a new flow. If this timeout is too small it can create a significant amount of flows and overflow the buffer.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
-			"interfaces": schema.StringAttribute{Optional: true, Computed: true,
+			"interfaces": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
 				Description: "Names of those interfaces will be used to gather statistics for traffic-flow. To specify more than one interface, separate them with a comma.",
 			},
 			"packet_sampling": schema.BoolAttribute{Optional: true, Computed: true,
@@ -93,8 +92,8 @@ func (r *IPTrafficFlowResource) Schema(_ context.Context, _ resource.SchemaReque
 				Description: "The number of packets that are consecutively omitted.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -209,7 +208,6 @@ func iPTrafficFlowUpsert(ctx context.Context, reg *client.Registry, plan, state 
 func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlowModel) {
 	_ = ctx
 	if v, ok := obj["active-flow-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.ActiveFlowTimeout = newDurationValue(v)
 		} else {
@@ -217,7 +215,6 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["cache-entries"]; ok {
-		_ = v
 		if v != "" {
 			m.CacheEntries = types.StringValue(v)
 		} else {
@@ -225,7 +222,6 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Enabled = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -235,7 +231,6 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["inactive-flow-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.InactiveFlowTimeout = newDurationValue(v)
 		} else {
@@ -243,15 +238,13 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["interfaces"]; ok {
-		_ = v
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["packet-sampling"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.PacketSampling = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -261,7 +254,6 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["sampling-interval"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SamplingInterval = types.Int64Value(n)
 		} else {
@@ -269,7 +261,6 @@ func iPTrafficFlowApply(ctx context.Context, obj client.Object, m *IPTrafficFlow
 		}
 	}
 	if v, ok := obj["sampling-space"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SamplingSpace = types.Int64Value(n)
 		} else {

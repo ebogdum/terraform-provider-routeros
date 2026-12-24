@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_tftp"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/ip/tftp` menu.
 ---
 
 # Data Source: routeros_ip_tftp
 
-Manages the RouterOS `/ip/tftp` menu.
+Reads the RouterOS `/ip/tftp` menu.
 
 ## Example Usage
 
@@ -23,21 +23,12 @@ data "routeros_ip_tftp" "tftp_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `allow` - (Optional) Type: `bool`. Default: `1`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `ip_addresses` - (Optional) Type: `string`.
-* `read_only` - (Optional) Type: `bool`. Default: `1`.
-* `real_filename` - (Optional) Type: `string`.
-* `req_filename` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `hits` - Type: `int`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

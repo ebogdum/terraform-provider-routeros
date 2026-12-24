@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecSettingsResource{}
 	_ resource.ResourceWithImportState = &IPIpsecSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPIpsecSettingsResource struct {
@@ -53,30 +50,30 @@ func (r *IPIpsecSettingsResource) Configure(_ context.Context, req resource.Conf
 
 func (r *IPIpsecSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/ipsec/settings`.",
+		Description: "Manages the RouterOS `/ip/ipsec/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accounting`.",
 			},
 			"ddos_cookie_threshold": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ddos-cookie-threshold`.",
 			},
 			"interim_update": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"xauth_use_radius": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `xauth-use-radius`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -179,7 +176,6 @@ func iPIpsecSettingsUpsert(ctx context.Context, reg *client.Registry, plan, stat
 func iPIpsecSettingsApply(ctx context.Context, obj client.Object, m *IPIpsecSettingsModel) {
 	_ = ctx
 	if v, ok := obj["accounting"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Accounting = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -189,7 +185,6 @@ func iPIpsecSettingsApply(ctx context.Context, obj client.Object, m *IPIpsecSett
 		}
 	}
 	if v, ok := obj["ddos-cookie-threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DdosCookieThreshold = types.Int64Value(n)
 		} else {
@@ -197,7 +192,6 @@ func iPIpsecSettingsApply(ctx context.Context, obj client.Object, m *IPIpsecSett
 		}
 	}
 	if v, ok := obj["interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = newDurationValue(v)
 		} else {
@@ -205,7 +199,6 @@ func iPIpsecSettingsApply(ctx context.Context, obj client.Object, m *IPIpsecSett
 		}
 	}
 	if v, ok := obj["xauth-use-radius"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.XauthUseRADIUS = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

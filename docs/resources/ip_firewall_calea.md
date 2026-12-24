@@ -2,12 +2,14 @@
 subcategory: "Firewall"
 page_title: "RouterOS: routeros_ip_firewall_calea"
 description: |-
-  IP firewall CALEA creates a session that drops the management connection on CHR. Skipped.
+  Manages the RouterOS `/ip/firewall/calea` menu.
 ---
 
 # Resource: routeros_ip_firewall_calea
 
-IP firewall CALEA creates a session that drops the management connection on CHR. Skipped.
+Manages the RouterOS `/ip/firewall/calea` menu.
+
+Lawful interception rules. Setting one up can drop your management connection.
 
 ## Example Usage
 
@@ -23,7 +25,7 @@ resource "routeros_ip_firewall_calea" "calea_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `action` - (Optional) Type: `string`. RouterOS `action`.
 * `address_list` - (Optional) Type: `string`. RouterOS `address-list`.
 * `address_list_timeout` - (Optional) Type: `string`. RouterOS `address-list-timeout`.
@@ -87,12 +89,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -100,7 +103,4 @@ terraform import routeros_ip_firewall_calea.example '*3'
 
 # Named router
 terraform import routeros_ip_firewall_calea.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ip_firewall_calea.example 'home/my-resource-name'
 ```

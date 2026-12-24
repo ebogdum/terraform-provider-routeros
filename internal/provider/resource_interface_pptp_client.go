@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfacePPTPClientResource{}
 	_ resource.ResourceWithImportState = &InterfacePPTPClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfacePPTPClientResource struct {
@@ -32,7 +28,7 @@ type InterfacePPTPClientModel struct {
 	ID                   types.String `tfsdk:"id"`
 	UsePeerDns           types.String `tfsdk:"use_peer_dns"`
 	AddDefaultRoute      types.String `tfsdk:"add_default_route"`
-	Allow                types.String `tfsdk:"allow"`
+	Allow                csvSetValue  `tfsdk:"allow"`
 	Comment              types.String `tfsdk:"comment"`
 	ConnectTo            types.String `tfsdk:"connect_to"`
 	DefaultRouteDistance types.String `tfsdk:"default_route_distance"`
@@ -65,11 +61,11 @@ func (r *InterfacePPTPClientResource) Configure(_ context.Context, req resource.
 
 func (r *InterfacePPTPClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/pptp-client`.",
+		Description: "Manages the RouterOS `/interface/pptp-client` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"use_peer_dns": schema.StringAttribute{
@@ -83,9 +79,10 @@ func (r *InterfacePPTPClientResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `add-default-route`.",
 			},
 			"allow": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -94,17 +91,17 @@ func (r *InterfacePPTPClientResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"connect_to": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `connect-to`.",
 			},
 			"default_route_distance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-route-distance`.",
 			},
 			"dial_on_demand": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dial-on-demand`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -114,46 +111,46 @@ func (r *InterfacePPTPClientResource) Schema(_ context.Context, _ resource.Schem
 			"keepalive_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keepalive-timeout`.",
 			},
 			"max_mru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mru`.",
 			},
 			"max_mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-mtu`.",
 			},
 			"mrru": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mrru`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"profile": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `profile`.",
 			},
 			"user": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `user`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -368,6 +365,10 @@ func (r *InterfacePPTPClientResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/pptp-client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -393,9 +394,9 @@ func interfacePPTPClientApply(ctx context.Context, obj client.Object, m *Interfa
 	}
 	if v, ok := obj["allow"]; ok {
 		if v != "" {
-			m.Allow = types.StringValue(v)
+			m.Allow = newCSVSetValue(v)
 		} else {
-			m.Allow = types.StringNull()
+			m.Allow = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {

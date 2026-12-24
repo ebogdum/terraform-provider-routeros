@@ -2,12 +2,12 @@
 subcategory: "BGP"
 page_title: "RouterOS: routeros_routing_bgp_instance"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/routing/bgp/instance` menu.
 ---
 
 # Data Source: routeros_routing_bgp_instance
 
-Manages the RouterOS `/routing/bgp/instance` menu.
+Reads the RouterOS `/routing/bgp/instance` menu.
 
 ## Example Usage
 
@@ -23,22 +23,12 @@ data "routeros_routing_bgp_instance" "instance_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `as` - (Optional) Type: `string`.
-* `cluster_id` - (Optional) Type: `string`.
-* `disabled` - (Optional) Type: `bool`.
-* `ignore_as_path` - (Optional) Type: `string`.
-* `name` - (Optional) Type: `string`.
-* `router_id` - (Optional) Type: `string`.
-* `routing_table` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `invalid` - Type: `bool`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

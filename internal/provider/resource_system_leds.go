@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemLedsResource{}
 	_ resource.ResourceWithImportState = &SystemLedsResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemLedsResource struct {
@@ -33,7 +29,7 @@ type SystemLedsModel struct {
 	ModemSignalThreshold types.String `tfsdk:"modem_signal_threshold"`
 	Color                types.String `tfsdk:"color"`
 	Disabled             types.Bool   `tfsdk:"disabled"`
-	Interface            types.String `tfsdk:"interface"`
+	Interface            csvSetValue  `tfsdk:"interface"`
 	Leds                 types.String `tfsdk:"leds"`
 	Type                 types.String `tfsdk:"type"`
 	Router               types.String `tfsdk:"router"`
@@ -55,11 +51,11 @@ func (r *SystemLedsResource) Configure(_ context.Context, req resource.Configure
 
 func (r *SystemLedsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "LED bindings — type/leds values depend on the specific device's available LEDs; not portable in an auto-test.",
+		Description: "Manages the RouterOS `/system/leds` menu. The values accepted for `type` and `leds` depend on the LEDs of the board.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"modem_signal_threshold": schema.StringAttribute{
@@ -78,6 +74,7 @@ func (r *SystemLedsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description: "Whether the entry is disabled.",
 			},
 			"interface": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "Name of the interface which will be used for led status. Applicable only if \u00a0 type \u00a0 is interface specific.",
@@ -94,8 +91,8 @@ func (r *SystemLedsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -250,6 +247,10 @@ func (r *SystemLedsResource) ImportState(ctx context.Context, req resource.Impor
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/leds matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -284,9 +285,9 @@ func systemLedsApply(ctx context.Context, obj client.Object, m *SystemLedsModel)
 	}
 	if v, ok := obj["interface"]; ok {
 		if v != "" {
-			m.Interface = types.StringValue(v)
+			m.Interface = newCSVSetValue(v)
 		} else {
-			m.Interface = types.StringNull()
+			m.Interface = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["leds"]; ok {

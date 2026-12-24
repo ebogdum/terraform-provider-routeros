@@ -4,6 +4,4 @@ resource "routeros_interface_ethernet_poe" "poe_example" {
   # Optional attributes (uncomment as needed):
   # export = "replace-me"
   # monitor = "replace-me"
-  # power_cycle = "replace-me"
-  # print = "replace-me"
 }

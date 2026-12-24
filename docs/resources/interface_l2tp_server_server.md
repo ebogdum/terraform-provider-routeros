@@ -2,12 +2,12 @@
 subcategory: "Interface"
 page_title: "RouterOS: routeros_interface_l2tp_server_server"
 description: |-
-  Mirrors RouterOS /interface/l2tp-server/server.
+  Manages the RouterOS `/interface/l2tp-server/server` menu.
 ---
 
 # Resource: routeros_interface_l2tp_server_server
 
-Mirrors RouterOS `/interface/l2tp-server/server`.
+Manages the RouterOS `/interface/l2tp-server/server` menu.
 
 ## Example Usage
 
@@ -31,7 +31,7 @@ resource "routeros_interface_l2tp_server_server" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `accept_proto_version` - (Optional) Type: `string`. RouterOS `accept-proto-version`.
 * `accept_pseudowire_type` - (Optional) Type: `string`. RouterOS `accept-pseudowire-type`.
 * `allow_fast_path` - (Optional) Type: `bool`. RouterOS `allow-fast-path`.
@@ -39,14 +39,14 @@ This resource supports the following arguments:
 * `caller_id_type` - (Optional) Type: `string`. RouterOS `caller-id-type`.
 * `default_profile` - (Optional) Type: `string`. RouterOS `default-profile`.
 * `enabled` - (Optional) Type: `bool`. RouterOS `enabled`.
-* `ipsec_secret` - (Optional) Type: `string`. RouterOS `ipsec-secret`. **Sensitive.**
-* `keepalive_timeout` - (Optional) Type: `int`. RouterOS `keepalive-timeout`.
+* `ipsec_secret` - (Optional, Sensitive) Type: `string`. RouterOS `ipsec-secret`. **Sensitive.**
+* `keepalive_timeout` - (Optional) Type: `number`. RouterOS `keepalive-timeout`.
 * `l2tpv3_circuit_id` - (Optional) Type: `string`. RouterOS `l2tpv3-circuit-id`.
-* `l2tpv3_cookie_length` - (Optional) Type: `int`. RouterOS `l2tpv3-cookie-length`.
+* `l2tpv3_cookie_length` - (Optional) Type: `number`. RouterOS `l2tpv3-cookie-length`.
 * `l2tpv3_digest_hash` - (Optional) Type: `string`. RouterOS `l2tpv3-digest-hash`.
 * `l2tpv3_ether_interface_list` - (Optional) Type: `string`. RouterOS `l2tpv3-ether-interface-list`.
-* `max_mru` - (Optional) Type: `int`. RouterOS `max-mru`.
-* `max_mtu` - (Optional) Type: `int`. RouterOS `max-mtu`.
+* `max_mru` - (Optional) Type: `number`. RouterOS `max-mru`.
+* `max_mtu` - (Optional) Type: `number`. RouterOS `max-mtu`.
 * `max_sessions` - (Optional) Type: `string`. RouterOS `max-sessions`.
 * `mrru` - (Optional) Type: `string`. RouterOS `mrru`.
 * `one_session_per_host` - (Optional) Type: `bool`. RouterOS `one-session-per-host`.
@@ -54,12 +54,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_interface_l2tp_server_server.this 'home'

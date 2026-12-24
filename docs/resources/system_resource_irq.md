@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_resource_irq"
 description: |-
-  Mirrors RouterOS /system/resource/irq.
+  Manages the RouterOS `/system/resource/irq` menu.
 ---
 
 # Resource: routeros_system_resource_irq
 
-Mirrors RouterOS `/system/resource/irq`.
+Manages the RouterOS `/system/resource/irq` menu.
 
 ## Example Usage
 
@@ -25,18 +25,19 @@ resource "routeros_system_resource_irq" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `cpu` - (Optional) Type: `string`. RouterOS `cpu`.
-* `irq` - (Read-only) Type: `string`. RouterOS `irq`.
+* `irq` - (Optional) Type: `string`. IRQ number of the fixed row to adopt (sets its CPU affinity).
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_system_resource_irq.example 'home::*3'

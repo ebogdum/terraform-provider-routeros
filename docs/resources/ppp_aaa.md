@@ -2,7 +2,7 @@
 subcategory: "PPP"
 page_title: "RouterOS: routeros_ppp_aaa"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ppp/aaa` menu.
 ---
 
 # Resource: routeros_ppp_aaa
@@ -28,21 +28,22 @@ resource "routeros_ppp_aaa" "aaa_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accounting` - (Optional) Type: `bool`.
-* `enable_ipv6_accounting` - (Optional) Type: `bool`.
-* `interim_update` - (Optional) Type: `string`.
-* `use_circuit_id_in_nas_port_id` - (Optional) Type: `bool`.
-* `use_radius` - (Optional) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accounting` - (Optional) Type: `bool`. RouterOS `accounting`.
+* `enable_ipv6_accounting` - (Optional) Type: `bool`. RouterOS `enable-ipv6-accounting`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `use_circuit_id_in_nas_port_id` - (Optional) Type: `bool`. RouterOS `use-circuit-id-in-nas-port-id`.
+* `use_radius` - (Optional) Type: `bool`. RouterOS `use-radius`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ppp_aaa.this 'home'

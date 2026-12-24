@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingBGPTemplateResource{}
 	_ resource.ResourceWithImportState = &RoutingBGPTemplateResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingBGPTemplateResource struct {
@@ -49,7 +45,7 @@ type RoutingBGPTemplateModel struct {
 	InputAttrErrorHandling           types.String `tfsdk:"input_attr_error_handling"`
 	InputAllowAs                     types.String `tfsdk:"input_allow_as"`
 	InputAddPath                     types.String `tfsdk:"input_add_path"`
-	Afi                              types.String `tfsdk:"afi"`
+	Afi                              csvSetValue  `tfsdk:"afi"`
 	AllowAsIn                        types.String `tfsdk:"allow_as_in"`
 	As                               types.String `tfsdk:"as"`
 	AsOverride                       types.String `tfsdk:"as_override"`
@@ -65,7 +61,7 @@ type RoutingBGPTemplateModel struct {
 	InputAcceptCommunities           types.String `tfsdk:"input_accept_communities"`
 	InputAcceptExtCommunities        types.String `tfsdk:"input_accept_ext_communities"`
 	InputAcceptLargeCommunities      types.String `tfsdk:"input_accept_large_communities"`
-	InputAcceptNlri                  types.String `tfsdk:"input_accept_nlri"`
+	InputAcceptNlri                  csvSetValue  `tfsdk:"input_accept_nlri"`
 	InputAffinity                    types.String `tfsdk:"input_affinity"`
 	InputFilter                      types.String `tfsdk:"input_filter"`
 	InputFilterCommunities           types.String `tfsdk:"input_filter_communities"`
@@ -83,7 +79,7 @@ type RoutingBGPTemplateModel struct {
 	OutputAffinity                   types.String `tfsdk:"output_affinity"`
 	OutputFilter                     types.String `tfsdk:"output_filter"`
 	OutputNetwork                    types.String `tfsdk:"output_network"`
-	OutputRedistribute               types.String `tfsdk:"output_redistribute"`
+	OutputRedistribute               csvSetValue  `tfsdk:"output_redistribute"`
 	OutputSelectionPolicy            types.String `tfsdk:"output_selection_policy"`
 	RemovePrivateAs                  types.String `tfsdk:"remove_private_as"`
 	RouterID                         types.String `tfsdk:"router_id"`
@@ -110,11 +106,11 @@ func (r *RoutingBGPTemplateResource) Configure(_ context.Context, req resource.C
 
 func (r *RoutingBGPTemplateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/bgp/template`.",
+		Description: "Manages the RouterOS `/routing/bgp/template` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"save_to": schema.StringAttribute{
@@ -213,30 +209,31 @@ func (r *RoutingBGPTemplateResource) Schema(_ context.Context, _ resource.Schema
 				Description: "RouterOS `input.add-path`.",
 			},
 			"afi": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `afi`.",
 			},
 			"allow_as_in": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `allow-as-in`.",
 			},
 			"as": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `as`.",
 			},
 			"as_override": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `as-override`.",
 			},
 			"cisco_vpls_nlri_length_format": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cisco-vpls-nlri-length-format`.",
 			},
 			"cluster_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cluster-id`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -245,15 +242,15 @@ func (r *RoutingBGPTemplateResource) Schema(_ context.Context, _ resource.Schema
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"default_originate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-originate`.",
 			},
 			"default_prepend": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-prepend`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -263,152 +260,154 @@ func (r *RoutingBGPTemplateResource) Schema(_ context.Context, _ resource.Schema
 			"hold_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hold-time`.",
 			},
 			"ignore_as_path_length": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ignore-as-path-length`.",
 			},
 			"input_accept_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.accept-communities`.",
 			},
 			"input_accept_ext_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.accept-ext-communities`.",
 			},
 			"input_accept_large_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.accept-large-communities`.",
 			},
 			"input_accept_nlri": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.accept-nlri`.",
 			},
 			"input_affinity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.affinity`.",
 			},
 			"input_filter": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.filter`.",
 			},
 			"input_filter_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.filter-communities`.",
 			},
 			"input_filter_ext_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.filter-ext-communities`.",
 			},
 			"input_filter_large_communities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.filter-large-communities`.",
 			},
 			"input_filter_unknown": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input.filter-unknown`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"keep_sent_attributes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keep-sent-attributes`.",
 			},
 			"keepalive_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keepalive-time`.",
 			},
 			"multihop": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multihop`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nexthop_choice": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nexthop-choice`.",
 			},
 			"no_client_to_client_reflection": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-client-to-client-reflection`.",
 			},
 			"no_early_cut": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-early-cut`.",
 			},
 			"output_affinity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output.affinity`.",
 			},
 			"output_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output-filter`.",
 			},
 			"output_network": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output.network`.",
 			},
 			"output_redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output.redistribute`.",
 			},
 			"output_selection_policy": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `output-selection-policy`.",
 			},
 			"remove_private_as": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remove-private-as`.",
 			},
 			"router_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `router-id`.",
 			},
 			"routing_table": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-table`.",
 			},
 			"templates": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `templates`.",
 			},
 			"use_bfd": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use-bfd`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -797,6 +796,10 @@ func (r *RoutingBGPTemplateResource) ImportState(ctx context.Context, req resour
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/bgp/template matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -907,9 +910,9 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 	}
 	if v, ok := obj["afi"]; ok {
 		if v != "" {
-			m.Afi = types.StringValue(v)
+			m.Afi = newCSVSetValue(v)
 		} else {
-			m.Afi = types.StringNull()
+			m.Afi = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["allow-as-in"]; ok {
@@ -1001,7 +1004,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		}
 	}
 	if v, ok := obj["input.accept-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputAcceptCommunities = types.StringValue(v)
 		} else {
@@ -1011,7 +1013,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputAcceptCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.accept-ext-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputAcceptExtCommunities = types.StringValue(v)
 		} else {
@@ -1021,7 +1022,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputAcceptExtCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.accept-large-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputAcceptLargeCommunities = types.StringValue(v)
 		} else {
@@ -1031,17 +1031,15 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputAcceptLargeCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.accept-nlri"]; ok {
-		_ = v
 		if v != "" {
-			m.InputAcceptNlri = types.StringValue(v)
+			m.InputAcceptNlri = newCSVSetValue(v)
 		} else {
-			m.InputAcceptNlri = types.StringNull()
+			m.InputAcceptNlri = newCSVSetNull()
 		}
 	} else {
-		m.InputAcceptNlri = types.StringNull()
+		m.InputAcceptNlri = newCSVSetNull()
 	}
 	if v, ok := obj["input.affinity"]; ok {
-		_ = v
 		if v != "" {
 			m.InputAffinity = types.StringValue(v)
 		} else {
@@ -1051,7 +1049,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputAffinity = types.StringNull()
 	}
 	if v, ok := obj["input.filter"]; ok {
-		_ = v
 		if v != "" {
 			m.InputFilter = types.StringValue(v)
 		} else {
@@ -1061,7 +1058,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputFilter = types.StringNull()
 	}
 	if v, ok := obj["input.filter-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputFilterCommunities = types.StringValue(v)
 		} else {
@@ -1071,7 +1067,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputFilterCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.filter-ext-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputFilterExtCommunities = types.StringValue(v)
 		} else {
@@ -1081,7 +1076,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputFilterExtCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.filter-large-communities"]; ok {
-		_ = v
 		if v != "" {
 			m.InputFilterLargeCommunities = types.StringValue(v)
 		} else {
@@ -1091,7 +1085,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.InputFilterLargeCommunities = types.StringNull()
 	}
 	if v, ok := obj["input.filter-unknown"]; ok {
-		_ = v
 		if v != "" {
 			m.InputFilterUnknown = types.StringValue(v)
 		} else {
@@ -1159,7 +1152,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		}
 	}
 	if v, ok := obj["output.affinity"]; ok {
-		_ = v
 		if v != "" {
 			m.OutputAffinity = types.StringValue(v)
 		} else {
@@ -1176,7 +1168,6 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		}
 	}
 	if v, ok := obj["output.network"]; ok {
-		_ = v
 		if v != "" {
 			m.OutputNetwork = types.StringValue(v)
 		} else {
@@ -1186,14 +1177,13 @@ func routingBGPTemplateApply(ctx context.Context, obj client.Object, m *RoutingB
 		m.OutputNetwork = types.StringNull()
 	}
 	if v, ok := obj["output.redistribute"]; ok {
-		_ = v
 		if v != "" {
-			m.OutputRedistribute = types.StringValue(v)
+			m.OutputRedistribute = newCSVSetValue(v)
 		} else {
-			m.OutputRedistribute = types.StringNull()
+			m.OutputRedistribute = newCSVSetNull()
 		}
 	} else {
-		m.OutputRedistribute = types.StringNull()
+		m.OutputRedistribute = newCSVSetNull()
 	}
 	if v, ok := obj["output-selection-policy"]; ok {
 		if v != "" {

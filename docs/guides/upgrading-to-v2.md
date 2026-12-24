@@ -7,10 +7,10 @@ description: |-
 
 # Upgrading to v2
 
-v2.0.0 corrects a set of attributes that addressed RouterOS properties which do
+In v2.0.0 I corrected a set of attributes that addressed RouterOS properties which do
 not exist, or that could not hold the values RouterOS actually reports. Every
-change below affects configuration that **could not have worked on v1** — the
-values were either rejected by the device or silently discarded — but several
+change below affects configuration that **could not have worked on v1** - the
+values were either rejected by the device or silently discarded - but several
 need a mechanical edit before `terraform plan` will run.
 
 Start by bumping the constraint:
@@ -32,7 +32,7 @@ one tells you whether anything is left.
 ## 1. Renamed attributes
 
 The REST field names behind these were built by splitting an identifier, which
-inserted hyphens RouterOS does not use — the provider sent `po-e-out` where the
+inserted hyphens RouterOS does not use - the provider sent `po-e-out` where the
 device reports `poe-out`. Reads were wrong the same way, so these attributes
 never populated *or* applied.
 
@@ -63,7 +63,7 @@ represent the router's own defaults. They are strings now:
 
 HCL converts a bare number to a string automatically, so `mtu = 1500` continues
 to work unchanged. You only need an edit if you were computing these values in a
-way that requires a number type — for example `mtu = var.mtu + 100`.
+way that requires a number type - for example `mtu = var.mtu + 100`.
 
 `routeros_interface_ethernet.auto_negotiation` changed the other way. In v1 it
 was a string constrained to the read-only link state (`done`, `incomplete`,
@@ -71,7 +71,7 @@ was a string constrained to the read-only link state (`done`, `incomplete`,
 menu, and it was never written to the device. In v2 it is the settable toggle:
 
 ```terraform
-# v1 — inert, and rejected any value the device actually reported
+# v1 - inert, and rejected any value the device actually reported
 auto_negotiation = "done"
 
 # v2
@@ -80,8 +80,8 @@ auto_negotiation = true
 
 ## 3. Read-only attributes are no longer settable
 
-561 attributes across 108 resources held read-only runtime state — `dynamic`,
-`invalid`, `actual_mtu`, `fingerprint`, `owner` and similar — while advertising
+561 attributes across 108 resources held read-only runtime state - `dynamic`,
+`invalid`, `actual_mtu`, `fingerprint`, `owner` and similar - while advertising
 themselves as `Optional`. Setting one was silently discarded.
 
 They are `Computed`-only in v2. They still appear in state and remain readable as
@@ -117,7 +117,7 @@ about before you apply.
 RouterOS exposes the wifi sub-objects under dotted REST keys
 (`configuration.ssid`, `security.passphrase`, `channel.band`). v1 read and wrote
 them as flat names, which the device does not have, so **none of the wifi
-settings round-tripped** — a CAP rebuilt from Terraform came up with no SSID and
+settings round-tripped** - a CAP rebuilt from Terraform came up with no SSID and
 no passphrase.
 
 v2 maps each attribute to its dotted wire name. The Terraform attribute names are

@@ -2,7 +2,7 @@
 subcategory: "Wireless"
 page_title: "RouterOS: routeros_interface_wifi_interworking"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/wifi/interworking` menu.
 ---
 
 # Resource: routeros_interface_wifi_interworking
@@ -56,49 +56,50 @@ resource "routeros_interface_wifi_interworking" "interworking_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `authentication_types` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `authentication_types` - (Optional) Type: `string`. RouterOS `authentication-types`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `connection_capabilities` - (Optional) Type: `string`.
-* `dgaf` - (Optional) Type: `string`.
+* `connection_capabilities` - (Optional) Type: `string`. RouterOS `connection-capabilities`.
+* `dgaf` - (Optional) Type: `string`. RouterOS `hotspot20-dgaf`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `domain_names` - (Optional) Type: `string`.
-* `esr` - (Optional) Type: `string`.
-* `hessid` - (Optional) Type: `string`.
-* `hotspot20` - (Optional) Type: `string`.
+* `domain_names` - (Optional) Type: `string`. RouterOS `domain-names`.
+* `esr` - (Optional) Type: `string`. RouterOS `esr`.
+* `hessid` - (Optional) Type: `string`. RouterOS `hessid`.
+* `hotspot20` - (Optional) Type: `string`. RouterOS `hotspot20`.
 * `hotspot20_dgaf` - (Optional) Type: `string`. RouterOS `hotspot20-dgaf`.
-* `internet` - (Optional) Type: `string`.
-* `ipv4_availability` - (Optional) Type: `string`.
-* `ipv6_availability` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `network_type` - (Optional) Type: `string`.
-* `operational_classes` - (Optional) Type: `string`.
-* `operator_names` - (Optional) Type: `string`.
-* `realms` - (Optional) Type: `string`.
-* `realms_raw` - (Optional) Type: `string`.
-* `roaming_ois` - (Optional) Type: `string`.
-* `uesa` - (Optional) Type: `string`.
-* `venue` - (Optional) Type: `string`.
-* `venue_names` - (Optional) Type: `string`.
-* `wan_at_capacity` - (Optional) Type: `string`.
-* `wan_downlink` - (Optional) Type: `string`.
-* `wan_downlink_load` - (Optional) Type: `string`.
-* `wan_measurement_duration` - (Optional) Type: `string`.
-* `wan_status` - (Optional) Type: `string`.
-* `wan_symmetric` - (Optional) Type: `string`.
-* `wan_uplink` - (Optional) Type: `string`.
-* `wan_uplink_load` - (Optional) Type: `string`.
-* `x3gpp_info` - (Optional) Type: `string`.
-* `x3gpp_info_raw` - (Optional) Type: `string`.
+* `internet` - (Optional) Type: `string`. RouterOS `internet`.
+* `ipv4_availability` - (Optional) Type: `string`. RouterOS `ipv4-availability`.
+* `ipv6_availability` - (Optional) Type: `string`. RouterOS `ipv6-availability`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `network_type` - (Optional) Type: `string`. RouterOS `network-type`.
+* `operational_classes` - (Optional) Type: `string`. RouterOS `operational-classes`.
+* `operator_names` - (Optional) Type: `string`. RouterOS `operator-names`.
+* `realms` - (Optional) Type: `string`. RouterOS `realms`.
+* `realms_raw` - (Optional) Type: `string`. RouterOS `realms-raw`.
+* `roaming_ois` - (Optional) Type: `string`. RouterOS `roaming-ois`.
+* `uesa` - (Optional) Type: `string`. RouterOS `uesa`.
+* `venue` - (Optional) Type: `string`. RouterOS `venue`.
+* `venue_names` - (Optional) Type: `string`. RouterOS `venue-names`.
+* `wan_at_capacity` - (Optional) Type: `string`. RouterOS `wan-at-capacity`.
+* `wan_downlink` - (Optional) Type: `string`. RouterOS `wan-downlink`.
+* `wan_downlink_load` - (Optional) Type: `string`. RouterOS `wan-downlink-load`.
+* `wan_measurement_duration` - (Optional) Type: `string`. RouterOS `wan-measurement-duration`.
+* `wan_status` - (Optional) Type: `string`. RouterOS `wan-status`.
+* `wan_symmetric` - (Optional) Type: `string`. RouterOS `wan-symmetric`.
+* `wan_uplink` - (Optional) Type: `string`. RouterOS `wan-uplink`.
+* `wan_uplink_load` - (Optional) Type: `string`. RouterOS `wan-uplink-load`.
+* `x3gpp_info` - (Optional) Type: `string`. RouterOS `3gpp-info`.
+* `x3gpp_info_raw` - (Optional) Type: `string`. RouterOS `3gpp-info-raw`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -107,6 +108,6 @@ terraform import routeros_interface_wifi_interworking.example '*3'
 # Named router
 terraform import routeros_interface_wifi_interworking.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_wifi_interworking.example 'home/my-resource-name'
 ```

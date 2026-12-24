@@ -2,7 +2,7 @@
 subcategory: "Firewall"
 page_title: "RouterOS: routeros_ipv6_firewall_raw"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/firewall/raw` menu.
 ---
 
 # Resource: routeros_ipv6_firewall_raw
@@ -69,67 +69,68 @@ resource "routeros_ipv6_firewall_raw" "raw_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `action` - (Required) Type: `string`.
-* `address_list` - (Optional) Type: `string`.
-* `address_list_timeout` - (Optional) Type: `string`.
-* `bytes` - (Optional) Type: `string`.
-* `chain` - (Required) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `action` - (Required) Type: `string`. RouterOS `action`.
+* `address_list` - (Optional) Type: `string`. RouterOS `address-list`.
+* `address_list_timeout` - (Optional) Type: `string`. RouterOS `address-list-timeout`.
+* `chain` - (Required) Type: `string`. RouterOS `chain`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `content` - (Optional) Type: `string`.
+* `content` - (Optional) Type: `string`. RouterOS `content`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dscp` - (Optional) Type: `string`.
-* `dst_address` - (Optional) Type: `string`.
-* `dst_address_list` - (Optional) Type: `string`.
-* `dst_address_type` - (Optional) Type: `string`.
-* `dst_limit` - (Optional) Type: `string`.
-* `dst_port` - (Optional) Type: `string`.
+* `dscp` - (Optional) Type: `string`. RouterOS `dscp`.
+* `dst_address` - (Optional) Type: `string`. RouterOS `dst-address`.
+* `dst_address_list` - (Optional) Type: `string`. RouterOS `dst-address-list`.
+* `dst_address_type` - (Optional) Type: `string`. RouterOS `dst-address-type`.
+* `dst_limit` - (Optional) Type: `string`. RouterOS `dst-limit`.
+* `dst_port` - (Optional) Type: `string`. RouterOS `dst-port`.
 * `headers` - (Optional) Type: `string`. RouterOS `headers`.
 * `hop_limit` - (Optional) Type: `string`. RouterOS `hop-limit`.
-* `icmp_options` - (Optional) Type: `string`.
-* `in_bridge_port` - (Optional) Type: `string`.
-* `in_bridge_port_list` - (Optional) Type: `string`.
-* `in_interface` - (Optional) Type: `string`.
-* `in_interface_list` - (Optional) Type: `string`.
-* `ingress_priority` - (Optional) Type: `string`.
-* `ipsec_policy` - (Optional) Type: `string`.
-* `jump_target` - (Optional) Type: `string`.
-* `limit` - (Optional) Type: `string`.
-* `log` - (Optional) Type: `string`.
-* `log_prefix` - (Optional) Type: `string`.
-* `nth` - (Optional) Type: `string`.
-* `out_bridge_port` - (Optional) Type: `string`.
-* `out_bridge_port_list` - (Optional) Type: `string`.
-* `out_interface` - (Optional) Type: `string`.
-* `out_interface_list` - (Optional) Type: `string`.
-* `packet_mark` - (Optional) Type: `string`.
-* `packet_size` - (Optional) Type: `string`.
-* `packets` - (Optional) Type: `string`.
-* `per_connection_classifier` - (Optional) Type: `string`.
-* `port` - (Optional) Type: `string`.
-* `position` - (Optional) Type: `int`. Sort key for placement in the ordered chain. Lower = higher in the chain. Persisted on the device via a [tf:pos=N] prefix in the comment so destroy+apply rebuilds the same order.
-* `priority` - (Optional) Type: `string`.
-* `protocol` - (Optional) Type: `string`.
-* `random` - (Optional) Type: `string`.
-* `src_address` - (Optional) Type: `string`.
-* `src_address_list` - (Optional) Type: `string`.
-* `src_address_type` - (Optional) Type: `string`.
-* `src_mac_address` - (Optional) Type: `string`.
-* `src_port` - (Optional) Type: `string`.
-* `tcp_flags` - (Optional) Type: `string`.
-* `tcp_mss` - (Optional) Type: `string`.
-* `time` - (Optional) Type: `string`.
-* `tls_host` - (Optional) Type: `string`.
+* `icmp_options` - (Optional) Type: `string`. RouterOS `icmp-options`.
+* `in_bridge_port` - (Optional) Type: `string`. RouterOS `in-bridge-port`.
+* `in_bridge_port_list` - (Optional) Type: `string`. RouterOS `in-bridge-port-list`.
+* `in_interface` - (Optional) Type: `string`. RouterOS `in-interface`.
+* `in_interface_list` - (Optional) Type: `string`. RouterOS `in-interface-list`.
+* `ingress_priority` - (Optional) Type: `string`. RouterOS `ingress-priority`.
+* `ipsec_policy` - (Optional) Type: `string`. RouterOS `ipsec-policy`.
+* `jump_target` - (Optional) Type: `string`. RouterOS `jump-target`.
+* `limit` - (Optional) Type: `string`. RouterOS `limit`.
+* `log` - (Optional) Type: `string`. RouterOS `log`.
+* `log_prefix` - (Optional) Type: `string`. RouterOS `log-prefix`.
+* `nth` - (Optional) Type: `string`. RouterOS `nth`.
+* `out_bridge_port` - (Optional) Type: `string`. RouterOS `out-bridge-port`.
+* `out_bridge_port_list` - (Optional) Type: `string`. RouterOS `out-bridge-port-list`.
+* `out_interface` - (Optional) Type: `string`. RouterOS `out-interface`.
+* `out_interface_list` - (Optional) Type: `string`. RouterOS `out-interface-list`.
+* `packet_mark` - (Optional) Type: `string`. RouterOS `packet-mark`.
+* `packet_size` - (Optional) Type: `string`. RouterOS `packet-size`.
+* `per_connection_classifier` - (Optional) Type: `string`. RouterOS `per-connection-classifier`.
+* `port` - (Optional) Type: `string`. RouterOS `port`.
+* `position` - (Optional) Type: `number`. Sort key among rules that also set `position` and are created or changed in the same apply. Lower goes first. Kept in Terraform state only. To fix the order of existing and new rules together, use `routeros_rule_order`.
+* `priority` - (Optional) Type: `string`. RouterOS `priority`.
+* `protocol` - (Optional) Type: `string`. RouterOS `protocol`.
+* `random` - (Optional) Type: `string`. RouterOS `random`.
+* `src_address` - (Optional) Type: `string`. RouterOS `src-address`.
+* `src_address_list` - (Optional) Type: `string`. RouterOS `src-address-list`.
+* `src_address_type` - (Optional) Type: `string`. RouterOS `src-address-type`.
+* `src_mac_address` - (Optional) Type: `string`. RouterOS `src-mac-address`.
+* `src_port` - (Optional) Type: `string`. RouterOS `src-port`.
+* `tcp_flags` - (Optional) Type: `string`. RouterOS `tcp-flags`.
+* `tcp_mss` - (Optional) Type: `string`. RouterOS `tcp-mss`.
+* `time` - (Optional) Type: `string`. RouterOS `time`.
+* `tls_host` - (Optional) Type: `string`. RouterOS `tls-host`.
 * `tos` - (Optional) Type: `string`. RouterOS `tos`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `bytes` - (Read-only) Type: `string`. RouterOS `bytes`.
+* `packets` - (Read-only) Type: `string`. RouterOS `packets`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -137,7 +138,4 @@ terraform import routeros_ipv6_firewall_raw.example '*3'
 
 # Named router
 terraform import routeros_ipv6_firewall_raw.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ipv6_firewall_raw.example 'home/my-resource-name'
 ```

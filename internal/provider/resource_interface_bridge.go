@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceBridgeResource struct {
@@ -119,11 +115,11 @@ func (r *InterfaceBridgeResource) Configure(_ context.Context, req resource.Conf
 
 func (r *InterfaceBridgeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/bridge`.",
+		Description: "Manages the RouterOS `/interface/bridge` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"forward_reserved_addresses": schema.StringAttribute{
@@ -159,48 +155,48 @@ func (r *InterfaceBridgeResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"active_role": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active-role`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"primary", "secondary"}...)},
 			},
 			"add_dhcp_option_82": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `add-dhcp-option-82`.",
 			},
 			"admin_mac": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `admin-mac`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"admin_mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `admin-mac-address`.",
 			},
 			"ageing_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ageing-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}...)},
 			},
 			"arp_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationOrKeyword("auto")},
 			},
 			"auto_mac": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `auto-mac`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -210,7 +206,7 @@ func (r *InterfaceBridgeResource) Schema(_ context.Context, _ resource.SchemaReq
 			"dhcp_snooping": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-snooping`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -219,133 +215,133 @@ func (r *InterfaceBridgeResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"dumb": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dumb`.",
 			},
 			"ether_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ether-type`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"0x8100", "0x88a8", "0x9100"}...)},
 			},
 			"fast_forward": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fast-forward`.",
 			},
 			"forward_delay": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `forward-delay`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"forward_reserved": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `forward-reserved`.",
 			},
 			"fp_tx_rx_packet_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-rx-packet-rate`.",
 			},
 			"fp_tx_rx_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fp-tx-rx-rate`.",
 			},
 			"frame_types": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `frame-types`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"admit-all", "admit-only-vlan-tagged", "admit-only-untagged-and-priority-tagged"}...)},
 			},
 			"heartbeat": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `heartbeat`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"igmp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `igmp`.",
 			},
 			"igmp_snooping": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `igmp-snooping`.",
 			},
 			"igmp_version": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `igmp-version`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"2", "3"}...)},
 			},
 			"ingress_filtering": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ingress-filtering`.",
 			},
 			"last_member_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-member-interval`.",
 			},
 			"last_member_query_count": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-member-query-count`.",
 			},
 			"mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 			},
 			"max_hops": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-hops`.",
 			},
 			"max_learned_entries": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
-				Validators:  []validator.String{schemautil.OneOf([]string{"unlimited", "auto"}...)},
+				Description: "RouterOS `max-learned-entries`.",
+				Validators:  []validator.String{schemautil.IntOrKeyword("unlimited", "auto")},
 			},
 			"max_message_age": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-message-age`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"membership_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `membership-interval`.",
 			},
 			"mlag_heartbeat": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mlag-heartbeat`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"mlag_peer_port": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mlag-peer-port`.",
 			},
 			"mlag_priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mlag-priority`.",
 			},
 			"mld_version": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mld-version`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "1", "2"}...)},
 			},
 			"mstp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mstp`.",
 			},
 			"mtu": schema.StringAttribute{
 				Optional:    true,
@@ -355,128 +351,128 @@ func (r *InterfaceBridgeResource) Schema(_ context.Context, _ resource.SchemaReq
 			"multicast_querier": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multicast-querier`.",
 			},
 			"multicast_router": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multicast-router`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"disabled", "temporary-query", "permanent"}...)},
 			},
 			"mvrp": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mvrp`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"peer_port": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `peer-port`.",
 			},
 			"port_cost_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port-cost-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"short", "long"}...)},
 			},
 			"priority": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"protocol_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `protocol-mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"none", "stp", "rstp", "mstp"}...)},
 			},
 			"pvid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pvid`.",
 			},
 			"querier_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `querier-interval`.",
 			},
 			"query_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `query-interval`.",
 			},
 			"query_response_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `query-response-interval`.",
 			},
 			"ra_guard": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ra-guard`.",
 			},
 			"region_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `region-name`.",
 			},
 			"region_revision": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `region-revision`.",
 			},
 			"startup_query_count": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `startup-query-count`.",
 			},
 			"startup_query_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `startup-query-interval`.",
 			},
 			"state": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 			},
 			"status": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `status`.",
 			},
 			"transmit_hold_count": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `transmit-hold-count`.",
 			},
 			"tx_rx_packet_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-packet-rate`.",
 			},
 			"tx_rx_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-rx-rate`.",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"vlan": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan`.",
 			},
 			"vlan_filtering": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vlan-filtering`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -895,6 +891,10 @@ func (r *InterfaceBridgeResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/bridge matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1128,7 +1128,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["last-member-query-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.LastMemberQueryCount = types.Int64Value(n)
 		} else {
@@ -1145,7 +1144,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["max-hops"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxHops = types.Int64Value(n)
 		} else {
@@ -1190,7 +1188,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["mlag-priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MlagPriority = types.Int64Value(n)
 		} else {
@@ -1267,7 +1264,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["priority"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Priority = types.Int64Value(n)
 		} else {
@@ -1284,7 +1280,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["pvid"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Pvid = types.Int64Value(n)
 		} else {
@@ -1331,7 +1326,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["region-revision"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RegionRevision = types.Int64Value(n)
 		} else {
@@ -1341,7 +1335,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		m.RegionRevision = types.Int64Null()
 	}
 	if v, ok := obj["startup-query-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.StartupQueryCount = types.Int64Value(n)
 		} else {
@@ -1365,7 +1358,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		}
 	}
 	if v, ok := obj["status"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Status = types.Int64Value(n)
 		} else {
@@ -1375,7 +1367,6 @@ func interfaceBridgeApply(ctx context.Context, obj client.Object, m *InterfaceBr
 		m.Status = types.Int64Null()
 	}
 	if v, ok := obj["transmit-hold-count"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TransmitHoldCount = types.Int64Value(n)
 		} else {

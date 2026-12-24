@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &PortRemoteAccessResource{}
 	_ resource.ResourceWithImportState = &PortRemoteAccessResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type PortRemoteAccessResource struct {
@@ -37,7 +33,7 @@ type PortRemoteAccessModel struct {
 	Comment         types.String `tfsdk:"comment"`
 	Disabled        types.Bool   `tfsdk:"disabled"`
 	LocalAddress    types.String `tfsdk:"local_address"`
-	Port            types.String `tfsdk:"port"`
+	Port            csvSetValue  `tfsdk:"port"`
 	Protocol        types.String `tfsdk:"protocol"`
 	Router          types.String `tfsdk:"router"`
 }
@@ -58,11 +54,11 @@ func (r *PortRemoteAccessResource) Configure(_ context.Context, req resource.Con
 
 func (r *PortRemoteAccessResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/port/remote-access`.",
+		Description: "Manages the RouterOS `/port/remote-access` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"remote_addresses": schema.StringAttribute{
@@ -83,7 +79,7 @@ func (r *PortRemoteAccessResource) Schema(_ context.Context, _ resource.SchemaRe
 			"channel": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -98,22 +94,23 @@ func (r *PortRemoteAccessResource) Schema(_ context.Context, _ resource.SchemaRe
 			"local_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"protocol": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `protocol`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -286,6 +283,10 @@ func (r *PortRemoteAccessResource) ImportState(ctx context.Context, req resource
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /port/remote-access matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -346,9 +347,9 @@ func portRemoteAccessApply(ctx context.Context, obj client.Object, m *PortRemote
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["protocol"]; ok {

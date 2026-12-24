@@ -2,12 +2,14 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_matcher"
 description: |-
-  matching-type field has version-specific accepted values; needs hand-tuning per ROS.
+  Manages the RouterOS `/ip/dhcp-server/matcher` menu.
 ---
 
 # Resource: routeros_ip_dhcp_server_matcher
 
-matching-type field has version-specific accepted values; needs hand-tuning per ROS.
+Manages the RouterOS `/ip/dhcp-server/matcher` menu.
+
+The values accepted for the matching type differ between RouterOS versions.
 
 ## Example Usage
 
@@ -23,7 +25,7 @@ resource "routeros_ip_dhcp_server_matcher" "matcher_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `address_pool` - (Optional) Type: `string`. RouterOS `address-pool`.
 * `code` - (Optional) Type: `string`. RouterOS `code`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
@@ -36,12 +38,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -50,6 +53,6 @@ terraform import routeros_ip_dhcp_server_matcher.example '*3'
 # Named router
 terraform import routeros_ip_dhcp_server_matcher.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_dhcp_server_matcher.example 'home/my-resource-name'
 ```

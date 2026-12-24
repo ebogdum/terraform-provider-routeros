@@ -2,7 +2,7 @@
 subcategory: "Tools"
 page_title: "RouterOS: routeros_tool_graphing"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/tool/graphing` menu.
 ---
 
 # Resource: routeros_tool_graphing
@@ -25,18 +25,19 @@ resource "routeros_tool_graphing" "graphing_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `page_refresh` - (Optional) Type: `int`.
-* `store_every` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `page_refresh` - (Optional) Type: `number`. RouterOS `page-refresh`.
+* `store_every` - (Optional) Type: `string`. RouterOS `store-every`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_tool_graphing.this 'home'

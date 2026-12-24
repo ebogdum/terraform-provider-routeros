@@ -2,12 +2,12 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ipv6_dhcp_relay"
 description: |-
-  server address validator rejects literal addresses on this ROS version. Skipped.
+  Manages the RouterOS `/ipv6/dhcp-relay` menu.
 ---
 
 # Resource: routeros_ipv6_dhcp_relay
 
-server address validator rejects literal addresses on this ROS version. Skipped.
+Manages the RouterOS `/ipv6/dhcp-relay` menu.
 
 ## Example Usage
 
@@ -23,7 +23,7 @@ resource "routeros_ipv6_dhcp_relay" "dhcp_relay_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `delay_threshold` - (Optional) Type: `string`. RouterOS `delay-threshold`.
 * `dhcp_options` - (Optional) Type: `string`. RouterOS `dhcp-options`.
@@ -36,12 +36,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -50,6 +51,6 @@ terraform import routeros_ipv6_dhcp_relay.example '*3'
 # Named router
 terraform import routeros_ipv6_dhcp_relay.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ipv6_dhcp_relay.example 'home/my-resource-name'
 ```

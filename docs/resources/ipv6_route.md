@@ -2,7 +2,7 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_route"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ipv6/route` menu.
 ---
 
 # Resource: routeros_ipv6_route
@@ -31,33 +31,34 @@ resource "routeros_ipv6_route" "route_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `active` - (Read-only) Type: `bool`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `blackhole` - (Optional) Type: `string`. RouterOS `blackhole`.
 * `check_gateway` - (Optional) Type: `string`. RouterOS `check-gateway`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `connect` - (Read-only) Type: `bool`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `distance` - (Optional) Type: `int`.
-* `dst_address` - (Optional) Type: `string`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `gateway` - (Optional) Type: `string`.
-* `immediate_gw` - (Read-only) Type: `string`.
-* `inactive` - (Read-only) Type: `bool`.
+* `distance` - (Optional) Type: `number`. RouterOS `distance`.
+* `dst_address` - (Optional) Type: `string`. RouterOS `dst-address`.
+* `gateway` - (Optional) Type: `string`. RouterOS `gateway`.
 * `pref_src` - (Optional) Type: `string`. RouterOS `pref-src`.
-* `routing_table` - (Optional) Type: `string`.
-* `scope` - (Optional) Type: `int`.
-* `target_scope` - (Optional) Type: `int`.
+* `routing_table` - (Optional) Type: `string`. RouterOS `routing-table`.
+* `scope` - (Optional) Type: `number`. RouterOS `scope`.
+* `target_scope` - (Optional) Type: `number`. RouterOS `target-scope`.
 * `vrf_interface` - (Optional) Type: `string`. RouterOS `vrf-interface`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `active` - (Read-only) Type: `bool`. RouterOS `active`.
+* `connect` - (Read-only) Type: `bool`. RouterOS `connect`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `immediate_gw` - (Read-only) Type: `string`. RouterOS `immediate-gw`.
+* `inactive` - (Read-only) Type: `bool`. RouterOS `inactive`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -65,7 +66,4 @@ terraform import routeros_ipv6_route.example '*3'
 
 # Named router
 terraform import routeros_ipv6_route.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ipv6_route.example 'home/my-resource-name'
 ```

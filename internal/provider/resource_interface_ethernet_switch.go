@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceEthernetSwitchResource{}
 	_ resource.ResourceWithImportState = &InterfaceEthernetSwitchResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceEthernetSwitchResource struct {
@@ -29,18 +25,22 @@ type InterfaceEthernetSwitchResource struct {
 }
 
 type InterfaceEthernetSwitchModel struct {
-	ID               types.String `tfsdk:"id"`
-	SwitchAllPorts   types.String `tfsdk:"switch_all_ports"`
-	Name             types.String `tfsdk:"name"`
-	MirrorSource     types.String `tfsdk:"mirror_source"`
-	MirrorTarget     types.String `tfsdk:"mirror_target"`
-	CPUFlowControl   types.String `tfsdk:"cpu_flow_control"`
-	Autorestart      types.String `tfsdk:"autorestart"`
-	FasttrackHw      types.String `tfsdk:"fasttrack_hw"`
-	IcmpReplyOnError types.String `tfsdk:"icmp_reply_on_error"`
-	IPV6Hw           types.String `tfsdk:"ipv6_hw"`
-	L3HwOffloading   types.String `tfsdk:"l3_hw_offloading"`
-	Router           types.String `tfsdk:"router"`
+	RspanIngressVlanId types.String `tfsdk:"rspan_ingress_vlan_id"`
+	RspanEgressVlanId  types.String `tfsdk:"rspan_egress_vlan_id"`
+	Rspan              types.Bool   `tfsdk:"rspan"`
+	QosHwOffloading    types.Bool   `tfsdk:"qos_hw_offloading"`
+	ID                 types.String `tfsdk:"id"`
+	SwitchAllPorts     types.String `tfsdk:"switch_all_ports"`
+	Name               types.String `tfsdk:"name"`
+	MirrorSource       types.String `tfsdk:"mirror_source"`
+	MirrorTarget       types.String `tfsdk:"mirror_target"`
+	CPUFlowControl     types.String `tfsdk:"cpu_flow_control"`
+	Autorestart        types.String `tfsdk:"autorestart"`
+	FasttrackHw        types.String `tfsdk:"fasttrack_hw"`
+	IcmpReplyOnError   types.String `tfsdk:"icmp_reply_on_error"`
+	IPV6Hw             types.String `tfsdk:"ipv6_hw"`
+	L3HwOffloading     types.String `tfsdk:"l3_hw_offloading"`
+	Router             types.String `tfsdk:"router"`
 }
 
 func NewInterfaceEthernetSwitchResource() resource.Resource {
@@ -61,11 +61,31 @@ func (r *InterfaceEthernetSwitchResource) Configure(_ context.Context, req resou
 
 func (r *InterfaceEthernetSwitchResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Switch chip menu varies by hardware; not on hAP/CHR",
+		Description: "Manages the RouterOS `/interface/ethernet/switch` menu. Needs a board with a switch chip. The properties differ between chips.",
 		Attributes: map[string]schema.Attribute{
+			"rspan_ingress_vlan_id": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `rspan-ingress-vlan-id`.",
+			},
+			"rspan_egress_vlan_id": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `rspan-egress-vlan-id`.",
+			},
+			"rspan": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `rspan`.",
+			},
+			"qos_hw_offloading": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "RouterOS `qos-hw-offloading`.",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"switch_all_ports": schema.StringAttribute{
@@ -94,22 +114,18 @@ func (r *InterfaceEthernetSwitchResource) Schema(_ context.Context, _ resource.S
 				Description: "Whether the switch sends pause frames to the CPU port.",
 			},
 			"autorestart": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
 				Description: "Automatically restarts the l3hw driver in case of an error. Otherwise, if an error occurs, \u00a0 l3-hw-offloading \u00a0 gets disabled, and the error code is displayed in the switch settings and \u00a0 #monitor . Autorestart does not work for system failures, such as OOM (Out Of Memory).",
 			},
 			"fasttrack_hw": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
 				Description: "Enables or disables FastTrack HW Offloading. Keep it enabled unless HW TCAM memory reservation is required, e.g., for dynamic switch ACL rules creation. Not all switch chips support FastTrack HW Offloading (see \u00a0 hw-supports-fasttrack ).",
 			},
 			"icmp_reply_on_error": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
 				Description: "Since the hardware cannot send ICMP messages, the packet must be redirected to the CPU to send an ICMP reply in case of an error (e.g., \"Time Exceeded\", \"Fragmentation required\", etc.). Enabling icmp-reply-on-error \u00a0 helps with network diagnostics but may open potential vulnerabilities for DDoS attacks. Disabling icmp-reply-on-error silently drops the packets on the hardware level in case of an error.",
 			},
 			"ipv6_hw": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
 				Description: "Enables or disables IPv6 Hardware Offloading. Since IPv6 routes occupy a lot of HW memory, enable it only if IPv6 traffic speed is significant enough to benefit from hardware routing.",
 			},
@@ -120,8 +136,8 @@ func (r *InterfaceEthernetSwitchResource) Schema(_ context.Context, _ resource.S
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -138,6 +154,18 @@ func (r *InterfaceEthernetSwitchResource) Create(ctx context.Context, req resour
 		return
 	}
 	body := client.Object{}
+	if !(plan.RspanIngressVlanId.IsNull() || plan.RspanIngressVlanId.IsUnknown()) {
+		body["rspan-ingress-vlan-id"] = plan.RspanIngressVlanId.ValueString()
+	}
+	if !(plan.RspanEgressVlanId.IsNull() || plan.RspanEgressVlanId.IsUnknown()) {
+		body["rspan-egress-vlan-id"] = plan.RspanEgressVlanId.ValueString()
+	}
+	if !(plan.Rspan.IsNull() || plan.Rspan.IsUnknown()) {
+		body["rspan"] = client.FormatBool(plan.Rspan.ValueBool())
+	}
+	if !(plan.QosHwOffloading.IsNull() || plan.QosHwOffloading.IsUnknown()) {
+		body["qos-hw-offloading"] = client.FormatBool(plan.QosHwOffloading.ValueBool())
+	}
 	if !(plan.Name.IsNull() || plan.Name.IsUnknown()) {
 		body["name"] = plan.Name.ValueString()
 	}
@@ -149,18 +177,6 @@ func (r *InterfaceEthernetSwitchResource) Create(ctx context.Context, req resour
 	}
 	if !(plan.CPUFlowControl.IsNull() || plan.CPUFlowControl.IsUnknown()) {
 		body["cpu-flow-control"] = plan.CPUFlowControl.ValueString()
-	}
-	if !(plan.Autorestart.IsNull() || plan.Autorestart.IsUnknown()) {
-		body["autorestart"] = plan.Autorestart.ValueString()
-	}
-	if !(plan.FasttrackHw.IsNull() || plan.FasttrackHw.IsUnknown()) {
-		body["fasttrack-hw"] = plan.FasttrackHw.ValueString()
-	}
-	if !(plan.IcmpReplyOnError.IsNull() || plan.IcmpReplyOnError.IsUnknown()) {
-		body["icmp-reply-on-error"] = plan.IcmpReplyOnError.ValueString()
-	}
-	if !(plan.IPV6Hw.IsNull() || plan.IPV6Hw.IsUnknown()) {
-		body["ipv6-hw"] = plan.IPV6Hw.ValueString()
 	}
 	if !(plan.L3HwOffloading.IsNull() || plan.L3HwOffloading.IsUnknown()) {
 		body["l3-hw-offloading"] = plan.L3HwOffloading.ValueString()
@@ -234,6 +250,18 @@ func (r *InterfaceEthernetSwitchResource) Update(ctx context.Context, req resour
 		return
 	}
 	body := client.Object{}
+	if !plan.RspanIngressVlanId.Equal(state.RspanIngressVlanId) && !plan.RspanIngressVlanId.IsUnknown() {
+		body["rspan-ingress-vlan-id"] = plan.RspanIngressVlanId.ValueString()
+	}
+	if !plan.RspanEgressVlanId.Equal(state.RspanEgressVlanId) && !plan.RspanEgressVlanId.IsUnknown() {
+		body["rspan-egress-vlan-id"] = plan.RspanEgressVlanId.ValueString()
+	}
+	if !plan.Rspan.Equal(state.Rspan) && !plan.Rspan.IsUnknown() {
+		body["rspan"] = client.FormatBool(plan.Rspan.ValueBool())
+	}
+	if !plan.QosHwOffloading.Equal(state.QosHwOffloading) && !plan.QosHwOffloading.IsUnknown() {
+		body["qos-hw-offloading"] = client.FormatBool(plan.QosHwOffloading.ValueBool())
+	}
 	if !plan.Name.Equal(state.Name) && !plan.Name.IsUnknown() {
 		body["name"] = plan.Name.ValueString()
 	}
@@ -245,18 +273,6 @@ func (r *InterfaceEthernetSwitchResource) Update(ctx context.Context, req resour
 	}
 	if !plan.CPUFlowControl.Equal(state.CPUFlowControl) && !plan.CPUFlowControl.IsUnknown() {
 		body["cpu-flow-control"] = plan.CPUFlowControl.ValueString()
-	}
-	if !plan.Autorestart.Equal(state.Autorestart) && !plan.Autorestart.IsUnknown() {
-		body["autorestart"] = plan.Autorestart.ValueString()
-	}
-	if !plan.FasttrackHw.Equal(state.FasttrackHw) && !plan.FasttrackHw.IsUnknown() {
-		body["fasttrack-hw"] = plan.FasttrackHw.ValueString()
-	}
-	if !plan.IcmpReplyOnError.Equal(state.IcmpReplyOnError) && !plan.IcmpReplyOnError.IsUnknown() {
-		body["icmp-reply-on-error"] = plan.IcmpReplyOnError.ValueString()
-	}
-	if !plan.IPV6Hw.Equal(state.IPV6Hw) && !plan.IPV6Hw.IsUnknown() {
-		body["ipv6-hw"] = plan.IPV6Hw.ValueString()
 	}
 	if !plan.L3HwOffloading.Equal(state.L3HwOffloading) && !plan.L3HwOffloading.IsUnknown() {
 		body["l3-hw-offloading"] = plan.L3HwOffloading.ValueString()
@@ -311,6 +327,10 @@ func (r *InterfaceEthernetSwitchResource) ImportState(ctx context.Context, req r
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/ethernet/switch matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -324,6 +344,18 @@ func interfaceEthernetSwitchLookupByNaturalKey(ctx context.Context, c *client.Cl
 func interfaceEthernetSwitchApply(ctx context.Context, obj client.Object, m *InterfaceEthernetSwitchModel) {
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
+	if v := obj["rspan-ingress-vlan-id"]; v != "" {
+		m.RspanIngressVlanId = types.StringValue(v)
+	}
+	if v := obj["rspan-egress-vlan-id"]; v != "" {
+		m.RspanEgressVlanId = types.StringValue(v)
+	}
+	if b, err := client.ParseBool(obj["rspan"]); err == nil {
+		m.Rspan = types.BoolValue(b)
+	}
+	if b, err := client.ParseBool(obj["qos-hw-offloading"]); err == nil {
+		m.QosHwOffloading = types.BoolValue(b)
+	}
 	if v, ok := obj["switch-all-ports"]; ok && v != "" {
 		m.SwitchAllPorts = types.StringValue(v)
 	} else {

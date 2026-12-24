@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingBfdConfigurationResource{}
 	_ resource.ResourceWithImportState = &RoutingBfdConfigurationResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingBfdConfigurationResource struct {
@@ -31,12 +27,12 @@ type RoutingBfdConfigurationResource struct {
 type RoutingBfdConfigurationModel struct {
 	ID          types.String `tfsdk:"id"`
 	AddressList types.String `tfsdk:"address_list"`
-	Addresses   types.String `tfsdk:"addresses"`
+	Addresses   csvSetValue  `tfsdk:"addresses"`
 	Comment     types.String `tfsdk:"comment"`
 	Disabled    types.Bool   `tfsdk:"disabled"`
 	ForbidBfd   types.String `tfsdk:"forbid_bfd"`
 	Inactive    types.Bool   `tfsdk:"inactive"`
-	Interfaces  types.String `tfsdk:"interfaces"`
+	Interfaces  csvSetValue  `tfsdk:"interfaces"`
 	MinRx       types.String `tfsdk:"min_rx"`
 	MinTx       types.String `tfsdk:"min_tx"`
 	Multiplier  types.String `tfsdk:"multiplier"`
@@ -62,22 +58,23 @@ func (r *RoutingBfdConfigurationResource) Configure(_ context.Context, req resou
 
 func (r *RoutingBfdConfigurationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/bfd/configuration`.",
+		Description: "Manages the RouterOS `/routing/bfd/configuration` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address-list`.",
 			},
 			"addresses": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `addresses`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -92,41 +89,42 @@ func (r *RoutingBfdConfigurationResource) Schema(_ context.Context, _ resource.S
 			"forbid_bfd": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `forbid-bfd`.",
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"min_rx": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `min-rx`.",
 			},
 			"min_tx": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `min-tx`.",
 			},
 			"multiplier": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `multiplier`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -305,6 +303,10 @@ func (r *RoutingBfdConfigurationResource) ImportState(ctx context.Context, req r
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/bfd/configuration matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -327,9 +329,9 @@ func routingBfdConfigurationApply(ctx context.Context, obj client.Object, m *Rou
 	}
 	if v, ok := obj["addresses"]; ok {
 		if v != "" {
-			m.Addresses = types.StringValue(v)
+			m.Addresses = newCSVSetValue(v)
 		} else {
-			m.Addresses = types.StringNull()
+			m.Addresses = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {
@@ -366,9 +368,9 @@ func routingBfdConfigurationApply(ctx context.Context, obj client.Object, m *Rou
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["min-rx"]; ok {

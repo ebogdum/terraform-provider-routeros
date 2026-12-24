@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingRpkiResource{}
 	_ resource.ResourceWithImportState = &RoutingRpkiResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingRpkiResource struct {
@@ -35,7 +31,7 @@ type RoutingRpkiModel struct {
 	Disabled        types.Bool   `tfsdk:"disabled"`
 	ExpireInterval  types.String `tfsdk:"expire_interval"`
 	Group           types.String `tfsdk:"group"`
-	Port            types.String `tfsdk:"port"`
+	Port            csvSetValue  `tfsdk:"port"`
 	Preference      types.String `tfsdk:"preference"`
 	RefreshInterval types.String `tfsdk:"refresh_interval"`
 	RetryInterval   types.String `tfsdk:"retry_interval"`
@@ -59,17 +55,17 @@ func (r *RoutingRpkiResource) Configure(_ context.Context, req resource.Configur
 
 func (r *RoutingRpkiResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/rpki`.",
+		Description: "Manages the RouterOS `/routing/rpki` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -84,42 +80,43 @@ func (r *RoutingRpkiResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"expire_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expire-interval`.",
 			},
 			"group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"preference": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `preference`.",
 			},
 			"refresh_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `refresh-interval`.",
 			},
 			"retry_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `retry-interval`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -298,6 +295,10 @@ func (r *RoutingRpkiResource) ImportState(ctx context.Context, req resource.Impo
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/rpki matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -350,9 +351,9 @@ func routingRpkiApply(ctx context.Context, obj client.Object, m *RoutingRpkiMode
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["preference"]; ok {

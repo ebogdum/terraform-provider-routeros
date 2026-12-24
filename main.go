@@ -10,11 +10,8 @@ import (
 	"github.com/ebogdum/terraform-provider-routeros/internal/provider"
 )
 
-// Overridden via -ldflags at build/release time.
-var (
-	version = "dev"
-	commit  = "none"
-)
+// Overridden via -ldflags at release time.
+var version = "dev"
 
 func main() {
 	var debug bool
@@ -25,8 +22,6 @@ func main() {
 		Address: "registry.terraform.io/ebogdum/routeros",
 		Debug:   debug,
 	}
-
-	_ = commit // surfaced via -ldflags; reserved for `provider --version` output
 
 	if err := providerserver.Serve(context.Background(), provider.New(version), opts); err != nil {
 		log.Fatal(err)

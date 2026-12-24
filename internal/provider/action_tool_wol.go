@@ -2,12 +2,7 @@ package provider
 
 import (
 	"context"
-	"crypto/sha1"
-	"encoding/hex"
-	"fmt"
-	"sort"
 
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
@@ -22,8 +17,6 @@ import (
 
 var (
 	_ resource.Resource = &ToolWolResource{}
-	_                   = path.Root
-	_                   = fmt.Sprintf
 )
 
 type ToolWolResource struct {
@@ -56,42 +49,45 @@ func (r *ToolWolResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *ToolWolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Action: /tool/wol. Recreating the resource (taint or change trigger) re-runs the command.",
+		Description: "Runs the RouterOS `/tool/wol` command. Change `trigger` to run it again.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Hash of the inputs that produced this run.",
+				Description:   "Random identifier of this run.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"trigger": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Change to force re-execution.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
+				Description:   "Change it to run the command again.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"target_id": schema.StringAttribute{
 				Optional:      true,
-				Description:   "RouterOS .id of the row this action targets. Required by per-row actions (e.g. /certificate/sign, /interface/reset-counters, /disk/format).",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
+				Description:   "RouterOS `.id` of the row the command works on. Commands that work on one row need it.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"params": schema.MapAttribute{
+				Sensitive:     true,
 				Optional:      true,
 				ElementType:   types.StringType,
-				PlanModifiers: []planmodifier.Map{mapplanmodifier.RequiresReplaceIfConfigured()},
-				Description:   "Extra parameters forwarded to RouterOS verbatim. Keys with dots are allowed. Example: { ca = \"my-ca\", name = \"new-cert\" }.",
+				PlanModifiers: []planmodifier.Map{mapplanmodifier.RequiresReplace()},
+				Description:   "Parameters of the command, sent to RouterOS as they are. Keys with dots are allowed. Example: { ca = \"my-ca\", name = \"new-cert\" }.",
 			},
 			"mac": schema.StringAttribute{
-				CustomType: macType{}, Required: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				CustomType:    macType{}, Required: true,
 				Description: "MAC address of the host to wake.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"output": schema.ListAttribute{
+				Sensitive:   true,
 				Computed:    true,
 				ElementType: types.MapType{ElemType: types.StringType},
-				Description: "Server response rows.",
+				Description: "Rows the command returned.",
 			},
 		},
 	}
@@ -113,11 +109,13 @@ func (r *ToolWolResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	if !plan.Params.IsNull() && !plan.Params.IsUnknown() {
 		extra := map[string]types.String{}
-		if d := plan.Params.ElementsAs(ctx, &extra, false); !d.HasError() {
-			for k, v := range extra {
-				if !v.IsNull() && !v.IsUnknown() {
-					body[k] = v.ValueString()
-				}
+		if d := plan.Params.ElementsAs(ctx, &extra, false); d.HasError() {
+			resp.Diagnostics.Append(d...)
+			return
+		}
+		for k, v := range extra {
+			if !v.IsNull() && !v.IsUnknown() {
+				body[k] = v.ValueString()
 			}
 		}
 	}
@@ -130,16 +128,12 @@ func (r *ToolWolResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	h := sha1.New()
-	keys := make([]string, 0, len(body))
-	for k := range body {
-		keys = append(keys, k)
+	runID, err := newRunID()
+	if err != nil {
+		resp.Diagnostics.AddError("Run id failed", err.Error())
+		return
 	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		fmt.Fprintf(h, "%s=%s\n", k, body[k])
-	}
-	plan.ID = types.StringValue(hex.EncodeToString(h.Sum(nil)))
+	plan.ID = types.StringValue(runID)
 	plan.Output = actionRowsToList(ctx, rows)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }

@@ -4,7 +4,6 @@ resource "routeros_interface_list_member" "member_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # dynamic = "replace-me"
   # interface = "ether1"
   # list = "my-list"
 }

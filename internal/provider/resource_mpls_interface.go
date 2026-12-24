@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &MPLSInterfaceResource{}
 	_ resource.ResourceWithImportState = &MPLSInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type MPLSInterfaceResource struct {
@@ -55,16 +51,16 @@ func (r *MPLSInterfaceResource) Configure(_ context.Context, req resource.Config
 
 func (r *MPLSInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/mpls/interface`.",
+		Description: "Manages the RouterOS `/mpls/interface` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"builtin": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `builtin`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -80,21 +76,21 @@ func (r *MPLSInterfaceResource) Schema(_ context.Context, _ resource.SchemaReque
 				CustomType:  boolStringType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `input`.",
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"mpls_mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mpls-mtu`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -243,6 +239,10 @@ func (r *MPLSInterfaceResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /mpls/interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -282,7 +282,6 @@ func mPLSInterfaceApply(ctx context.Context, obj client.Object, m *MPLSInterface
 		}
 	}
 	if v, ok := obj["input"]; ok {
-		_ = v
 		if v != "" {
 			m.Input = newBoolStringValue(v)
 		} else {

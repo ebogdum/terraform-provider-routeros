@@ -27,7 +27,7 @@ func TestWatchdogGuard(t *testing.T) {
 		}
 	}
 	// Reachable addresses and 'none'/empty are allowed.
-	for _, addr := range []string{"8.8.8.8", "192.168.10.1", "1.1.1.1", "none", ""} {
+	for _, addr := range []string{"8.8.8.8", "192.168.88.1", "1.1.1.1", "none", ""} {
 		if err := CheckWatchdogLockout(client.Object{"watch-address": addr}, false); err != nil {
 			t.Errorf("reachable/none watch-address=%q was refused: %v", addr, err)
 		}

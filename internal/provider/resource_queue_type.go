@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &QueueTypeResource{}
 	_ resource.ResourceWithImportState = &QueueTypeResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type QueueTypeResource struct {
@@ -67,7 +63,7 @@ type QueueTypeModel struct {
 	PcqBurstRate        types.Int64   `tfsdk:"pcq_burst_rate"`
 	PcqBurstThreshold   types.Int64   `tfsdk:"pcq_burst_threshold"`
 	PcqBurstTime        durationValue `tfsdk:"pcq_burst_time"`
-	PcqClassifier       types.String  `tfsdk:"pcq_classifier"`
+	PcqClassifier       csvSetValue   `tfsdk:"pcq_classifier"`
 	PcqDstAddressMask   types.Int64   `tfsdk:"pcq_dst_address_mask"`
 	PcqDstAddress6Mask  types.Int64   `tfsdk:"pcq_dst_address6_mask"`
 	PcqLimit            types.Int64   `tfsdk:"pcq_limit"`
@@ -103,11 +99,11 @@ func (r *QueueTypeResource) Configure(_ context.Context, req resource.ConfigureR
 
 func (r *QueueTypeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/queue/type`.",
+		Description: "Manages the RouterOS `/queue/type` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"fq_codel_target": schema.StringAttribute{
@@ -252,127 +248,128 @@ func (r *QueueTypeResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"kind": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `kind`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "bfifo", "pfifo", "red", "sfq", "pcq", "mq-pfifo", "none", "codel", "fq-codel", "cake"}...)},
 			},
 			"mq_pfifo_limit": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mq-pfifo-limit`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"pcq_burst_rate": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-burst-rate`.",
 			},
 			"pcq_burst_threshold": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-burst-threshold`.",
 			},
 			"pcq_burst_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-burst-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"pcq_classifier": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-classifier`.",
 			},
 			"pcq_dst_address_mask": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-dst-address-mask`.",
 			},
 			"pcq_dst_address6_mask": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-dst-address6-mask`.",
 			},
 			"pcq_limit": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-limit`.",
 			},
 			"pcq_rate": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-rate`.",
 			},
 			"pcq_src_address_mask": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-src-address-mask`.",
 			},
 			"pcq_src_address6_mask": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-src-address6-mask`.",
 			},
 			"pcq_total_limit": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pcq-total-limit`.",
 			},
 			"pfifo_limit": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `pfifo-limit`.",
 			},
 			"red_avg_packet": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `red-avg-packet`.",
 			},
 			"red_burst": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `red-burst`.",
 			},
 			"red_limit": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `red-limit`.",
 			},
 			"red_max_threshold": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `red-max-threshold`.",
 			},
 			"red_min_threshold": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `red-min-threshold`.",
 			},
 			"sfq_allot": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfq-allot`.",
 			},
 			"sfq_perturb": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sfq-perturb`.",
 			},
 			"type_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type-name`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -791,6 +788,10 @@ func (r *QueueTypeResource) ImportState(ctx context.Context, req resource.Import
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /queue/type matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -961,7 +962,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		}
 	}
 	if v, ok := obj["mq-pfifo-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MqPfifoLimit = types.Int64Value(n)
 		} else {
@@ -978,7 +978,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		}
 	}
 	if v, ok := obj["pcq-burst-rate"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqBurstRate = types.Int64Value(n)
 		} else {
@@ -988,7 +987,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqBurstRate = types.Int64Null()
 	}
 	if v, ok := obj["pcq-burst-threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqBurstThreshold = types.Int64Value(n)
 		} else {
@@ -1006,13 +1004,12 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 	}
 	if v, ok := obj["pcq-classifier"]; ok {
 		if v != "" {
-			m.PcqClassifier = types.StringValue(v)
+			m.PcqClassifier = newCSVSetValue(v)
 		} else {
-			m.PcqClassifier = types.StringNull()
+			m.PcqClassifier = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["pcq-dst-address-mask"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqDstAddressMask = types.Int64Value(n)
 		} else {
@@ -1022,7 +1019,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqDstAddressMask = types.Int64Null()
 	}
 	if v, ok := obj["pcq-dst-address6-mask"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqDstAddress6Mask = types.Int64Value(n)
 		} else {
@@ -1032,7 +1028,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqDstAddress6Mask = types.Int64Null()
 	}
 	if v, ok := obj["pcq-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqLimit = types.Int64Value(n)
 		} else {
@@ -1042,7 +1037,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqLimit = types.Int64Null()
 	}
 	if v, ok := obj["pcq-rate"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqRate = types.Int64Value(n)
 		} else {
@@ -1052,7 +1046,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqRate = types.Int64Null()
 	}
 	if v, ok := obj["pcq-src-address-mask"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqSrcAddressMask = types.Int64Value(n)
 		} else {
@@ -1062,7 +1055,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqSrcAddressMask = types.Int64Null()
 	}
 	if v, ok := obj["pcq-src-address6-mask"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqSrcAddress6Mask = types.Int64Value(n)
 		} else {
@@ -1072,7 +1064,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqSrcAddress6Mask = types.Int64Null()
 	}
 	if v, ok := obj["pcq-total-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PcqTotalLimit = types.Int64Value(n)
 		} else {
@@ -1082,7 +1073,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PcqTotalLimit = types.Int64Null()
 	}
 	if v, ok := obj["pfifo-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PfifoLimit = types.Int64Value(n)
 		} else {
@@ -1092,7 +1082,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.PfifoLimit = types.Int64Null()
 	}
 	if v, ok := obj["red-avg-packet"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RedAvgPacket = types.Int64Value(n)
 		} else {
@@ -1102,7 +1091,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.RedAvgPacket = types.Int64Null()
 	}
 	if v, ok := obj["red-burst"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RedBurst = types.Int64Value(n)
 		} else {
@@ -1112,7 +1100,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.RedBurst = types.Int64Null()
 	}
 	if v, ok := obj["red-limit"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RedLimit = types.Int64Value(n)
 		} else {
@@ -1122,7 +1109,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.RedLimit = types.Int64Null()
 	}
 	if v, ok := obj["red-max-threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RedMaxThreshold = types.Int64Value(n)
 		} else {
@@ -1132,7 +1118,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.RedMaxThreshold = types.Int64Null()
 	}
 	if v, ok := obj["red-min-threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.RedMinThreshold = types.Int64Value(n)
 		} else {
@@ -1142,7 +1127,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.RedMinThreshold = types.Int64Null()
 	}
 	if v, ok := obj["sfq-allot"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SfqAllot = types.Int64Value(n)
 		} else {
@@ -1152,7 +1136,6 @@ func queueTypeApply(ctx context.Context, obj client.Object, m *QueueTypeModel) {
 		m.SfqAllot = types.Int64Null()
 	}
 	if v, ok := obj["sfq-perturb"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.SfqPerturb = types.Int64Value(n)
 		} else {

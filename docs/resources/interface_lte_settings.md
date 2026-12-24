@@ -2,12 +2,12 @@
 subcategory: "Interface"
 page_title: "RouterOS: routeros_interface_lte_settings"
 description: |-
-  Mirrors RouterOS /interface/lte/settings.
+  Manages the RouterOS `/interface/lte/settings` menu.
 ---
 
 # Resource: routeros_interface_lte_settings
 
-Mirrors RouterOS `/interface/lte/settings`.
+Manages the RouterOS `/interface/lte/settings` menu.
 
 ## Example Usage
 
@@ -27,20 +27,21 @@ resource "routeros_interface_lte_settings" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `esim_channel` - (Optional) Type: `string`. RouterOS `esim-channel`.
 * `firmware_path` - (Optional) Type: `string`. RouterOS `firmware-path`.
-* `link_recovery_timer` - (Optional) Type: `int`. RouterOS `link-recovery-timer`.
+* `link_recovery_timer` - (Optional) Type: `number`. RouterOS `link-recovery-timer`.
 * `mode` - (Optional) Type: `string`. RouterOS `mode`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_interface_lte_settings.this 'home'

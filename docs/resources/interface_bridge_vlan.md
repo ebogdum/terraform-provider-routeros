@@ -2,17 +2,12 @@
 subcategory: "Bridge"
 page_title: "RouterOS: routeros_interface_bridge_vlan"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/interface/bridge/vlan` menu.
 ---
 
 # Resource: routeros_interface_bridge_vlan
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/interface/bridge/vlan` menu.
 
 ## Example Usage
 
@@ -24,7 +19,6 @@ resource "routeros_interface_bridge_vlan" "vlan_example" {
 
   # Optional attributes (uncomment as needed):
   # bridge = "bridge1"
-  # mvrp_attributes = "replace-me"
   # mvrp_forbidden = "replace-me"
   # tagged = "replace-me"
   # untagged = "replace-me"
@@ -36,27 +30,28 @@ resource "routeros_interface_bridge_vlan" "vlan_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `bridge` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `bridge` - (Optional) Type: `string`. RouterOS `bridge`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `current_tagged` - (Read-only) Type: `string`.
-* `current_untagged` - (Read-only) Type: `string`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `bool`.
-* `mvrp_attributes` - (Read-only) Type: `string`.
-* `mvrp_forbidden` - (Optional) Type: `string`.
-* `tagged` - (Optional) Type: `string`.
-* `untagged` - (Optional) Type: `string`.
-* `vlan_ids` - (Optional) Type: `string`.
+* `mvrp_forbidden` - (Optional) Type: `string`. RouterOS `mvrp-forbidden`.
+* `tagged` - (Optional) Type: `string`. RouterOS `tagged`.
+* `untagged` - (Optional) Type: `string`. RouterOS `untagged`.
+* `vlan_ids` - (Optional) Type: `string`. RouterOS `vlan-ids`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `current_tagged` - (Read-only) Type: `string`. RouterOS `current-tagged`.
+* `current_untagged` - (Read-only) Type: `string`. RouterOS `current-untagged`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `mvrp_attributes` - (Read-only) Type: `string`. RouterOS `mvrp-attributes`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -64,7 +59,4 @@ terraform import routeros_interface_bridge_vlan.example '*3'
 
 # Named router
 terraform import routeros_interface_bridge_vlan.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_interface_bridge_vlan.example 'home/my-resource-name'
 ```

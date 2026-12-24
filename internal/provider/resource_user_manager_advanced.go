@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,8 +16,6 @@ import (
 var (
 	_ resource.Resource                = &UserManagerAdvancedResource{}
 	_ resource.ResourceWithImportState = &UserManagerAdvancedResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type UserManagerAdvancedResource struct {
@@ -54,42 +51,42 @@ func (r *UserManagerAdvancedResource) Configure(_ context.Context, req resource.
 
 func (r *UserManagerAdvancedResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user-manager/advanced`.",
+		Description: "Manages the RouterOS `/user-manager/advanced` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"paypal_allow": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-allow`.",
 			},
 			"paypal_currency": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-currency`.",
 			},
 			"paypal_password": schema.StringAttribute{Optional: true,
 				Sensitive: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-password`.",
 			},
 			"paypal_signature": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-signature`.",
 			},
 			"paypal_use_sandbox": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-use-sandbox`.",
 			},
 			"paypal_user": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `paypal-user`.",
 			},
 			"web_private_password": schema.StringAttribute{Optional: true,
 				Sensitive: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `web-private-password`.",
 			},
 			"web_private_username": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `web-private-username`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -204,7 +201,6 @@ func userManagerAdvancedUpsert(ctx context.Context, reg *client.Registry, plan, 
 func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserManagerAdvancedModel) {
 	_ = ctx
 	if v, ok := obj["paypal-allow"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalAllow = types.StringValue(v)
 		} else {
@@ -212,7 +208,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["paypal-currency"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalCurrency = types.StringValue(v)
 		} else {
@@ -220,7 +215,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["paypal-password"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalPassword = types.StringValue(v)
 		} else {
@@ -228,7 +222,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["paypal-signature"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalSignature = types.StringValue(v)
 		} else {
@@ -236,7 +229,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["paypal-use-sandbox"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalUseSandbox = types.StringValue(v)
 		} else {
@@ -244,7 +236,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["paypal-user"]; ok {
-		_ = v
 		if v != "" {
 			m.PaypalUser = types.StringValue(v)
 		} else {
@@ -252,7 +243,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["web-private-password"]; ok {
-		_ = v
 		if v != "" {
 			m.WebPrivatePassword = types.StringValue(v)
 		} else {
@@ -260,7 +250,6 @@ func userManagerAdvancedApply(ctx context.Context, obj client.Object, m *UserMan
 		}
 	}
 	if v, ok := obj["web-private-username"]; ok {
-		_ = v
 		if v != "" {
 			m.WebPrivateUsername = types.StringValue(v)
 		} else {

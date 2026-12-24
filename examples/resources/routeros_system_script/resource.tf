@@ -8,5 +8,4 @@ resource "routeros_system_script" "script_example" {
   # Optional attributes (uncomment as needed):
   # dont_require_permissions = false
   # policy = []
-  # run_script = "replace-me"
 }

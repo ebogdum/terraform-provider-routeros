@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &UserResource{}
 	_ resource.ResourceWithImportState = &UserResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type UserResource struct {
@@ -32,7 +28,7 @@ type UserResource struct {
 
 type UserModel struct {
 	ID                types.String  `tfsdk:"id"`
-	Address           types.String  `tfsdk:"address"`
+	Address           csvSetValue   `tfsdk:"address"`
 	Alias             types.String  `tfsdk:"alias"`
 	Comment           types.String  `tfsdk:"comment"`
 	Disabled          types.Bool    `tfsdk:"disabled"`
@@ -43,6 +39,8 @@ type UserModel struct {
 	LastLoggedIn      types.String  `tfsdk:"last_logged_in"`
 	Name              types.String  `tfsdk:"name"`
 	Password          types.String  `tfsdk:"password"`
+	PasswordWo        types.String  `tfsdk:"password_wo"`
+	PasswordWoVersion types.Int64   `tfsdk:"password_wo_version"`
 	Type              types.Int64   `tfsdk:"type"`
 	Router            types.String  `tfsdk:"router"`
 	LockoutAck        types.Bool    `tfsdk:"lockout_ack"`
@@ -64,73 +62,84 @@ func (r *UserResource) Configure(_ context.Context, req resource.ConfigureReques
 
 func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "User accounts. password is sensitive and not round-trippable (RouterOS scrubs it on read).",
+		Description: "Manages the RouterOS `/user` menu. RouterOS never returns the password, so a password changed outside Terraform is not noticed.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"alias": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `alias`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"expired": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `expired`.",
 			},
 			"group": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `group`.",
 			},
 			"inactivity_policy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactivity-policy`.",
 			},
 			"inactivity_timeout": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactivity-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"last_logged_in": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `last-logged-in`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
-				Required:    true,
+				Optional:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "Password. Kept in Terraform state; use `password_wo` to keep it out.",
+			},
+			"password_wo": schema.StringAttribute{
+				Optional:    true,
+				Sensitive:   true,
+				WriteOnly:   true,
+				Description: "Password that is sent to the router and never stored in plan or state. Needs Terraform 1.11 or OpenTofu 1.11.",
+			},
+			"password_wo_version": schema.Int64Attribute{
+				Optional:    true,
+				Description: "Raise this number to write `password_wo` again.",
 			},
 			"type": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 			"lockout_ack": schema.BoolAttribute{
 				Optional:    true,
@@ -176,6 +185,7 @@ func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if !(plan.Password.IsNull() || plan.Password.IsUnknown()) {
 		body["password"] = plan.Password.ValueString()
 	}
+	userWriteOnlyPassword(ctx, req.Config, body, &resp.Diagnostics)
 	obj, err := c.Add(ctx, "/user", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Create /user failed", err.Error())
@@ -248,11 +258,14 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if !plan.Password.Equal(state.Password) && !plan.Password.IsUnknown() {
 		body["password"] = plan.Password.ValueString()
 	}
-	// Block disabling the last admin via Update.
-	if v, ok := body["disabled"]; ok && strings.EqualFold(v, "true") {
-		userView := client.Object{"name": state.Name.ValueString(), "group": state.Group.ValueString(), "disabled": v}
-		if err := schemautil.CheckUserDeleteLockout("/user", userView, "disable", !plan.LockoutAck.IsNull() && plan.LockoutAck.ValueBool()); err != nil {
-			resp.Diagnostics.AddError("Refusing to disable admin user", err.Error())
+	if !plan.PasswordWoVersion.Equal(state.PasswordWoVersion) {
+		userWriteOnlyPassword(ctx, req.Config, body, &resp.Diagnostics)
+	}
+	_, disables := body["disabled"]
+	_, regroups := body["group"]
+	if disables || regroups {
+		if err := userCheckLockout(ctx, c, state.ID.ValueString(), body, plan.LockoutAck.ValueBool()); err != nil {
+			resp.Diagnostics.AddError("Refusing to change this user", err.Error())
 			return
 		}
 	}
@@ -270,6 +283,17 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
+func userCheckLockout(ctx context.Context, c *client.Client, id string, change client.Object, acknowledged bool) error {
+	if acknowledged {
+		return nil
+	}
+	users, err := c.List(ctx, "/user")
+	if err != nil {
+		return fmt.Errorf("listing users for the lockout check: %w", err)
+	}
+	return schemautil.CheckUserLockout(users, id, change, c.Username(), false)
+}
+
 func (r *UserResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state UserModel
 	if diags := req.State.Get(ctx, &state); diags.HasError() {
@@ -280,11 +304,8 @@ func (r *UserResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if c == nil {
 		return
 	}
-	// Block deletion of the last admin account unless the user opted in via
-	// lockout_ack on the resource definition.
-	userView := client.Object{"name": state.Name.ValueString(), "group": state.Group.ValueString()}
-	if err := schemautil.CheckUserDeleteLockout("/user", userView, "delete", !state.LockoutAck.IsNull() && state.LockoutAck.ValueBool()); err != nil {
-		resp.Diagnostics.AddError("Refusing to delete admin user", err.Error())
+	if err := userCheckLockout(ctx, c, state.ID.ValueString(), nil, state.LockoutAck.ValueBool()); err != nil {
+		resp.Diagnostics.AddError("Refusing to delete this user", err.Error())
 		return
 	}
 	if err := c.Remove(ctx, "/user", state.ID.ValueString()); err != nil {
@@ -317,6 +338,10 @@ func (r *UserResource) ImportState(ctx context.Context, req resource.ImportState
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /user matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -337,9 +362,9 @@ func userApply(ctx context.Context, obj client.Object, m *UserModel) {
 	}
 	if v, ok := obj["address"]; ok {
 		if v != "" {
-			m.Address = types.StringValue(v)
+			m.Address = newCSVSetValue(v)
 		} else {
-			m.Address = types.StringNull()
+			m.Address = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["alias"]; ok {
@@ -414,7 +439,6 @@ func userApply(ctx context.Context, obj client.Object, m *UserModel) {
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {
@@ -424,7 +448,6 @@ func userApply(ctx context.Context, obj client.Object, m *UserModel) {
 		m.Password = types.StringNull()
 	}
 	if v, ok := obj["type"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Type = types.Int64Value(n)
 		} else {

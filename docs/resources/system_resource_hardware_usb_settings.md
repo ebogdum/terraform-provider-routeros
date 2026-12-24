@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_resource_hardware_usb_settings"
 description: |-
-  Mirrors RouterOS /system/resource/hardware/usb-settings.
+  Manages the RouterOS `/system/resource/hardware/usb-settings` menu.
 ---
 
 # Resource: routeros_system_resource_hardware_usb_settings
 
-Mirrors RouterOS `/system/resource/hardware/usb-settings`.
+Manages the RouterOS `/system/resource/hardware/usb-settings` menu.
 
 ## Example Usage
 
@@ -24,17 +24,18 @@ resource "routeros_system_resource_hardware_usb_settings" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `authorization` - (Optional) Type: `bool`. RouterOS `authorization`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_system_resource_hardware_usb_settings.this 'home'

@@ -7,6 +7,7 @@ package schemautil
 
 import (
 	"errors"
+	"maps"
 	"net"
 	"strings"
 
@@ -51,98 +52,102 @@ func CheckWatchdogLockout(body client.Object, acknowledged bool) error {
 		"or set lockout_ack=true to override")
 }
 
-// CheckUserDeleteLockout refuses to delete or disable a user named "admin"
-// (or the last enabled member of the "full" group). Caller passes the row's
-// current values plus the operation kind ("delete" or "disable").
-func CheckUserDeleteLockout(menuPath string, body client.Object, op string, acknowledged bool) error {
+// CheckUserLockout refuses to delete, disable or demote a user when that leaves
+// no other enabled member of the "full" group, or when it is the account this
+// provider signs in with. A nil change means deletion.
+func CheckUserLockout(users []client.Object, id string, change client.Object, self string, acknowledged bool) error {
 	if acknowledged {
 		return nil
 	}
-	if menuPath != "/user" {
+	var target client.Object
+	others := 0
+	for _, u := range users {
+		if u[".id"] == id {
+			target = u
+			continue
+		}
+		if isAdmin(u) {
+			others++
+		}
+	}
+	if target == nil || !isAdmin(target) || (change != nil && isAdmin(overlay(target, change))) {
 		return nil
 	}
-	name := strings.ToLower(body["name"])
-	group := strings.ToLower(body["group"])
-	disabled := strings.ToLower(body["disabled"])
-	if op == "delete" && (name == "admin" || group == "full") {
-		return errors.New("refusing to delete user '" + body["name"] +
-			"' (group=" + body["group"] + "): this is the last admin account I can detect. " +
-			"Set lockout_ack=true to override.")
+	if strings.EqualFold(target["name"], self) {
+		return errors.New("refusing to remove administrator access from '" + target["name"] +
+			"': this provider signs in with that account. Set lockout_ack=true to override.")
 	}
-	if op == "disable" && disabled != "true" && (name == "admin" || group == "full") {
-		// Caller wants to disable an admin account.
-		return errors.New("refusing to disable user '" + body["name"] +
-			"' (group=" + body["group"] + "): would remove admin access. " +
-			"Set lockout_ack=true to override.")
+	if others > 0 {
+		return nil
 	}
-	return nil
+	return errors.New("refusing to remove administrator access from '" + target["name"] +
+		"': no other enabled user is in the full group. Set lockout_ack=true to override.")
 }
 
-// CheckUserGroupPolicyLockout refuses changes to the "full" group that strip
-// policy entries needed for management.
-func CheckUserGroupPolicyLockout(menuPath string, body client.Object, acknowledged bool) error {
-	if acknowledged {
+func isAdmin(u client.Object) bool {
+	return strings.EqualFold(u["group"], "full") && !isYes(u["disabled"])
+}
+
+func overlay(base, change client.Object) client.Object {
+	out := client.Object{}
+	maps.Copy(out, base)
+	maps.Copy(out, change)
+	return out
+}
+
+var essentialPolicies = []string{"read", "write", "policy", "password", "ssh", "winbox", "web", "api", "rest-api"}
+
+// CheckUserGroupPolicyLockout refuses changes to the "full" group that take away
+// a permission needed to sign in and manage the router. current is the policy
+// the group has now, or "" when it is not known.
+func CheckUserGroupPolicyLockout(name, current, next string, acknowledged bool) error {
+	if acknowledged || !strings.EqualFold(name, "full") {
 		return nil
 	}
-	if menuPath != "/user/group" {
-		return nil
-	}
-	name := strings.ToLower(body["name"])
-	if name != "full" {
-		return nil
-	}
-	policy := strings.ToLower(body["policy"])
-	if policy == "" {
-		return nil
-	}
-	// All these tokens MUST appear in 'full' group's policy or admin loses access.
-	required := []string{"api", "web", "winbox", "ssh", "telnet", "password", "policy", "write"}
-	missing := []string{}
-	for _, r := range required {
-		if !strings.Contains(policy, r) {
-			missing = append(missing, r)
+	had, keeps := grantedPolicies(current), grantedPolicies(next)
+	var missing []string
+	for _, p := range essentialPolicies {
+		if keeps[p] || (current != "" && !had[p]) || (current == "" && p == "rest-api") {
+			continue
 		}
+		missing = append(missing, p)
 	}
 	if len(missing) == 0 {
 		return nil
 	}
-	return errors.New("refusing to apply /user/group full with missing policies " +
-		strings.Join(missing, ",") + ": you'd be unable to log back in. " +
+	return errors.New("refusing to take " + strings.Join(missing, ", ") +
+		" away from the full group: you may be unable to sign in again. " +
 		"Set lockout_ack=true to override.")
 }
 
-// CheckIPServiceLockout refuses to disable ALL management services
-// (winbox/ssh/api/api-ssl/www/www-ssl). At least one must remain enabled.
+func grantedPolicies(policy string) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range client.ParseList(strings.ToLower(policy)) {
+		if !strings.HasPrefix(p, "!") {
+			out[p] = true
+		}
+	}
+	return out
+}
+
+var managementServices = map[string]bool{
+	"winbox": true, "ssh": true, "api": true, "api-ssl": true,
+	"www": true, "www-ssl": true, "telnet": true,
+}
+
+// CheckIPServiceLockout refuses to disable the last enabled management service.
 //
-// Caller is expected to supply the full intended state (snapshot of all
-// service rows after the planned change), not just the diff for one row,
-// since the test is global.
-//
-// RouterOS does not permit add/remove on /ip/service rows, only enable/disable
-// and reconfiguration. The routeros_ip_service resource adopts a row by name
-// and calls this guard (via ipServiceCheckLockout) before every write.
-func CheckIPServiceLockout(menuPath string, allServices []client.Object, acknowledged bool) error {
+// Caller supplies every service row as it will be after the change, since the
+// test is global. Dynamic rows are skipped: RouterOS 7.24 lists each open
+// session as a row that carries the service's name.
+func CheckIPServiceLockout(services []client.Object, acknowledged bool) error {
 	if acknowledged {
 		return nil
 	}
-	if menuPath != "/ip/service" {
-		return nil
-	}
-	management := map[string]bool{
-		"winbox": true, "ssh": true, "api": true, "api-ssl": true,
-		"www": true, "www-ssl": true, "telnet": true,
-	}
-	anyEnabled := false
-	for _, row := range allServices {
-		name := strings.ToLower(row["name"])
-		disabled := strings.ToLower(row["disabled"])
-		if management[name] && disabled != "true" {
-			anyEnabled = true
-			break
+	for _, row := range services {
+		if managementServices[strings.ToLower(row["name"])] && !isYes(row["disabled"]) && !isYes(row["dynamic"]) {
+			return nil
 		}
-	}
-	if anyEnabled {
-		return nil
 	}
 	return errors.New("refusing to apply /ip/service: would disable every management " +
 		"service (winbox/ssh/api/www/...); leave at least one enabled or set " +

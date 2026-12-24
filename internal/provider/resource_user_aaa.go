@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &UserAaaResource{}
 	_ resource.ResourceWithImportState = &UserAaaResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type UserAaaResource struct {
@@ -32,7 +29,7 @@ type UserAaaModel struct {
 	ID            types.String  `tfsdk:"id"`
 	Accounting    types.Bool    `tfsdk:"accounting"`
 	DefaultGroup  types.String  `tfsdk:"default_group"`
-	ExcludeGroups types.String  `tfsdk:"exclude_groups"`
+	ExcludeGroups csvSetValue   `tfsdk:"exclude_groups"`
 	InterimUpdate durationValue `tfsdk:"interim_update"`
 	UseRADIUS     types.Bool    `tfsdk:"use_radius"`
 	Router        types.String  `tfsdk:"router"`
@@ -54,33 +51,35 @@ func (r *UserAaaResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *UserAaaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/user/aaa`.",
+		Description: "Manages the RouterOS `/user/aaa` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"accounting": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `accounting`.",
 			},
 			"default_group": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `default-group`.",
 			},
-			"exclude_groups": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+			"exclude_groups": schema.StringAttribute{
+				CustomType: csvSetType{},
+				Optional:   true, Computed: true,
+				Description: "RouterOS `exclude-groups`.",
 			},
 			"interim_update": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `interim-update`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"use_radius": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-radius`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -186,7 +185,6 @@ func userAaaUpsert(ctx context.Context, reg *client.Registry, plan, state *UserA
 func userAaaApply(ctx context.Context, obj client.Object, m *UserAaaModel) {
 	_ = ctx
 	if v, ok := obj["accounting"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.Accounting = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -196,7 +194,6 @@ func userAaaApply(ctx context.Context, obj client.Object, m *UserAaaModel) {
 		}
 	}
 	if v, ok := obj["default-group"]; ok {
-		_ = v
 		if v != "" {
 			m.DefaultGroup = types.StringValue(v)
 		} else {
@@ -204,15 +201,13 @@ func userAaaApply(ctx context.Context, obj client.Object, m *UserAaaModel) {
 		}
 	}
 	if v, ok := obj["exclude-groups"]; ok {
-		_ = v
 		if v != "" {
-			m.ExcludeGroups = types.StringValue(v)
+			m.ExcludeGroups = newCSVSetValue(v)
 		} else {
-			m.ExcludeGroups = types.StringNull()
+			m.ExcludeGroups = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = newDurationValue(v)
 		} else {
@@ -220,7 +215,6 @@ func userAaaApply(ctx context.Context, obj client.Object, m *UserAaaModel) {
 		}
 	}
 	if v, ok := obj["use-radius"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseRADIUS = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

@@ -2,7 +2,7 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_arp"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/arp` menu.
 ---
 
 # Resource: routeros_ip_arp
@@ -21,15 +21,8 @@ resource "routeros_ip_arp" "arp_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # ip_address = "10.99.0.0/24"
   # mac_address = "10.99.0.0/24"
-  # mac_ping = "replace-me"
-  # mac_telnet = "replace-me"
-  # make_static = "replace-me"
-  # ping = "replace-me"
   # published = false
-  # telnet = "replace-me"
-  # torch = "replace-me"
 }
 ```
 
@@ -37,37 +30,38 @@ resource "routeros_ip_arp" "arp_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Required) Type: `string`.
-* `bridge_port` - (Read-only) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Required) Type: `string`. RouterOS `address`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `complete` - (Read-only) Type: `bool`.
-* `dhcp` - (Read-only) Type: `bool`.
-* `disabled` - (Optional) Type: `bool`.
-* `dynamic` - (Read-only) Type: `bool`.
-* `host_name` - (Read-only) Type: `string`.
-* `interface` - (Required) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `ip_address` - (Read-only) Type: `string`.
-* `mac_address` - (Optional) Type: `string`.
-* `mac_ping` - (Read-only) Type: `string`.
-* `mac_telnet` - (Read-only) Type: `string`.
-* `make_static` - (Read-only) Type: `string`.
-* `ping` - (Read-only) Type: `string`.
-* `published` - (Optional) Type: `bool`.
-* `status` - (Read-only) Type: `string`.
-* `telnet` - (Read-only) Type: `string`.
-* `torch` - (Read-only) Type: `string`.
-* `vrf` - (Read-only) Type: `string`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `interface` - (Required) Type: `string`. RouterOS `interface`.
+* `mac_address` - (Optional) Type: `string`. RouterOS `mac-address`.
+* `published` - (Optional) Type: `bool`. RouterOS `published`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `bridge_port` - (Read-only) Type: `string`. RouterOS `bridge-port`.
+* `complete` - (Read-only) Type: `bool`. RouterOS `complete`.
+* `dhcp` - (Read-only) Type: `bool`. RouterOS `dhcp`.
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `host_name` - (Read-only) Type: `string`. RouterOS `host-name`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `ip_address` - (Read-only) Type: `string`. RouterOS `ip-address`.
+* `mac_ping` - (Read-only) Type: `string`. RouterOS `mac-ping`.
+* `mac_telnet` - (Read-only) Type: `string`. RouterOS `mac-telnet`.
+* `make_static` - (Read-only) Type: `string`. RouterOS `make-static`.
+* `ping` - (Read-only) Type: `string`. RouterOS `ping`.
+* `status` - (Read-only) Type: `string`. RouterOS `status`.
+* `telnet` - (Read-only) Type: `string`. RouterOS `telnet`.
+* `torch` - (Read-only) Type: `string`. RouterOS `torch`.
+* `vrf` - (Read-only) Type: `string`. RouterOS `vrf`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -75,7 +69,4 @@ terraform import routeros_ip_arp.example '*3'
 
 # Named router
 terraform import routeros_ip_arp.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_ip_arp.example 'home/my-resource-name'
 ```

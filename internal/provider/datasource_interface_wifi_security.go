@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -13,7 +12,6 @@ import (
 
 var (
 	_ datasource.DataSource = &InterfaceWifiSecurityDataSource{}
-	_                       = fmt.Sprintf
 )
 
 type InterfaceWifiSecurityDataSource struct{ reg *client.Registry }
@@ -43,7 +41,7 @@ func (d *InterfaceWifiSecurityDataSource) Configure(_ context.Context, req datas
 
 func (d *InterfaceWifiSecurityDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Lists records from /interface/wifi/security.",
+		Description: "Reads the RouterOS `/interface/wifi/security` menu.",
 		Attributes: map[string]schema.Attribute{
 			"router": schema.StringAttribute{
 				Optional:    true,
@@ -83,6 +81,9 @@ func (d *InterfaceWifiSecurityDataSource) Read(ctx context.Context, req datasour
 	if !m.Filter.IsNull() && !m.Filter.IsUnknown() {
 		filt := map[string]string{}
 		resp.Diagnostics.Append(m.Filter.ElementsAs(ctx, &filt, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		for k, v := range filt {
 			opts = append(opts, client.WithFilter(k, v))
 		}
@@ -90,6 +91,9 @@ func (d *InterfaceWifiSecurityDataSource) Read(ctx context.Context, req datasour
 	if !m.Proplist.IsNull() && !m.Proplist.IsUnknown() {
 		var props []string
 		resp.Diagnostics.Append(m.Proplist.ElementsAs(ctx, &props, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		if len(props) > 0 {
 			opts = append(opts, client.WithProplist(props...))
 		}

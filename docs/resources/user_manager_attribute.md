@@ -2,12 +2,14 @@
 subcategory: "Users & RADIUS"
 page_title: "RouterOS: routeros_user_manager_attribute"
 description: |-
-  Requires user-manager package
+  Manages the RouterOS `/user-manager/attribute` menu.
 ---
 
 # Resource: routeros_user_manager_attribute
 
-Requires user-manager package
+Manages the RouterOS `/user-manager/attribute` menu.
+
+Needs the user-manager package.
 
 ## Example Usage
 
@@ -31,24 +33,25 @@ resource "routeros_user_manager_attribute" "attribute_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `default` - (Optional) Type: `string`.
-* `default_name` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `default` - (Optional) Type: `string`. RouterOS `default`.
+* `default_name` - (Optional) Type: `string`. RouterOS `default-name`.
 * `name` - (Optional) Type: `string`. Name of the attribute.
 * `packet_types` - (Optional) Type: `string`. access-accept - use this attribute in RADIUS Access-Accept messages access-challenge - use this attribute in RADIUS Access-Challenge messages
-* `standard_name` - (Optional) Type: `string`.
+* `standard_name` - (Optional) Type: `string`. RouterOS `standard-name`.
 * `type_id` - (Optional) Type: `string`. Attribute identification number from the specific vendor's attribute database.
 * `value_type` - (Optional) Type: `string`. hex ip-address - IPv4 or IPv6 IP address ip6-prefix - IPv6 prefix macro string uint32
 * `vendor_id` - (Optional) Type: `string`. IANA allocated a specific enterprise identification number.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -57,6 +60,6 @@ terraform import routeros_user_manager_attribute.example '*3'
 # Named router
 terraform import routeros_user_manager_attribute.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_user_manager_attribute.example 'home/my-resource-name'
 ```

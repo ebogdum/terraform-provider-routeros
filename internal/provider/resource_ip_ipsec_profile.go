@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPIpsecProfileResource{}
 	_ resource.ResourceWithImportState = &IPIpsecProfileResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPIpsecProfileResource struct {
@@ -67,11 +63,11 @@ func (r *IPIpsecProfileResource) Configure(_ context.Context, req resource.Confi
 
 func (r *IPIpsecProfileResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/ipsec/profile`.",
+		Description: "Manages the RouterOS `/ip/ipsec/profile` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"prf_algorithm": schema.StringAttribute{
@@ -81,88 +77,88 @@ func (r *IPIpsecProfileResource) Schema(_ context.Context, _ resource.SchemaRequ
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"dh_group": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `dh-group`.",
 			},
 			"dpd_interval": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dpd-interval`.",
 				Validators:  []validator.String{schemautil.IsDurationOrKeyword("disable-dpd")},
 			},
 			"dpd_maximum_failures": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dpd-maximum-failures`.",
 			},
 			"enc_algorithm": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "",
+				Description: "RouterOS `enc-algorithm`.",
 			},
 			"encryption_algorithm": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encryption-algorithm`.",
 			},
 			"hash_algorithm": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hash-algorithm`.",
 			},
 			"hash_algorithms": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hash-algorithms`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"md5", "sha1", "sha256", "sha384", "sha512"}...)},
 			},
 			"lifebytes": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lifebytes`.",
 			},
 			"lifetime": schema.StringAttribute{
 				CustomType:  durationType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `lifetime`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nat_traversal": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nat-traversal`.",
 			},
 			"ppk": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ppk`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"no", "psk", "qkd", "psk-ike-initial"}...)},
 			},
 			"prf_algorithms": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `prf-algorithms`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"auto", "sha1", "sha256", "sha384", "sha512"}...)},
 			},
 			"proposal_check": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `proposal-check`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "obey", "strict", "claim", "exact"}...)},
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -353,6 +349,10 @@ func (r *IPIpsecProfileResource) ImportState(ctx context.Context, req resource.I
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/ipsec/profile matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -381,7 +381,6 @@ func iPIpsecProfileApply(ctx context.Context, obj client.Object, m *IPIpsecProfi
 		}
 	}
 	if v, ok := obj["dh-group"]; ok {
-		_ = v
 		m.DhGroup = decodeStringSet(ctx, v)
 	} else {
 		m.DhGroup = types.SetNull(types.StringType)
@@ -394,7 +393,6 @@ func iPIpsecProfileApply(ctx context.Context, obj client.Object, m *IPIpsecProfi
 		}
 	}
 	if v, ok := obj["dpd-maximum-failures"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.DpdMaximumFailures = types.Int64Value(n)
 		} else {
@@ -404,7 +402,6 @@ func iPIpsecProfileApply(ctx context.Context, obj client.Object, m *IPIpsecProfi
 		m.DpdMaximumFailures = types.Int64Null()
 	}
 	if v, ok := obj["enc-algorithm"]; ok {
-		_ = v
 		m.EncAlgorithm = decodeStringSet(ctx, v)
 	} else {
 		m.EncAlgorithm = types.SetNull(types.StringType)
@@ -431,7 +428,6 @@ func iPIpsecProfileApply(ctx context.Context, obj client.Object, m *IPIpsecProfi
 		}
 	}
 	if v, ok := obj["lifebytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Lifebytes = types.Int64Value(n)
 		} else {

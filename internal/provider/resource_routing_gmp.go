@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingGmpResource{}
 	_ resource.ResourceWithImportState = &RoutingGmpResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingGmpResource struct {
@@ -34,7 +30,7 @@ type RoutingGmpModel struct {
 	Disabled   types.Bool   `tfsdk:"disabled"`
 	Exclude    types.Bool   `tfsdk:"exclude"`
 	Group      types.String `tfsdk:"group"`
-	Interfaces types.String `tfsdk:"interfaces"`
+	Interfaces csvSetValue  `tfsdk:"interfaces"`
 	Sources    types.String `tfsdk:"sources"`
 	Router     types.String `tfsdk:"router"`
 }
@@ -55,11 +51,11 @@ func (r *RoutingGmpResource) Configure(_ context.Context, req resource.Configure
 
 func (r *RoutingGmpResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "GMP needs interface configuration. Skipped from automated acc tests.",
+		Description: "Manages the RouterOS `/routing/gmp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"groups": schema.StringAttribute{
@@ -75,26 +71,27 @@ func (r *RoutingGmpResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"exclude": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `exclude`.",
 			},
 			"group": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `group`.",
 			},
 			"interfaces": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interfaces`.",
 			},
 			"sources": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sources`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -243,6 +240,10 @@ func (r *RoutingGmpResource) ImportState(ctx context.Context, req resource.Impor
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/gmp matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -288,9 +289,9 @@ func routingGmpApply(ctx context.Context, obj client.Object, m *RoutingGmpModel)
 	}
 	if v, ok := obj["interfaces"]; ok {
 		if v != "" {
-			m.Interfaces = types.StringValue(v)
+			m.Interfaces = newCSVSetValue(v)
 		} else {
-			m.Interfaces = types.StringNull()
+			m.Interfaces = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["sources"]; ok {

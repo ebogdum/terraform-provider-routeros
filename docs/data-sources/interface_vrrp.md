@@ -2,12 +2,12 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_vrrp"
 description: |-
-  RouterOS resource.
+  Reads the RouterOS `/interface/vrrp` menu.
 ---
 
 # Data Source: routeros_interface_vrrp
 
-Manages the RouterOS `/interface/vrrp` menu.
+Reads the RouterOS `/interface/vrrp` menu.
 
 ## Example Usage
 
@@ -23,24 +23,12 @@ data "routeros_interface_vrrp" "vrrp_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `arp` - (Optional) Type: `string`.
-* `arp_timeout` - (Optional) Type: `string`.
-* `authentication` - (Optional) Type: `string`.
-* `comment` - (Optional) Type: `string`. Free-form comment.
-* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `interface` - (Required) Type: `string`.
-* `interval` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`. Default: `tf_acc_vrrp`.
-* `password` - (Optional) Type: `string`.
-* `priority` - (Optional) Type: `string`.
-* `remote_address` - (Optional) Type: `string`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`. Sensitive. **Marked sensitive**: this menu holds a secret, which RouterOS returns in the row like any other column, so an unprojected read puts it in your state file. Use `proplist` to name the columns you need.

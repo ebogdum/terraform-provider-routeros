@@ -2,17 +2,12 @@
 subcategory: "OSPF"
 page_title: "RouterOS: routeros_routing_ospf_area"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/routing/ospf/area` menu.
 ---
 
 # Resource: routeros_routing_ospf_area
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/routing/ospf/area` menu.
 
 ## Example Usage
 
@@ -37,28 +32,29 @@ resource "routeros_routing_ospf_area" "area_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `area_id` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `area_id` - (Optional) Type: `string`. RouterOS `area-id`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default_cost` - (Optional) Type: `string`.
+* `default_cost` - (Optional) Type: `string`. RouterOS `default-cost`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `bool`.
-* `instance` - (Optional) Type: `string`.
-* `invalid` - (Read-only) Type: `bool`.
-* `name` - (Optional) Type: `string`.
-* `no_summaries` - (Optional) Type: `bool`.
-* `nssa_translator` - (Optional) Type: `string`.
-* `transit_capable` - (Read-only) Type: `bool`.
-* `type` - (Optional) Type: `string`.
+* `instance` - (Optional) Type: `string`. RouterOS `instance`.
+* `name` - (Optional) Type: `string`. RouterOS `name`.
+* `no_summaries` - (Optional) Type: `bool`. RouterOS `no-summaries`.
+* `nssa_translator` - (Optional) Type: `string`. RouterOS `nssa-translator`.
+* `type` - (Optional) Type: `string`. RouterOS `type`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `bool`. RouterOS `dynamic`.
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `transit_capable` - (Read-only) Type: `bool`. RouterOS `transit-capable`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -67,6 +63,6 @@ terraform import routeros_routing_ospf_area.example '*3'
 # Named router
 terraform import routeros_routing_ospf_area.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_routing_ospf_area.example 'home/my-resource-name'
 ```

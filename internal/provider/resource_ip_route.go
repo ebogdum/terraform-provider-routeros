@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPRouteResource{}
 	_ resource.ResourceWithImportState = &IPRouteResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPRouteResource struct {
@@ -74,11 +70,11 @@ func (r *IPRouteResource) Configure(_ context.Context, req resource.ConfigureReq
 
 func (r *IPRouteResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/route`.",
+		Description: "Manages the RouterOS `/ip/route` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"pref_src": schema.StringAttribute{
@@ -98,7 +94,7 @@ func (r *IPRouteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"active": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -107,11 +103,11 @@ func (r *IPRouteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"connect": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `connect`.",
 			},
 			"dhcp": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -121,78 +117,78 @@ func (r *IPRouteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"distance": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `distance`.",
 			},
 			"dst_address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dst-address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"ecmp": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ecmp`.",
 			},
 			"gateway": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `gateway`.",
 				// A gateway may be an IP, an interface name (e.g. a WireGuard
 				// peer), or IP%interface -- RouterOS accepts all three.
 			},
 			"hw_offloaded": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `hw-offloaded`.",
 			},
 			"immediate_gw": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `immediate-gw`.",
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"local_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `local-address`.",
 			},
 			"routing_table": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `routing-table`.",
 			},
 			"rtype": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rtype`.",
 			},
 			"scope": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scope`.",
 			},
 			"target_scope": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `target-scope`.",
 			},
 			"type": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"vrf_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf-interface`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -383,6 +379,10 @@ func (r *IPRouteResource) ImportState(ctx context.Context, req resource.ImportSt
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/route matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -461,7 +461,6 @@ func iPRouteApply(ctx context.Context, obj client.Object, m *IPRouteModel) {
 		}
 	}
 	if v, ok := obj["distance"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Distance = types.Int64Value(n)
 		} else {
@@ -542,7 +541,6 @@ func iPRouteApply(ctx context.Context, obj client.Object, m *IPRouteModel) {
 		}
 	}
 	if v, ok := obj["rtype"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Rtype = types.Int64Value(n)
 		} else {
@@ -552,7 +550,6 @@ func iPRouteApply(ctx context.Context, obj client.Object, m *IPRouteModel) {
 		m.Rtype = types.Int64Null()
 	}
 	if v, ok := obj["scope"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Scope = types.Int64Value(n)
 		} else {
@@ -562,7 +559,6 @@ func iPRouteApply(ctx context.Context, obj client.Object, m *IPRouteModel) {
 		m.Scope = types.Int64Null()
 	}
 	if v, ok := obj["target-scope"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TargetScope = types.Int64Value(n)
 		} else {
@@ -572,7 +568,6 @@ func iPRouteApply(ctx context.Context, obj client.Object, m *IPRouteModel) {
 		m.TargetScope = types.Int64Null()
 	}
 	if v, ok := obj["type"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Type = types.Int64Value(n)
 		} else {

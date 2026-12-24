@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemConsoleResource{}
 	_ resource.ResourceWithImportState = &SystemConsoleResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemConsoleResource struct {
@@ -34,7 +30,7 @@ type SystemConsoleModel struct {
 	Default  types.Bool   `tfsdk:"default"`
 	Disabled types.Bool   `tfsdk:"disabled"`
 	Free     types.Bool   `tfsdk:"free"`
-	Port     types.String `tfsdk:"port"`
+	Port     csvSetValue  `tfsdk:"port"`
 	Term     types.String `tfsdk:"term"`
 	Used     types.Bool   `tfsdk:"used"`
 	Vc       types.Int64  `tfsdk:"vc"`
@@ -59,61 +55,62 @@ func (r *SystemConsoleResource) Configure(_ context.Context, req resource.Config
 
 func (r *SystemConsoleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Active console sessions — RouterOS-managed; PUT EOFs because the endpoint isn't add-able.",
+		Description: "Manages the RouterOS `/system/console` menu. Read-only: rows are the console sessions that are open now.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"channel": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
 			"default": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"free": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `free`.",
 			},
 			"port": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `port`.",
 			},
 			"term": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `term`.",
 			},
 			"used": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `used`.",
 			},
 			"vc": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vc`.",
 			},
 			"vcno": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vcno`.",
 			},
 			"wedged": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wedged`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -256,6 +253,10 @@ func (r *SystemConsoleResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/console matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -270,7 +271,6 @@ func systemConsoleApply(ctx context.Context, obj client.Object, m *SystemConsole
 	_ = ctx
 	m.ID = types.StringValue(obj[".id"])
 	if v, ok := obj["channel"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Channel = types.Int64Value(n)
 		} else {
@@ -308,9 +308,9 @@ func systemConsoleApply(ctx context.Context, obj client.Object, m *SystemConsole
 	}
 	if v, ok := obj["port"]; ok {
 		if v != "" {
-			m.Port = types.StringValue(v)
+			m.Port = newCSVSetValue(v)
 		} else {
-			m.Port = types.StringNull()
+			m.Port = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["term"]; ok {
@@ -330,7 +330,6 @@ func systemConsoleApply(ctx context.Context, obj client.Object, m *SystemConsole
 		}
 	}
 	if v, ok := obj["vc"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Vc = types.Int64Value(n)
 		} else {
@@ -340,7 +339,6 @@ func systemConsoleApply(ctx context.Context, obj client.Object, m *SystemConsole
 		m.Vc = types.Int64Null()
 	}
 	if v, ok := obj["vcno"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Vcno = types.Int64Value(n)
 		} else {

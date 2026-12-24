@@ -2,12 +2,14 @@
 subcategory: "Certificates"
 page_title: "RouterOS: routeros_certificate_scep_server"
 description: |-
-  SCEP server references an existing CA cert. Skipped from automated acc tests.
+  Manages the RouterOS `/certificate/scep-server` menu.
 ---
 
 # Resource: routeros_certificate_scep_server
 
-SCEP server references an existing CA cert. Skipped from automated acc tests.
+Manages the RouterOS `/certificate/scep-server` menu.
+
+Needs a CA certificate that is already on the router.
 
 ## Example Usage
 
@@ -17,9 +19,7 @@ resource "routeros_certificate_scep_server" "scep_server_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # ca_certificate = "replace-me"
   # days_valid = 1
-  # next_ca_certificate = "replace-me"
   # path = "replace-me"
   # request_lifetime = "3600"
 }
@@ -29,24 +29,25 @@ resource "routeros_certificate_scep_server" "scep_server_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `ca_cert` - (Optional) Type: `string`. RouterOS `ca-cert`.
-* `ca_certificate` - (Read-only) Type: `string`.
-* `days_valid` - (Optional) Type: `int`.
+* `days_valid` - (Optional) Type: `number`. RouterOS `days-valid`.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `next_ca_cert` - (Optional) Type: `string`. RouterOS `next-ca-cert`.
-* `next_ca_certificate` - (Read-only) Type: `string`.
-* `path` - (Optional) Type: `string`.
-* `request_lifetime` - (Optional) Type: `string`.
+* `path` - (Optional) Type: `string`. RouterOS `path`.
+* `request_lifetime` - (Optional) Type: `string`. RouterOS `request-lifetime`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `ca_certificate` - (Read-only) Type: `string`. RouterOS `ca-certificate`.
+* `next_ca_certificate` - (Read-only) Type: `string`. RouterOS `next-ca-certificate`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -54,7 +55,4 @@ terraform import routeros_certificate_scep_server.example '*3'
 
 # Named router
 terraform import routeros_certificate_scep_server.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_certificate_scep_server.example 'home/my-resource-name'
 ```

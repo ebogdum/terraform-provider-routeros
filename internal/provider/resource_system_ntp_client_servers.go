@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &SystemNTPClientServersResource{}
 	_ resource.ResourceWithImportState = &SystemNTPClientServersResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type SystemNTPClientServersResource struct {
@@ -59,23 +55,23 @@ func (r *SystemNTPClientServersResource) Configure(_ context.Context, req resour
 
 func (r *SystemNTPClientServersResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "NTP server list — accepts add but validator differs per ROS. Skipped from acc tests.",
+		Description: "Manages the RouterOS `/system/ntp/client/servers` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 			},
 			"auth_key": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `auth-key`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -85,39 +81,39 @@ func (r *SystemNTPClientServersResource) Schema(_ context.Context, _ resource.Sc
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"iburst": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `iburst`.",
 			},
 			"keys": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `keys`.",
 			},
 			"max_poll": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `max-poll`.",
 			},
 			"min_poll": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `min-poll`.",
 			},
 			"resolved_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `resolved-address`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -278,6 +274,10 @@ func (r *SystemNTPClientServersResource) ImportState(ctx context.Context, req re
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /system/ntp/client/servers matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -303,7 +303,6 @@ func systemNTPClientServersApply(ctx context.Context, obj client.Object, m *Syst
 	// in m.AuthKey already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["auth-key"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.AuthKey = types.StringValue(v)
 		} else {
@@ -354,7 +353,6 @@ func systemNTPClientServersApply(ctx context.Context, obj client.Object, m *Syst
 		}
 	}
 	if v, ok := obj["max-poll"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxPoll = types.Int64Value(n)
 		} else {
@@ -364,7 +362,6 @@ func systemNTPClientServersApply(ctx context.Context, obj client.Object, m *Syst
 		m.MaxPoll = types.Int64Null()
 	}
 	if v, ok := obj["min-poll"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MinPoll = types.Int64Value(n)
 		} else {

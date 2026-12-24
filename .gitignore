@@ -85,4 +85,4 @@ desktop.ini
 *.tar
 *.zip
 .conformance/
-.claude/
+__pycache__/

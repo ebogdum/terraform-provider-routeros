@@ -2,17 +2,12 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_list_member"
 description: |-
-  Auto-test requires a typed-reference precondition (e.g. an existing peer,
+  Manages the RouterOS `/interface/list/member` menu.
 ---
 
 # Resource: routeros_interface_list_member
 
-Auto-test requires a typed-reference precondition (e.g. an existing peer,
-instance, bridge of the specific kind). The current acc-test generator's
-generic data.routeros_interface.all lookup can't satisfy these. Use this
-resource manually with explicit references to a precondition resource
-in your config.
-
+Manages the RouterOS `/interface/list/member` menu.
 
 ## Example Usage
 
@@ -23,7 +18,6 @@ resource "routeros_interface_list_member" "member_example" {
   disabled = false
 
   # Optional attributes (uncomment as needed):
-  # dynamic = "replace-me"
   # interface = "ether1"
   # list = "my-list"
 }
@@ -33,21 +27,22 @@ resource "routeros_interface_list_member" "member_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `dynamic` - (Read-only) Type: `string`.
-* `interface` - (Optional) Type: `string`.
-* `list` - (Optional) Type: `string`.
+* `interface` - (Optional) Type: `string`. RouterOS `interface`.
+* `list` - (Optional) Type: `string`. RouterOS `list`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `dynamic` - (Read-only) Type: `string`. RouterOS `dynamic`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -55,7 +50,4 @@ terraform import routeros_interface_list_member.example '*3'
 
 # Named router
 terraform import routeros_interface_list_member.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_interface_list_member.example 'home/my-resource-name'
 ```

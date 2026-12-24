@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -18,8 +17,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceBridgeSettingsResource{}
 	_ resource.ResourceWithImportState = &InterfaceBridgeSettingsResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type InterfaceBridgeSettingsResource struct {
@@ -58,43 +55,43 @@ func (r *InterfaceBridgeSettingsResource) Configure(_ context.Context, req resou
 
 func (r *InterfaceBridgeSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/bridge/settings`.",
+		Description: "Manages the RouterOS `/interface/bridge/settings` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allow_fast_path": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `allow-fast-path`.",
 			},
 			"bridge_fast_forward_bytes": schema.Int64Attribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `bridge-fast-forward-bytes`.",
 			},
 			"bridge_fast_forward_packets": schema.Int64Attribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `bridge-fast-forward-packets`.",
 			},
 			"bridge_fast_path_active": schema.BoolAttribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `bridge-fast-path-active`.",
 			},
 			"bridge_fast_path_bytes": schema.Int64Attribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `bridge-fast-path-bytes`.",
 			},
 			"bridge_fast_path_packets": schema.Int64Attribute{Computed: true,
-				Description: "",
+				Description: "RouterOS `bridge-fast-path-packets`.",
 			},
 			"use_ip_firewall": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-ip-firewall`.",
 			},
 			"use_ip_firewall_for_pppoe": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-ip-firewall-for-pppoe`.",
 			},
 			"use_ip_firewall_for_vlan": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `use-ip-firewall-for-vlan`.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -197,7 +194,6 @@ func interfaceBridgeSettingsUpsert(ctx context.Context, reg *client.Registry, pl
 func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *InterfaceBridgeSettingsModel) {
 	_ = ctx
 	if v, ok := obj["allow-fast-path"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AllowFastPath = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -207,7 +203,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["bridge-fast-forward-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BridgeFastForwardBytes = types.Int64Value(n)
 		} else {
@@ -215,7 +210,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["bridge-fast-forward-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BridgeFastForwardPackets = types.Int64Value(n)
 		} else {
@@ -223,7 +217,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["bridge-fast-path-active"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.BridgeFastPathActive = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -233,7 +226,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["bridge-fast-path-bytes"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BridgeFastPathBytes = types.Int64Value(n)
 		} else {
@@ -241,7 +233,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["bridge-fast-path-packets"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.BridgeFastPathPackets = types.Int64Value(n)
 		} else {
@@ -249,7 +240,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["use-ip-firewall"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseIPFirewall = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -259,7 +249,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["use-ip-firewall-for-pppoe"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseIPFirewallForPppoe = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -269,7 +258,6 @@ func interfaceBridgeSettingsApply(ctx context.Context, obj client.Object, m *Int
 		}
 	}
 	if v, ok := obj["use-ip-firewall-for-vlan"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.UseIPFirewallForVLAN = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

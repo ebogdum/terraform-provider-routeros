@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &IPFirewallConnectionTrackingResource{}
 	_ resource.ResourceWithImportState = &IPFirewallConnectionTrackingResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type IPFirewallConnectionTrackingResource struct {
@@ -74,113 +71,113 @@ func (r *IPFirewallConnectionTrackingResource) Configure(_ context.Context, req 
 
 func (r *IPFirewallConnectionTrackingResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/firewall/connection/tracking`.",
+		Description: "Manages the RouterOS `/ip/firewall/connection/tracking` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
-			"active_ipv4": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"active_ipv4": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `active-ipv4`.",
 			},
-			"active_ipv6": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+			"active_ipv6": schema.BoolAttribute{Computed: true,
+				Description: "RouterOS `active-ipv6`.",
 			},
 			"enabled": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `enabled`.",
 			},
 			"generic_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `generic-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"icmp_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `icmp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"liberal_tcp_tracking": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `liberal-tcp-tracking`.",
 			},
 			"loose_tcp_tracking": schema.BoolAttribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `loose-tcp-tracking`.",
 			},
-			"max_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"max_entries": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `max-entries`.",
 			},
 			"tcp_close_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-close-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_close_wait_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-close-wait-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_established_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-established-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_fin_wait_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-fin-wait-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_last_ack_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-last-ack-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_max_retrans_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-max-retrans-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_syn_received_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-syn-received-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_syn_sent_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-syn-sent-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_time_wait_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-time-wait-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"tcp_unacked_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `tcp-unacked-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
-			"total_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+			"total_entries": schema.Int64Attribute{Computed: true,
+				Description: "RouterOS `total-entries`.",
 			},
 			"total_ip4_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `total-ip4-entries`.",
 			},
 			"total_ip6_entries": schema.Int64Attribute{Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `total-ip6-entries`.",
 			},
 			"udp_stream_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `udp-stream-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"udp_timeout": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `udp-timeout`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -322,7 +319,6 @@ func iPFirewallConnectionTrackingUpsert(ctx context.Context, reg *client.Registr
 func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m *IPFirewallConnectionTrackingModel) {
 	_ = ctx
 	if v, ok := obj["active-ipv4"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ActiveIpv4 = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -332,7 +328,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["active-ipv6"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.ActiveIPV6 = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -342,7 +337,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["enabled"]; ok {
-		_ = v
 		if v != "" {
 			m.Enabled = types.StringValue(v)
 		} else {
@@ -350,7 +344,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["generic-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.GenericTimeout = newDurationValue(v)
 		} else {
@@ -358,7 +351,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["icmp-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.IcmpTimeout = newDurationValue(v)
 		} else {
@@ -366,7 +358,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["liberal-tcp-tracking"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.LiberalTCPTracking = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -376,7 +367,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["loose-tcp-tracking"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.LooseTCPTracking = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -386,7 +376,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["max-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.MaxEntries = types.Int64Value(n)
 		} else {
@@ -394,7 +383,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-close-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPCloseTimeout = newDurationValue(v)
 		} else {
@@ -402,7 +390,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-close-wait-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPCloseWaitTimeout = newDurationValue(v)
 		} else {
@@ -410,7 +397,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-established-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPEstablishedTimeout = newDurationValue(v)
 		} else {
@@ -418,7 +404,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-fin-wait-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPFinWaitTimeout = newDurationValue(v)
 		} else {
@@ -426,7 +411,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-last-ack-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPLastAckTimeout = newDurationValue(v)
 		} else {
@@ -434,7 +418,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-max-retrans-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPMaxRetransTimeout = newDurationValue(v)
 		} else {
@@ -442,7 +425,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-syn-received-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPSynReceivedTimeout = newDurationValue(v)
 		} else {
@@ -450,7 +432,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-syn-sent-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPSynSentTimeout = newDurationValue(v)
 		} else {
@@ -458,7 +439,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-time-wait-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPTimeWaitTimeout = newDurationValue(v)
 		} else {
@@ -466,7 +446,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["tcp-unacked-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.TCPUnackedTimeout = newDurationValue(v)
 		} else {
@@ -474,7 +453,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["total-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TotalEntries = types.Int64Value(n)
 		} else {
@@ -482,7 +460,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["total-ip4-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TotalIp4Entries = types.Int64Value(n)
 		} else {
@@ -490,7 +467,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["total-ip6-entries"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.TotalIp6Entries = types.Int64Value(n)
 		} else {
@@ -498,7 +474,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["udp-stream-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.UDPStreamTimeout = newDurationValue(v)
 		} else {
@@ -506,7 +481,6 @@ func iPFirewallConnectionTrackingApply(ctx context.Context, obj client.Object, m
 		}
 	}
 	if v, ok := obj["udp-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.UDPTimeout = newDurationValue(v)
 		} else {

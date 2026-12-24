@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -20,8 +19,6 @@ import (
 var (
 	_ resource.Resource                = &SystemWatchdogResource{}
 	_ resource.ResourceWithImportState = &SystemWatchdogResource{}
-	_                                  = path.Root
-	_                                  = fmt.Sprintf
 )
 
 type SystemWatchdogResource struct {
@@ -60,11 +57,11 @@ func (r *SystemWatchdogResource) Configure(_ context.Context, req resource.Confi
 
 func (r *SystemWatchdogResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Singleton; misconfig can soft-brick — skip in acc",
+		Description: "Manages the RouterOS `/system/watchdog` menu. A `watch_address` the router cannot reach makes it reboot again and again. Addresses that can never answer are refused unless `lockout_ack = true`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"auto_send_supout": schema.BoolAttribute{Optional: true, Computed: true,
@@ -73,12 +70,12 @@ func (r *SystemWatchdogResource) Schema(_ context.Context, _ resource.SchemaRequ
 			"automatic_supout": schema.BoolAttribute{Optional: true, Computed: true,
 				Description: "When software failure happens, a file named \"autosupout.rif\" is generated automatically. The previous \"autosupout.rif\" file is renamed to \"autosupout.old.rif\".",
 			},
-			"no_ping_delay": schema.StringAttribute{Optional: true, Computed: true,
+			"no_ping_delay": schema.StringAttribute{Computed: true,
 				Description: "Specifies how long will it wait before trying to reach the watch-address.",
 			},
 			"ping_start_after_boot": schema.StringAttribute{
 				CustomType: durationType{}, Optional: true, Computed: true,
-				Description: "",
+				Description: "RouterOS `ping-start-after-boot`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"ping_timeout": schema.StringAttribute{
@@ -105,8 +102,8 @@ func (r *SystemWatchdogResource) Schema(_ context.Context, _ resource.SchemaRequ
 				Description: "Acknowledge that a `watch_address` the device cannot reach will reboot-loop it off the network.",
 			},
 			"router": schema.StringAttribute{Optional: true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -231,7 +228,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 	}
 	_ = ctx
 	if v, ok := obj["auto-send-supout"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AutoSendSupout = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -241,7 +237,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["automatic-supout"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.AutomaticSupout = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {
@@ -251,7 +246,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["no-ping-delay"]; ok {
-		_ = v
 		if v != "" {
 			m.NoPingDelay = types.StringValue(v)
 		} else {
@@ -259,7 +253,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["ping-start-after-boot"]; ok {
-		_ = v
 		if v != "" {
 			m.PingStartAfterBoot = newDurationValue(v)
 		} else {
@@ -267,7 +260,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["ping-timeout"]; ok {
-		_ = v
 		if v != "" {
 			m.PingTimeout = newDurationValue(v)
 		} else {
@@ -275,7 +267,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["send-email-from"]; ok {
-		_ = v
 		if v != "" {
 			m.SendEmailFrom = types.StringValue(v)
 		} else {
@@ -283,7 +274,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["send-email-to"]; ok {
-		_ = v
 		if v != "" {
 			m.SendEmailTo = types.StringValue(v)
 		} else {
@@ -291,7 +281,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["send-smtp-server"]; ok {
-		_ = v
 		if v != "" {
 			m.SendSMTPServer = types.StringValue(v)
 		} else {
@@ -299,7 +288,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["watch-address"]; ok {
-		_ = v
 		if v != "" {
 			m.WatchAddress = types.StringValue(v)
 		} else {
@@ -307,7 +295,6 @@ func systemWatchdogApply(ctx context.Context, obj client.Object, m *SystemWatchd
 		}
 	}
 	if v, ok := obj["watchdog-timer"]; ok {
-		_ = v
 		if b, err := client.ParseBool(v); err == nil {
 			m.WatchdogTimer = types.BoolValue(b)
 		} else if strings.TrimSpace(v) == "" {

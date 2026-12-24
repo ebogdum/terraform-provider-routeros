@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceWifiResource{}
 	_ resource.ResourceWithImportState = &InterfaceWifiResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceWifiResource struct {
@@ -42,7 +38,7 @@ type InterfaceWifiModel struct {
 	AntennaGain               types.String `tfsdk:"antenna_gain"`
 	ARP                       types.String `tfsdk:"arp"`
 	ARPTimeout                types.String `tfsdk:"arp_timeout"`
-	AuthenticationTypes       types.String `tfsdk:"authentication_types"`
+	AuthenticationTypes       csvSetValue  `tfsdk:"authentication_types"`
 	Band                      types.String `tfsdk:"band"`
 	BeaconInterval            types.String `tfsdk:"beacon_interval"`
 	BeaconProtection          types.String `tfsdk:"beacon_protection"`
@@ -54,7 +50,7 @@ type InterfaceWifiModel struct {
 	CallingFormat             types.String `tfsdk:"calling_format"`
 	Cap                       types.String `tfsdk:"cap"`
 	Capcond                   types.String `tfsdk:"capcond"`
-	Chains                    types.String `tfsdk:"chains"`
+	Chains                    csvSetValue  `tfsdk:"chains"`
 	Channel                   types.String `tfsdk:"channel"`
 	ChannelPriorities         types.String `tfsdk:"channel_priorities"`
 	ChannelWidth              types.String `tfsdk:"channel_width"`
@@ -70,7 +66,7 @@ type InterfaceWifiModel struct {
 	Datapath                  types.String `tfsdk:"datapath"`
 	DeprioritizeUnii34        types.String `tfsdk:"deprioritize_unii_3_4"`
 	Dgaf                      types.String `tfsdk:"dgaf"`
-	DhGroups                  types.String `tfsdk:"dh_groups"`
+	DhGroups                  csvSetValue  `tfsdk:"dh_groups"`
 	DisablePmkid              types.String `tfsdk:"disable_pmkid"`
 	Disabled                  types.Bool   `tfsdk:"disabled"`
 	Distance                  types.String `tfsdk:"distance"`
@@ -79,7 +75,7 @@ type InterfaceWifiModel struct {
 	EAPAccounting             types.String `tfsdk:"eap_accounting"`
 	EAPAnonymousIdentity      types.String `tfsdk:"eap_anonymous_identity"`
 	EAPCertificateMode        types.String `tfsdk:"eap_certificate_mode"`
-	EAPMethods                types.String `tfsdk:"eap_methods"`
+	EAPMethods                csvSetValue  `tfsdk:"eap_methods"`
 	EAPPassword               types.String `tfsdk:"eap_password"`
 	EAPTLSCertificate         types.String `tfsdk:"eap_tls_certificate"`
 	EAPUsername               types.String `tfsdk:"eap_username"`
@@ -163,7 +159,7 @@ type InterfaceWifiModel struct {
 	TransitionThresholdPeriod types.String `tfsdk:"transition_threshold_period"`
 	TransitionThresholdTime   types.String `tfsdk:"transition_threshold_time"`
 	TransitionTime            types.String `tfsdk:"transition_time"`
-	TxChains                  types.String `tfsdk:"tx_chains"`
+	TxChains                  csvSetValue  `tfsdk:"tx_chains"`
 	TxPower                   types.String `tfsdk:"tx_power"`
 	Types                     types.String `tfsdk:"types"`
 	Uesa                      types.String `tfsdk:"uesa"`
@@ -203,11 +199,11 @@ func (r *InterfaceWifiResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceWifiResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "WiFi virtual interface needs exactly one of radio-mac or master-interface. Skipped — requires WiFi-enabled hardware.",
+		Description: "Manages the RouterOS `/interface/wifi` menu. A virtual interface needs exactly one of `radio_mac` and `master_interface`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"radio_mac": schema.StringAttribute{
@@ -228,125 +224,126 @@ func (r *InterfaceWifiResource) Schema(_ context.Context, _ resource.SchemaReque
 				Description: "RouterOS `disable-running-check`.",
 			},
 			"x2g_probe_delay": schema.StringAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `2g-probe-delay`.",
 			},
 			"x3gpp_info": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.3gpp-info`.",
 			},
 			"x3gpp_info_raw": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.3gpp-info-raw`.",
 			},
 			"aaa": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa`.",
 			},
 			"antenna_gain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.antenna-gain`.",
 			},
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 			},
 			"arp_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 			},
 			"authentication_types": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.authentication-types`.",
 			},
 			"band": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.band`.",
 			},
 			"beacon_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.beacon-interval`.",
 			},
 			"beacon_protection": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.beacon-protection`.",
 			},
 			"bound": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `bound`.",
 			},
 			"bridge": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.bridge`.",
 			},
 			"bridge_cost": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.bridge-cost`.",
 			},
 			"bridge_horizon": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.bridge-horizon`.",
 			},
 			"called_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.called-format`.",
 			},
 			"calling_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.calling-format`.",
 			},
 			"cap": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `cap`.",
 			},
 			"capcond": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `capcond`.",
 			},
 			"chains": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.chains`.",
 			},
 			"channel": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel`.",
 			},
 			"channel_priorities": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel-priorities`.",
 			},
 			"channel_width": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.width`.",
 			},
 			"ciphers": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.encryption`.",
 			},
 			"client_isolation": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.client-isolation`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -356,56 +353,57 @@ func (r *InterfaceWifiResource) Schema(_ context.Context, _ resource.SchemaReque
 			"configuration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration`.",
 			},
 			"connect_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.connect-group`.",
 			},
 			"connect_priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.connect-priority`.",
 			},
 			"connection_capabilities": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.connection-capabilities`.",
 			},
 			"country": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.country`.",
 			},
 			"current_channel": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `current-channel`.",
 			},
 			"datapath": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath`.",
 			},
 			"deprioritize_unii_3_4": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.deprioritize-unii-3-4`.",
 			},
 			"dgaf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.hotspot20-dgaf`.",
 			},
 			"dh_groups": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.dh-groups`.",
 			},
 			"disable_pmkid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.disable-pmkid`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -415,548 +413,550 @@ func (r *InterfaceWifiResource) Schema(_ context.Context, _ resource.SchemaReque
 			"distance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.distance`.",
 			},
 			"domain_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.domain-names`.",
 			},
 			"dtim_period": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.dtim-period`.",
 			},
 			"eap_accounting": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-accounting`.",
 			},
 			"eap_anonymous_identity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-anonymous-identity`.",
 			},
 			"eap_certificate_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-certificate-mode`.",
 			},
 			"eap_methods": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-methods`.",
 			},
 			"eap_password": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-password`.",
 			},
 			"eap_tls_certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-tls-certificate`.",
 			},
 			"eap_username": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.eap-username`.",
 			},
 			"esr": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.esr`.",
 			},
 			"flat_snoop": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flat-snoop`.",
 			},
 			"freq_usage": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `freq-usage`.",
 			},
 			"frequency": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.frequency`.",
 			},
 			"ft_enabled": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft`.",
 			},
 			"ft_mobility_domain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft-mobility-domain`.",
 			},
 			"ft_nas_identifier": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft-nas-identifier`.",
 			},
 			"ft_over_ds": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft-over-ds`.",
 			},
 			"ft_r0_key_lifetime": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft-r0-key-lifetime`.",
 			},
 			"ft_reassoc_deadline": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.ft-reassociation-deadline`.",
 			},
 			"group_encryption": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.group-encryption`.",
 			},
 			"group_key_update": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.group-key-update`.",
 			},
 			"hessid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.hessid`.",
 			},
 			"hide_ssid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.hide-ssid`.",
 			},
 			"hotspot_2_0": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.hotspot20`.",
 			},
 			"hw_protection_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.hw-protection-mode`.",
 			},
 			"installation": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.installation`.",
 			},
 			"interface_list": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.interface-list`.",
 			},
 			"interim_update": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.interim-update`.",
 			},
 			"internet": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.internet`.",
 			},
 			"interworking": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"ipv4_availability": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.ipv4-availability`.",
 			},
 			"ipv6_availability": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.ipv6-availability`.",
 			},
 			"l2mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `l2mtu`.",
 			},
 			"mac_address": schema.StringAttribute{
 				CustomType:  macType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mac-address`.",
 				Validators:  []validator.String{schemautil.IsMAC()},
 			},
 			"mac_caching": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.mac-caching`.",
 			},
 			"management_encryption": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.management-encryption`.",
 			},
 			"management_protection": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.management-protection`.",
 			},
 			"manager": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.manager`.",
 			},
 			"master": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `master`.",
 			},
 			"max_clients": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.max-clients`.",
 			},
 			"max_tx_power": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.tx-power`.",
 			},
 			"mld_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mld-interface`.",
 			},
 			"mld_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mld-name`.",
 			},
 			"mldslv": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mldslv`.",
 			},
 			"mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.mode`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"ap", "station", "station-bridge", "station-pseudobridge"}...)},
 			},
 			"mtu": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mtu`.",
 			},
 			"multi_passphrase_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.multi-passphrase-group`.",
 			},
 			"multicast_enhance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.multicast-enhance`.",
 			},
 			"name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"nas_identifier": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.nas-identifier`.",
 			},
 			"neighbor_group": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.neighbor-group`.",
 			},
 			"network_type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.network-type`.",
 			},
 			"nonvirt": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nonvirt`.",
 			},
 			"notmldmaster": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `notmldmaster`.",
 			},
 			"open_flow_switch": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `open-flow-switch`.",
 			},
 			"openflow": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `openflow`.",
 			},
 			"operational_classes": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.operational-classes`.",
 			},
 			"operator_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.operator-names`.",
 			},
 			"owe_transition_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.owe-transition-interface`.",
 			},
 			"passphrase": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `security.passphrase`.",
 			},
 			"password_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.password-format`.",
 			},
 			"realms": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.realms`.",
 			},
 			"realms_raw": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.realms-raw`.",
 			},
 			"reselect_interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.reselect-interval`.",
 			},
 			"reselect_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.reselect-time`.",
 			},
 			"reset_mac_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-mac-address`.",
 			},
 			"roaming_ois": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.roaming-ois`.",
 			},
 			"rrm": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.rrm`.",
 			},
 			"sae_anti_clogging_threshold": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.sae-anti-clogging-threshold`.",
 			},
 			"sae_max_failure_rate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.sae-max-failure-rate`.",
 			},
 			"sae_pwe": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.sae-pwe`.",
 			},
 			"scan": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scan`.",
 			},
 			"secondary_frequency": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.secondary-frequency`.",
 			},
 			"security": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security`.",
 			},
 			"skip_dfs_channels": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `channel.skip-dfs-channels`.",
 			},
 			"sniffer": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `sniffer`.",
 			},
 			"ssid": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.ssid`.",
 			},
 			"state": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 			},
 			"station_roaming": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.station-roaming`.",
 			},
 			"steering": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering`.",
 			},
 			"suppbands": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `suppbands`.",
 			},
 			"suppchans": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `suppchans`.",
 			},
 			"traffic_processing": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.traffic-processing`.",
 			},
 			"transition_request_count": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.transition-request-count`.",
 			},
 			"transition_threshold": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.transition-threshold`.",
 			},
 			"transition_threshold_period": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.transition-request-period`.",
 			},
 			"transition_threshold_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.transition-threshold-time`.",
 			},
 			"transition_time": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.transition-time`.",
 			},
 			"tx_chains": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.tx-chains`.",
 			},
 			"tx_power": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `configuration.tx-power`.",
 			},
 			"types": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.authentication-types`.",
 			},
 			"uesa": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.uesa`.",
 			},
 			"username_format": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `aaa.username-format`.",
 			},
 			"venue": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.venue`.",
 			},
 			"venue_names": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.venue-names`.",
 			},
 			"virt": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `virt`.",
 			},
 			"vlan_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `datapath.vlan-id`.",
 			},
 			"wan_at_capacity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-at-capacity`.",
 			},
 			"wan_downlink": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-downlink`.",
 			},
 			"wan_downlink_load": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-downlink-load`.",
 			},
 			"wan_measurement_duration": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-measurement-duration`.",
 			},
 			"wan_status": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-status`.",
 			},
 			"wan_symmetric": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-symmetric`.",
 			},
 			"wan_uplink": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-uplink`.",
 			},
 			"wan_uplink_load": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interworking.wan-uplink-load`.",
 			},
 			"wnm": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `steering.wnm`.",
 			},
 			"wps": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `security.wps`.",
 			},
 			"wps_accept": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wps-accept`.",
 			},
 			"wps_client": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wps-client`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -1837,6 +1837,10 @@ func (r *InterfaceWifiResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/wifi matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -1894,7 +1898,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.antenna-gain"]; ok {
-		_ = v
 		if v != "" {
 			m.AntennaGain = types.StringValue(v)
 		} else {
@@ -1918,17 +1921,15 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.authentication-types"]; ok {
-		_ = v
 		if v != "" {
-			m.AuthenticationTypes = types.StringValue(v)
+			m.AuthenticationTypes = newCSVSetValue(v)
 		} else {
-			m.AuthenticationTypes = types.StringNull()
+			m.AuthenticationTypes = newCSVSetNull()
 		}
 	} else {
-		m.AuthenticationTypes = types.StringNull()
+		m.AuthenticationTypes = newCSVSetNull()
 	}
 	if v, ok := obj["channel.band"]; ok {
-		_ = v
 		if v != "" {
 			m.Band = types.StringValue(v)
 		} else {
@@ -1938,7 +1939,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Band = types.StringNull()
 	}
 	if v, ok := obj["configuration.beacon-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.BeaconInterval = types.StringValue(v)
 		} else {
@@ -1964,7 +1964,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["datapath.bridge"]; ok {
-		_ = v
 		if v != "" {
 			m.Bridge = types.StringValue(v)
 		} else {
@@ -1974,7 +1973,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Bridge = types.StringNull()
 	}
 	if v, ok := obj["datapath.bridge-cost"]; ok {
-		_ = v
 		if v != "" {
 			m.BridgeCost = types.StringValue(v)
 		} else {
@@ -1984,7 +1982,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.BridgeCost = types.StringNull()
 	}
 	if v, ok := obj["datapath.bridge-horizon"]; ok {
-		_ = v
 		if v != "" {
 			m.BridgeHorizon = types.StringValue(v)
 		} else {
@@ -1994,7 +1991,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.BridgeHorizon = types.StringNull()
 	}
 	if v, ok := obj["aaa.called-format"]; ok {
-		_ = v
 		if v != "" {
 			m.CalledFormat = types.StringValue(v)
 		} else {
@@ -2004,7 +2000,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.CalledFormat = types.StringNull()
 	}
 	if v, ok := obj["aaa.calling-format"]; ok {
-		_ = v
 		if v != "" {
 			m.CallingFormat = types.StringValue(v)
 		} else {
@@ -2028,14 +2023,13 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.chains"]; ok {
-		_ = v
 		if v != "" {
-			m.Chains = types.StringValue(v)
+			m.Chains = newCSVSetValue(v)
 		} else {
-			m.Chains = types.StringNull()
+			m.Chains = newCSVSetNull()
 		}
 	} else {
-		m.Chains = types.StringNull()
+		m.Chains = newCSVSetNull()
 	}
 	if v, ok := obj["channel"]; ok {
 		if v != "" {
@@ -2066,7 +2060,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["datapath.client-isolation"]; ok {
-		_ = v
 		if v != "" {
 			m.ClientIsolation = types.StringValue(v)
 		} else {
@@ -2097,7 +2090,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.connect-priority"]; ok {
-		_ = v
 		if v != "" {
 			m.ConnectPriority = types.StringValue(v)
 		} else {
@@ -2114,7 +2106,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.country"]; ok {
-		_ = v
 		if v != "" {
 			m.Country = types.StringValue(v)
 		} else {
@@ -2152,17 +2143,15 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.dh-groups"]; ok {
-		_ = v
 		if v != "" {
-			m.DhGroups = types.StringValue(v)
+			m.DhGroups = newCSVSetValue(v)
 		} else {
-			m.DhGroups = types.StringNull()
+			m.DhGroups = newCSVSetNull()
 		}
 	} else {
-		m.DhGroups = types.StringNull()
+		m.DhGroups = newCSVSetNull()
 	}
 	if v, ok := obj["security.disable-pmkid"]; ok {
-		_ = v
 		if v != "" {
 			m.DisablePmkid = types.StringValue(v)
 		} else {
@@ -2195,7 +2184,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.dtim-period"]; ok {
-		_ = v
 		if v != "" {
 			m.DtimPeriod = types.StringValue(v)
 		} else {
@@ -2205,7 +2193,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.DtimPeriod = types.StringNull()
 	}
 	if v, ok := obj["security.eap-accounting"]; ok {
-		_ = v
 		if v != "" {
 			m.EAPAccounting = types.StringValue(v)
 		} else {
@@ -2215,7 +2202,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.EAPAccounting = types.StringNull()
 	}
 	if v, ok := obj["security.eap-anonymous-identity"]; ok {
-		_ = v
 		if v != "" {
 			m.EAPAnonymousIdentity = types.StringValue(v)
 		} else {
@@ -2225,7 +2211,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.EAPAnonymousIdentity = types.StringNull()
 	}
 	if v, ok := obj["security.eap-certificate-mode"]; ok {
-		_ = v
 		if v != "" {
 			m.EAPCertificateMode = types.StringValue(v)
 		} else {
@@ -2235,17 +2220,15 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.EAPCertificateMode = types.StringNull()
 	}
 	if v, ok := obj["security.eap-methods"]; ok {
-		_ = v
 		if v != "" {
-			m.EAPMethods = types.StringValue(v)
+			m.EAPMethods = newCSVSetValue(v)
 		} else {
-			m.EAPMethods = types.StringNull()
+			m.EAPMethods = newCSVSetNull()
 		}
 	} else {
-		m.EAPMethods = types.StringNull()
+		m.EAPMethods = newCSVSetNull()
 	}
 	if v, ok := obj["security.eap-password"]; ok {
-		_ = v
 		if v != "" {
 			m.EAPPassword = types.StringValue(v)
 		} else {
@@ -2262,7 +2245,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.eap-username"]; ok {
-		_ = v
 		if v != "" {
 			m.EAPUsername = types.StringValue(v)
 		} else {
@@ -2293,7 +2275,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["channel.frequency"]; ok {
-		_ = v
 		if v != "" {
 			m.Frequency = types.StringValue(v)
 		} else {
@@ -2324,7 +2305,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.ft-over-ds"]; ok {
-		_ = v
 		if v != "" {
 			m.FtOverDs = types.StringValue(v)
 		} else {
@@ -2348,7 +2328,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.group-encryption"]; ok {
-		_ = v
 		if v != "" {
 			m.GroupEncryption = types.StringValue(v)
 		} else {
@@ -2358,7 +2337,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.GroupEncryption = types.StringNull()
 	}
 	if v, ok := obj["security.group-key-update"]; ok {
-		_ = v
 		if v != "" {
 			m.GroupKeyUpdate = types.StringValue(v)
 		} else {
@@ -2375,7 +2353,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.hide-ssid"]; ok {
-		_ = v
 		if v != "" {
 			m.HideSsid = types.StringValue(v)
 		} else {
@@ -2399,7 +2376,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.installation"]; ok {
-		_ = v
 		if v != "" {
 			m.Installation = types.StringValue(v)
 		} else {
@@ -2409,7 +2385,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Installation = types.StringNull()
 	}
 	if v, ok := obj["datapath.interface-list"]; ok {
-		_ = v
 		if v != "" {
 			m.InterfaceList = types.StringValue(v)
 		} else {
@@ -2419,7 +2394,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.InterfaceList = types.StringNull()
 	}
 	if v, ok := obj["aaa.interim-update"]; ok {
-		_ = v
 		if v != "" {
 			m.InterimUpdate = types.StringValue(v)
 		} else {
@@ -2480,7 +2454,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["aaa.mac-caching"]; ok {
-		_ = v
 		if v != "" {
 			m.MACCaching = types.StringValue(v)
 		} else {
@@ -2497,7 +2470,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.management-protection"]; ok {
-		_ = v
 		if v != "" {
 			m.ManagementProtection = types.StringValue(v)
 		} else {
@@ -2507,7 +2479,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.ManagementProtection = types.StringNull()
 	}
 	if v, ok := obj["configuration.manager"]; ok {
-		_ = v
 		if v != "" {
 			m.Manager = types.StringValue(v)
 		} else {
@@ -2561,7 +2532,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.mode"]; ok {
-		_ = v
 		if v != "" {
 			m.Mode = types.StringValue(v)
 		} else {
@@ -2585,7 +2555,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.multicast-enhance"]; ok {
-		_ = v
 		if v != "" {
 			m.MulticastEnhance = types.StringValue(v)
 		} else {
@@ -2602,7 +2571,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["aaa.nas-identifier"]; ok {
-		_ = v
 		if v != "" {
 			m.NasIdentifier = types.StringValue(v)
 		} else {
@@ -2612,7 +2580,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.NasIdentifier = types.StringNull()
 	}
 	if v, ok := obj["steering.neighbor-group"]; ok {
-		_ = v
 		if v != "" {
 			m.NeighborGroup = types.StringValue(v)
 		} else {
@@ -2671,7 +2638,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.owe-transition-interface"]; ok {
-		_ = v
 		if v != "" {
 			m.OweTransitionInterface = types.StringValue(v)
 		} else {
@@ -2681,7 +2647,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.OweTransitionInterface = types.StringNull()
 	}
 	if v, ok := obj["security.passphrase"]; ok {
-		_ = v
 		if v != "" {
 			m.Passphrase = types.StringValue(v)
 		} else {
@@ -2691,7 +2656,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Passphrase = types.StringNull()
 	}
 	if v, ok := obj["aaa.password-format"]; ok {
-		_ = v
 		if v != "" {
 			m.PasswordFormat = types.StringValue(v)
 		} else {
@@ -2715,7 +2679,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["channel.reselect-interval"]; ok {
-		_ = v
 		if v != "" {
 			m.ReselectInterval = types.StringValue(v)
 		} else {
@@ -2725,7 +2688,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.ReselectInterval = types.StringNull()
 	}
 	if v, ok := obj["channel.reselect-time"]; ok {
-		_ = v
 		if v != "" {
 			m.ReselectTime = types.StringValue(v)
 		} else {
@@ -2749,7 +2711,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["steering.rrm"]; ok {
-		_ = v
 		if v != "" {
 			m.Rrm = types.StringValue(v)
 		} else {
@@ -2766,7 +2727,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["security.sae-max-failure-rate"]; ok {
-		_ = v
 		if v != "" {
 			m.SaeMaxFailureRate = types.StringValue(v)
 		} else {
@@ -2776,7 +2736,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.SaeMaxFailureRate = types.StringNull()
 	}
 	if v, ok := obj["security.sae-pwe"]; ok {
-		_ = v
 		if v != "" {
 			m.SaePwe = types.StringValue(v)
 		} else {
@@ -2793,7 +2752,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["channel.secondary-frequency"]; ok {
-		_ = v
 		if v != "" {
 			m.SecondaryFrequency = types.StringValue(v)
 		} else {
@@ -2810,7 +2768,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["channel.skip-dfs-channels"]; ok {
-		_ = v
 		if v != "" {
 			m.SkipDfsChannels = types.StringValue(v)
 		} else {
@@ -2827,7 +2784,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.ssid"]; ok {
-		_ = v
 		if v != "" {
 			m.Ssid = types.StringValue(v)
 		} else {
@@ -2844,7 +2800,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.station-roaming"]; ok {
-		_ = v
 		if v != "" {
 			m.StationRoaming = types.StringValue(v)
 		} else {
@@ -2861,7 +2816,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["suppbands"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Suppbands = types.Int64Value(n)
 		} else {
@@ -2871,7 +2825,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Suppbands = types.Int64Null()
 	}
 	if v, ok := obj["suppchans"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Suppchans = types.Int64Value(n)
 		} else {
@@ -2881,7 +2834,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Suppchans = types.Int64Null()
 	}
 	if v, ok := obj["datapath.traffic-processing"]; ok {
-		_ = v
 		if v != "" {
 			m.TrafficProcessing = types.StringValue(v)
 		} else {
@@ -2926,17 +2878,15 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["configuration.tx-chains"]; ok {
-		_ = v
 		if v != "" {
-			m.TxChains = types.StringValue(v)
+			m.TxChains = newCSVSetValue(v)
 		} else {
-			m.TxChains = types.StringNull()
+			m.TxChains = newCSVSetNull()
 		}
 	} else {
-		m.TxChains = types.StringNull()
+		m.TxChains = newCSVSetNull()
 	}
 	if v, ok := obj["configuration.tx-power"]; ok {
-		_ = v
 		if v != "" {
 			m.TxPower = types.StringValue(v)
 		} else {
@@ -2960,7 +2910,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["aaa.username-format"]; ok {
-		_ = v
 		if v != "" {
 			m.UsernameFormat = types.StringValue(v)
 		} else {
@@ -2991,7 +2940,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["datapath.vlan-id"]; ok {
-		_ = v
 		if v != "" {
 			m.VLANID = types.StringValue(v)
 		} else {
@@ -3057,7 +3005,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		}
 	}
 	if v, ok := obj["steering.wnm"]; ok {
-		_ = v
 		if v != "" {
 			m.Wnm = types.StringValue(v)
 		} else {
@@ -3067,7 +3014,6 @@ func interfaceWifiApply(ctx context.Context, obj client.Object, m *InterfaceWifi
 		m.Wnm = types.StringNull()
 	}
 	if v, ok := obj["security.wps"]; ok {
-		_ = v
 		if v != "" {
 			m.Wps = types.StringValue(v)
 		} else {

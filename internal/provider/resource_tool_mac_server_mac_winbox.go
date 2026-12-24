@@ -2,8 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -18,9 +16,6 @@ import (
 var (
 	_ resource.Resource                = &ToolMACServerMACWinboxResource{}
 	_ resource.ResourceWithImportState = &ToolMACServerMACWinboxResource{}
-	_                                  = fmt.Sprintf
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type ToolMACServerMACWinboxResource struct {
@@ -49,11 +44,11 @@ func (r *ToolMACServerMACWinboxResource) Configure(_ context.Context, req resour
 
 func (r *ToolMACServerMACWinboxResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/tool/mac-server/mac-winbox`.",
+		Description: "Manages the RouterOS `/tool/mac-server/mac-winbox` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "Stable identifier (the singleton's menu path, optionally namespaced by router).",
+				Description:   "Menu path, prefixed by the router name when `router` is set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"allowed_interface_list": schema.StringAttribute{
@@ -63,8 +58,8 @@ func (r *ToolMACServerMACWinboxResource) Schema(_ context.Context, _ resource.Sc
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}

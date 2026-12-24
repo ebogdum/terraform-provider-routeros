@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceDot1xClientResource{}
 	_ resource.ResourceWithImportState = &InterfaceDot1xClientResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceDot1xClientResource struct {
@@ -34,7 +30,7 @@ type InterfaceDot1xClientModel struct {
 	Certificate  types.String `tfsdk:"certificate"`
 	Comment      types.String `tfsdk:"comment"`
 	Disabled     types.Bool   `tfsdk:"disabled"`
-	EAPMethods   types.String `tfsdk:"eap_methods"`
+	EAPMethods   csvSetValue  `tfsdk:"eap_methods"`
 	Identity     types.String `tfsdk:"identity"`
 	Interface    types.String `tfsdk:"interface"`
 	Invalid      types.Bool   `tfsdk:"invalid"`
@@ -58,22 +54,22 @@ func (r *InterfaceDot1xClientResource) Configure(_ context.Context, req resource
 
 func (r *InterfaceDot1xClientResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "802.1X client attaches to a specific Ethernet interface; values vary per device. Skipped.",
+		Description: "Manages the RouterOS `/interface/dot1x/client` menu. Set the interface it attaches to.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"anon_identity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `anon-identity`.",
 			},
 			"certificate": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `certificate`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -86,34 +82,35 @@ func (r *InterfaceDot1xClientResource) Schema(_ context.Context, _ resource.Sche
 				Description: "Whether the entry is disabled.",
 			},
 			"eap_methods": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eap-methods`.",
 			},
 			"identity": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `identity`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -280,6 +277,10 @@ func (r *InterfaceDot1xClientResource) ImportState(ctx context.Context, req reso
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/dot1x/client matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -325,9 +326,9 @@ func interfaceDot1xClientApply(ctx context.Context, obj client.Object, m *Interf
 	}
 	if v, ok := obj["eap-methods"]; ok {
 		if v != "" {
-			m.EAPMethods = types.StringValue(v)
+			m.EAPMethods = newCSVSetValue(v)
 		} else {
-			m.EAPMethods = types.StringNull()
+			m.EAPMethods = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["identity"]; ok {
@@ -358,7 +359,6 @@ func interfaceDot1xClientApply(ctx context.Context, obj client.Object, m *Interf
 	// in m.Password already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.Password = types.StringValue(v)
 		} else {

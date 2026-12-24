@@ -2,7 +2,7 @@
 subcategory: "Routing"
 page_title: "RouterOS: routeros_routing_rpki"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/routing/rpki` menu.
 ---
 
 # Resource: routeros_routing_rpki
@@ -33,26 +33,27 @@ resource "routeros_routing_rpki" "rpki_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Optional) Type: `string`. RouterOS `address`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `expire_interval` - (Optional) Type: `string`.
-* `group` - (Optional) Type: `string`.
-* `port` - (Optional) Type: `string`.
-* `preference` - (Optional) Type: `string`.
-* `refresh_interval` - (Optional) Type: `string`.
-* `retry_interval` - (Optional) Type: `string`.
-* `vrf` - (Optional) Type: `string`.
+* `expire_interval` - (Optional) Type: `string`. RouterOS `expire-interval`.
+* `group` - (Optional) Type: `string`. RouterOS `group`.
+* `port` - (Optional) Type: `string`. RouterOS `port`.
+* `preference` - (Optional) Type: `string`. RouterOS `preference`.
+* `refresh_interval` - (Optional) Type: `string`. RouterOS `refresh-interval`.
+* `retry_interval` - (Optional) Type: `string`. RouterOS `retry-interval`.
+* `vrf` - (Optional) Type: `string`. RouterOS `vrf`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -60,7 +61,4 @@ terraform import routeros_routing_rpki.example '*3'
 
 # Named router
 terraform import routeros_routing_rpki.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_rpki.example 'home/my-resource-name'
 ```

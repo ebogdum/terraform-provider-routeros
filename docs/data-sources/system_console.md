@@ -2,12 +2,12 @@
 subcategory: "System"
 page_title: "RouterOS: routeros_system_console"
 description: |-
-  Active console sessions — RouterOS-managed; PUT EOFs because the endpoint isn't add-able.
+  Reads the RouterOS `/system/console` menu.
 ---
 
 # Data Source: routeros_system_console
 
-Active console sessions — RouterOS-managed; PUT EOFs because the endpoint isn't add-able.
+Reads the RouterOS `/system/console` menu.
 
 ## Example Usage
 
@@ -23,23 +23,12 @@ data "routeros_system_console" "console_example" {
 
 This data source supports the following arguments:
 
-* `router` - (Optional) Name of the router in the provider's `routers` map to query.
-* `filter` - (Optional) Map of field=value pairs to narrow the result set.
-* `proplist` - (Optional) List of property names to project; smaller payload.
-* `channel` - (Optional) Type: `int`.
-* `disabled` - (Optional) Type: `bool`.
-* `port` - (Optional) Type: `string`.
-* `term` - (Optional) Type: `string`.
-* `used` - (Optional) Type: `bool`.
-* `wedged` - (Optional) Type: `bool`.
+* `router` - (Optional) Name of the router, as in the `routers` map. Omit to use the default router.
+* `filter` - (Optional) Property names and values. Only rows that match all of them are returned.
+* `proplist` - (Optional) List of properties to return. Omit to return all of them.
 
 ## Attribute Reference
 
 This data source exports the following attributes in addition to the arguments above:
 
-* `records` - List of matching rows. Each row has the same fields as the resource above (string-typed), plus the device's `.id`.
-* `default` - Type: `bool`.
-* `free` - Type: `bool`.
-* `vc` - Type: `int`.
-* `vcno` - Type: `int`.
-
+* `records` - List of matching rows. Each row is a map of strings with the property names RouterOS uses, such as `mac-address`, plus `.id`.

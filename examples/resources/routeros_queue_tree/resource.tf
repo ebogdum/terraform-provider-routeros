@@ -13,7 +13,6 @@ resource "routeros_queue_tree" "tree_example" {
   # limit_at = "replace-me"
   # max_limit = "replace-me"
   # packet_mark = "replace-me"
-  # place_before = "replace-me"
   # priority = "replace-me"
   # queue = "replace-me"
 }

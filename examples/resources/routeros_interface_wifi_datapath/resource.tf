@@ -11,8 +11,6 @@ resource "routeros_interface_wifi_datapath" "datapath_example" {
   # bridge_horizon = "replace-me"
   # client_isolation = "replace-me"
   # interface_list = "replace-me"
-  # open_flow_switch = "replace-me"
-  # openflow = "replace-me"
   # traffic_processing = "replace-me"
   # vlan_id = "replace-me"
 }

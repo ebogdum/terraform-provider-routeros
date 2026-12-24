@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingIgmpProxyInterfaceResource{}
 	_ resource.ResourceWithImportState = &RoutingIgmpProxyInterfaceResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingIgmpProxyInterfaceResource struct {
@@ -67,80 +63,80 @@ func (r *RoutingIgmpProxyInterfaceResource) Configure(_ context.Context, req res
 
 func (r *RoutingIgmpProxyInterfaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/routing/igmp-proxy/interface`.",
+		Description: "Manages the RouterOS `/routing/igmp-proxy/interface` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"alternative_subnets": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `alternative-subnets`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Free-form comment.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "Whether the entry is disabled.",
 			},
 			"dynamic": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"inactive": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `inactive`.",
 			},
 			"interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"querier": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `querier`.",
 			},
 			"rx_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-bytes`.",
 			},
 			"rx_packets": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rx-packets`.",
 			},
 			"source_ip_address": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `source-ip-address`.",
 				Validators:  []validator.String{schemautil.IsIP()},
 			},
 			"threshold": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `threshold`.",
 			},
 			"tx_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-bytes`.",
 			},
 			"tx_packets": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tx-packets`.",
 			},
 			"upstream": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `upstream`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -295,6 +291,10 @@ func (r *RoutingIgmpProxyInterfaceResource) ImportState(ctx context.Context, req
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/igmp-proxy/interface matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -387,7 +387,6 @@ func routingIgmpProxyInterfaceApply(ctx context.Context, obj client.Object, m *R
 		}
 	}
 	if v, ok := obj["threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Threshold = types.Int64Value(n)
 		} else {

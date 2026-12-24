@@ -2,12 +2,14 @@
 subcategory: "MPLS"
 page_title: "RouterOS: routeros_mpls_ldp_neighbor"
 description: |-
-  Requires an existing LDP instance. Skipped.
+  Manages the RouterOS `/mpls/ldp/neighbor` menu.
 ---
 
 # Resource: routeros_mpls_ldp_neighbor
 
-Requires an existing LDP instance. Skipped.
+Manages the RouterOS `/mpls/ldp/neighbor` menu.
+
+Needs an existing LDP instance.
 
 ## Example Usage
 
@@ -23,7 +25,7 @@ resource "routeros_mpls_ldp_neighbor" "neighbor_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `send_targeted` - (Optional) Type: `string`. RouterOS `send-targeted`.
@@ -31,12 +33,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -44,7 +47,4 @@ terraform import routeros_mpls_ldp_neighbor.example '*3'
 
 # Named router
 terraform import routeros_mpls_ldp_neighbor.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_mpls_ldp_neighbor.example 'home/my-resource-name'
 ```

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &RoutingBGPVPNResource{}
 	_ resource.ResourceWithImportState = &RoutingBGPVPNResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type RoutingBGPVPNResource struct {
@@ -34,7 +30,7 @@ type RoutingBGPVPNModel struct {
 	ID                    types.String `tfsdk:"id"`
 	Name                  types.String `tfsdk:"name"`
 	ImportFilterChain     types.String `tfsdk:"import_filter_chain"`
-	ExportRedistribute    types.String `tfsdk:"export_redistribute"`
+	ExportRedistribute    csvSetValue  `tfsdk:"export_redistribute"`
 	ExportFilterSelect    types.String `tfsdk:"export_filter_select"`
 	ExportFilterChain     types.String `tfsdk:"export_filter_chain"`
 	Comment               types.String `tfsdk:"comment"`
@@ -47,7 +43,7 @@ type RoutingBGPVPNModel struct {
 	Instance              types.String `tfsdk:"instance"`
 	Invalid               types.Bool   `tfsdk:"invalid"`
 	LabelAllocationPolicy types.String `tfsdk:"label_allocation_policy"`
-	Redistribute          types.String `tfsdk:"redistribute"`
+	Redistribute          csvSetValue  `tfsdk:"redistribute"`
 	RouteDistinguisher    types.String `tfsdk:"route_distinguisher"`
 	Vrf                   types.String `tfsdk:"vrf"`
 	Router                types.String `tfsdk:"router"`
@@ -69,11 +65,11 @@ func (r *RoutingBGPVPNResource) Configure(_ context.Context, req resource.Config
 
 func (r *RoutingBGPVPNResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Auto-test requires a typed-reference precondition (e.g. an existing peer,\ninstance, bridge of the specific kind). The current acc-test generator's\ngeneric data.routeros_interface.all lookup can't satisfy these. Use this\nresource manually with explicit references to a precondition resource\nin your config.\n",
+		Description: "Manages the RouterOS `/routing/bgp/vpn` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{
@@ -87,6 +83,7 @@ func (r *RoutingBGPVPNResource) Schema(_ context.Context, _ resource.SchemaReque
 				Description: "RouterOS `import.filter-chain`.",
 			},
 			"export_redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `export.redistribute`.",
@@ -113,59 +110,60 @@ func (r *RoutingBGPVPNResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"export_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `export-filter`.",
 			},
 			"export_route_targets": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `export.route-targets`.",
 			},
 			"export_select": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `export-select`.",
 			},
 			"import_filter": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `import-filter`.",
 			},
 			"import_route_targets": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `import.route-targets`.",
 			},
 			"instance": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `instance`.",
 			},
 			"invalid": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `invalid`.",
 			},
 			"label_allocation_policy": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `label-allocation-policy`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"", "per-vrf", "per-prefix"}...)},
 			},
 			"redistribute": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `redistribute`.",
 			},
 			"route_distinguisher": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `route-distinguisher`.",
 			},
 			"vrf": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `vrf`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -362,6 +360,10 @@ func (r *RoutingBGPVPNResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /routing/bgp/vpn matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -386,9 +388,9 @@ func routingBGPVPNApply(ctx context.Context, obj client.Object, m *RoutingBGPVPN
 		m.ImportFilterChain = types.StringNull()
 	}
 	if v, ok := obj["export.redistribute"]; ok && v != "" {
-		m.ExportRedistribute = types.StringValue(v)
+		m.ExportRedistribute = newCSVSetValue(v)
 	} else {
-		m.ExportRedistribute = types.StringNull()
+		m.ExportRedistribute = newCSVSetNull()
 	}
 	if v, ok := obj["export.filter-select"]; ok && v != "" {
 		m.ExportFilterSelect = types.StringValue(v)
@@ -424,7 +426,6 @@ func routingBGPVPNApply(ctx context.Context, obj client.Object, m *RoutingBGPVPN
 		}
 	}
 	if v, ok := obj["export.route-targets"]; ok {
-		_ = v
 		if v != "" {
 			m.ExportRouteTargets = types.StringValue(v)
 		} else {
@@ -448,7 +449,6 @@ func routingBGPVPNApply(ctx context.Context, obj client.Object, m *RoutingBGPVPN
 		}
 	}
 	if v, ok := obj["import.route-targets"]; ok {
-		_ = v
 		if v != "" {
 			m.ImportRouteTargets = types.StringValue(v)
 		} else {
@@ -482,9 +482,9 @@ func routingBGPVPNApply(ctx context.Context, obj client.Object, m *RoutingBGPVPN
 	}
 	if v, ok := obj["redistribute"]; ok {
 		if v != "" {
-			m.Redistribute = types.StringValue(v)
+			m.Redistribute = newCSVSetValue(v)
 		} else {
-			m.Redistribute = types.StringNull()
+			m.Redistribute = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["route-distinguisher"]; ok {

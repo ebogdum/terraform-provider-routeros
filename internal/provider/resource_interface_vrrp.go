@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -19,9 +18,6 @@ import (
 var (
 	_ resource.Resource                = &InterfaceVRRPResource{}
 	_ resource.ResourceWithImportState = &InterfaceVRRPResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type InterfaceVRRPResource struct {
@@ -44,7 +40,7 @@ type InterfaceVRRPModel struct {
 	ConnectionTrackingMode types.String `tfsdk:"connection_tracking_mode"`
 	ARP                    types.String `tfsdk:"arp"`
 	ARPTimeout             types.String `tfsdk:"arp_timeout"`
-	Authentication         types.String `tfsdk:"authentication"`
+	Authentication         csvSetValue  `tfsdk:"authentication"`
 	Comment                types.String `tfsdk:"comment"`
 	Disabled               types.Bool   `tfsdk:"disabled"`
 	Interface              types.String `tfsdk:"interface"`
@@ -72,11 +68,11 @@ func (r *InterfaceVRRPResource) Configure(_ context.Context, req resource.Config
 
 func (r *InterfaceVRRPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/interface/vrrp`.",
+		Description: "Manages the RouterOS `/interface/vrrp` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vrid": schema.StringAttribute{
@@ -142,17 +138,18 @@ func (r *InterfaceVRRPResource) Schema(_ context.Context, _ resource.SchemaReque
 			"arp": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp`.",
 			},
 			"arp_timeout": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `arp-timeout`.",
 			},
 			"authentication": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `authentication`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -166,37 +163,37 @@ func (r *InterfaceVRRPResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"interface": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"interval": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interval`.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `name`.",
 			},
 			"password": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `password`.",
 			},
 			"priority": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `priority`.",
 			},
 			"remote_address": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `remote-address`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -453,6 +450,10 @@ func (r *InterfaceVRRPResource) ImportState(ctx context.Context, req resource.Im
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /interface/vrrp matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -542,9 +543,9 @@ func interfaceVRRPApply(ctx context.Context, obj client.Object, m *InterfaceVRRP
 	}
 	if v, ok := obj["authentication"]; ok {
 		if v != "" {
-			m.Authentication = types.StringValue(v)
+			m.Authentication = newCSVSetValue(v)
 		} else {
-			m.Authentication = types.StringNull()
+			m.Authentication = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["comment"]; ok {

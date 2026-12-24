@@ -2,12 +2,14 @@
 subcategory: "OSPF"
 page_title: "RouterOS: routeros_routing_ospf_static_neighbor"
 description: |-
-  References an existing ospf area; auto-test can't synthesise.
+  Manages the RouterOS `/routing/ospf/static-neighbor` menu.
 ---
 
 # Resource: routeros_routing_ospf_static_neighbor
 
-References an existing ospf area; auto-test can't synthesise.
+Manages the RouterOS `/routing/ospf/static-neighbor` menu.
+
+Needs an existing OSPF area.
 
 ## Example Usage
 
@@ -29,23 +31,24 @@ resource "routeros_routing_ospf_static_neighbor" "static_neighbor_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `address` - (Optional) Type: `string`.
-* `area` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `address` - (Optional) Type: `string`. RouterOS `address`.
+* `area` - (Optional) Type: `string`. RouterOS `area`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
 * `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
-* `instance_id` - (Optional) Type: `int`.
-* `invalid` - (Read-only) Type: `bool`.
-* `poll_interval` - (Optional) Type: `string`.
+* `instance_id` - (Optional) Type: `number`. RouterOS `instance-id`.
+* `poll_interval` - (Optional) Type: `string`. RouterOS `poll-interval`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `invalid` - (Read-only) Type: `bool`. RouterOS `invalid`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -53,7 +56,4 @@ terraform import routeros_routing_ospf_static_neighbor.example '*3'
 
 # Named router
 terraform import routeros_routing_ospf_static_neighbor.example 'home/*3'
-
-# By natural key (the resource's `name` attribute, when present)
-terraform import routeros_routing_ospf_static_neighbor.example 'home/my-resource-name'
 ```

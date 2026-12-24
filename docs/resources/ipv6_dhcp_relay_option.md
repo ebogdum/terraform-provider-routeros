@@ -2,12 +2,12 @@
 subcategory: "IPv6"
 page_title: "RouterOS: routeros_ipv6_dhcp_relay_option"
 description: |-
-  Mirrors RouterOS /ipv6/dhcp-relay/option.
+  Manages the RouterOS `/ipv6/dhcp-relay/option` menu.
 ---
 
 # Resource: routeros_ipv6_dhcp_relay_option
 
-Mirrors RouterOS `/ipv6/dhcp-relay/option`.
+Manages the RouterOS `/ipv6/dhcp-relay/option` menu.
 
 ## Example Usage
 
@@ -27,20 +27,21 @@ resource "routeros_ipv6_dhcp_relay_option" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `code` - (Optional) Type: `int`. RouterOS `code`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `code` - (Optional) Type: `number`. RouterOS `code`.
 * `name` - (Optional) Type: `string`. RouterOS `name`.
 * `only_if_mac_available` - (Optional) Type: `bool`. RouterOS `only-if-mac-available`.
 * `value` - (Optional) Type: `string`. RouterOS `value`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_ipv6_dhcp_relay_option.example 'home::*3'

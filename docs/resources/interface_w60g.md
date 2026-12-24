@@ -2,12 +2,14 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_w60g"
 description: |-
-  Requires 60GHz wAP60G hardware
+  Manages the RouterOS `/interface/w60g` menu.
 ---
 
 # Resource: routeros_interface_w60g
 
-Requires 60GHz wAP60G hardware
+Manages the RouterOS `/interface/w60g` menu.
+
+Needs 60 GHz hardware, such as a wAP 60G.
 
 ## Example Usage
 
@@ -41,7 +43,7 @@ resource "routeros_interface_w60g" "w60g_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
 * `arp` - (Optional) Type: `string`. Read more >>
 * `arp_timeout` - (Optional) Type: `string`. ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in /ip settings , default is 30s
 * `comment` - (Optional) Type: `string`. Short description of the interface
@@ -54,7 +56,7 @@ This resource supports the following arguments:
 * `mode` - (Optional) Type: `string`. Operation mode
 * `mtu` - (Optional) Type: `string`. Layer3 Maximum transmission unit
 * `name` - (Optional) Type: `string`. Name of the interface
-* `password` - (Optional) Type: `string`. Password used for AES encryption **Sensitive.**
+* `password` - (Optional, Sensitive) Type: `string`. Password used for AES encryption
 * `put_stations_in_bridge` - (Optional) Type: `string`. Put newly created station device interfaces in this bridge
 * `region` - (Optional) Type: `string`. Parameter to limit frequency use
 * `scan_list` - (Optional) Type: `string`. Scan list to limit connectivity over frequencies in station mode
@@ -63,12 +65,13 @@ This resource supports the following arguments:
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -77,6 +80,6 @@ terraform import routeros_interface_w60g.example '*3'
 # Named router
 terraform import routeros_interface_w60g.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_interface_w60g.example 'home/my-resource-name'
 ```

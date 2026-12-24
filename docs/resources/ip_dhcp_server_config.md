@@ -2,7 +2,7 @@
 subcategory: "DHCP"
 page_title: "RouterOS: routeros_ip_dhcp_server_config"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/dhcp-server/config` menu.
 ---
 
 # Resource: routeros_ip_dhcp_server_config
@@ -27,20 +27,21 @@ resource "routeros_ip_dhcp_server_config" "config_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `accounting` - (Optional) Type: `bool`.
-* `interim_update` - (Optional) Type: `string`.
-* `radius_password` - (Optional) Type: `string`. **Sensitive.**
-* `store_leases_disk` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `accounting` - (Optional) Type: `bool`. RouterOS `accounting`.
+* `interim_update` - (Optional) Type: `string`. RouterOS `interim-update`.
+* `radius_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `store_leases_disk` - (Optional) Type: `string`. RouterOS `store-leases-disk`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_ip_dhcp_server_config.this 'home'

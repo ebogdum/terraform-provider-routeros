@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &IPDHCPServerNetworkResource{}
 	_ resource.ResourceWithImportState = &IPDHCPServerNetworkResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type IPDHCPServerNetworkResource struct {
@@ -33,15 +29,15 @@ type IPDHCPServerNetworkResource struct {
 type IPDHCPServerNetworkModel struct {
 	ID            types.String `tfsdk:"id"`
 	NtpNone       types.String `tfsdk:"ntp_none"`
-	DnsNone       types.String `tfsdk:"dns_none"`
+	DnsNone       csvSetValue  `tfsdk:"dns_none"`
 	Address       cidrValue    `tfsdk:"address"`
 	BootFileName  types.String `tfsdk:"boot_file_name"`
 	CapsManager   types.String `tfsdk:"caps_manager"`
 	CapsManagers  types.String `tfsdk:"caps_managers"`
 	Comment       types.String `tfsdk:"comment"`
-	DHCPOption    types.String `tfsdk:"dhcp_option"`
+	DHCPOption    csvSetValue  `tfsdk:"dhcp_option"`
 	DHCPOptionSet types.String `tfsdk:"dhcp_option_set"`
-	DHCPOptions   types.String `tfsdk:"dhcp_options"`
+	DHCPOptions   csvSetValue  `tfsdk:"dhcp_options"`
 	DNSServer     types.String `tfsdk:"dns_server"`
 	DNSServers    types.String `tfsdk:"dns_servers"`
 	Domain        types.String `tfsdk:"domain"`
@@ -76,11 +72,11 @@ func (r *IPDHCPServerNetworkResource) Configure(_ context.Context, req resource.
 
 func (r *IPDHCPServerNetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Mirrors RouterOS `/ip/dhcp-server/network`.",
+		Description: "Manages the RouterOS `/ip/dhcp-server/network` menu.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"ntp_none": schema.StringAttribute{
@@ -89,6 +85,7 @@ func (r *IPDHCPServerNetworkResource) Schema(_ context.Context, _ resource.Schem
 				Description: "RouterOS `ntp-none`.",
 			},
 			"dns_none": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
 				Description: "RouterOS `dns-none`.",
@@ -96,22 +93,22 @@ func (r *IPDHCPServerNetworkResource) Schema(_ context.Context, _ resource.Schem
 			"address": schema.StringAttribute{
 				CustomType:  cidrType{},
 				Required:    true,
-				Description: "",
+				Description: "RouterOS `address`.",
 				Validators:  []validator.String{schemautil.IsCIDR()},
 			},
 			"boot_file_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `boot-file-name`.",
 			},
 			"caps_manager": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `caps-manager`.",
 			},
 			"caps_managers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `caps-managers`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -119,90 +116,92 @@ func (r *IPDHCPServerNetworkResource) Schema(_ context.Context, _ resource.Schem
 				Description: "Free-form comment.",
 			},
 			"dhcp_option": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-option`.",
 			},
 			"dhcp_option_set": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-option-set`.",
 			},
 			"dhcp_options": schema.StringAttribute{
+				CustomType:  csvSetType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dhcp-options`.",
 			},
 			"dns_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dns-server`.",
 			},
 			"dns_servers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dns-servers`.",
 			},
 			"domain": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `domain`.",
 			},
 			"dynamic": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `dynamic`.",
 			},
 			"gateway": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `gateway`.",
 			},
 			"netmask": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `netmask`.",
 			},
 			"next_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `next-server`.",
 			},
 			"nndns": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nndns`.",
 			},
 			"nnntp": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nnntp`.",
 			},
 			"no_dns": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-dns`.",
 			},
 			"no_ntp": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `no-ntp`.",
 			},
 			"ntp_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ntp-server`.",
 			},
 			"ntp_servers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `ntp-servers`.",
 			},
 			"wins_server": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wins-server`.",
 			},
 			"wins_servers": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wins-servers`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -411,6 +410,10 @@ func (r *IPDHCPServerNetworkResource) ImportState(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /ip/dhcp-server/network matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -430,9 +433,9 @@ func iPDHCPServerNetworkApply(ctx context.Context, obj client.Object, m *IPDHCPS
 		m.NtpNone = types.StringNull()
 	}
 	if v, ok := obj["dns-none"]; ok && v != "" {
-		m.DnsNone = types.StringValue(v)
+		m.DnsNone = newCSVSetValue(v)
 	} else {
-		m.DnsNone = types.StringNull()
+		m.DnsNone = newCSVSetNull()
 	}
 	if v, ok := obj["address"]; ok {
 		if v != "" {
@@ -471,9 +474,9 @@ func iPDHCPServerNetworkApply(ctx context.Context, obj client.Object, m *IPDHCPS
 	}
 	if v, ok := obj["dhcp-option"]; ok {
 		if v != "" {
-			m.DHCPOption = types.StringValue(v)
+			m.DHCPOption = newCSVSetValue(v)
 		} else {
-			m.DHCPOption = types.StringNull()
+			m.DHCPOption = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["dhcp-option-set"]; ok {
@@ -485,9 +488,9 @@ func iPDHCPServerNetworkApply(ctx context.Context, obj client.Object, m *IPDHCPS
 	}
 	if v, ok := obj["dhcp-options"]; ok {
 		if v != "" {
-			m.DHCPOptions = types.StringValue(v)
+			m.DHCPOptions = newCSVSetValue(v)
 		} else {
-			m.DHCPOptions = types.StringNull()
+			m.DHCPOptions = newCSVSetNull()
 		}
 	}
 	if v, ok := obj["dns-server"]; ok {

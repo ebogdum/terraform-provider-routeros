@@ -2,7 +2,7 @@
 subcategory: "Interfaces"
 page_title: "RouterOS: routeros_interface_detect_internet"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/interface/detect-internet` menu.
 ---
 
 # Resource: routeros_interface_detect_internet
@@ -28,21 +28,22 @@ resource "routeros_interface_detect_internet" "detect_internet_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `detect_interface_list` - (Optional) Type: `string`.
-* `internet_interface_list` - (Optional) Type: `string`.
-* `lan_interface_list` - (Optional) Type: `string`.
-* `request_interval` - (Optional) Type: `string`.
-* `wan_interface_list` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `detect_interface_list` - (Optional) Type: `string`. RouterOS `detect-interface-list`.
+* `internet_interface_list` - (Optional) Type: `string`. RouterOS `internet-interface-list`.
+* `lan_interface_list` - (Optional) Type: `string`. RouterOS `lan-interface-list`.
+* `request_interval` - (Optional) Type: `string`. RouterOS `request-interval`.
+* `wan_interface_list` - (Optional) Type: `string`. RouterOS `wan-interface-list`.
 
 ## Attribute Reference
 
-* `id` - Stable identifier (the singleton's menu path, optionally namespaced by router).
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. Menu path, prefixed by the router name when `router` is set.
 
 ## Import
 
-Singletons are imported by router name:
+This menu exists once per router. Import it by router name:
 
 ```sh
 terraform import routeros_interface_detect_internet.this 'home'

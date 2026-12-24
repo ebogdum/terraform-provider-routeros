@@ -2,7 +2,7 @@
 subcategory: "SNMP"
 page_title: "RouterOS: routeros_snmp_community"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/snmp/community` menu.
 ---
 
 # Resource: routeros_snmp_community
@@ -35,28 +35,29 @@ resource "routeros_snmp_community" "community_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `addresses` - (Optional) Type: `string`.
-* `authentication_password` - (Optional) Type: `string`. **Sensitive.**
-* `authentication_protocol` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `addresses` - (Optional) Type: `string`. RouterOS `addresses`.
+* `authentication_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `authentication_protocol` - (Optional) Type: `string`. RouterOS `authentication-protocol`.
 * `comment` - (Optional) Type: `string`. Free-form comment.
-* `default` - (Read-only) Type: `bool`.
-* `disabled` - (Optional) Type: `bool`.
-* `encryption_password` - (Optional) Type: `string`. **Sensitive.**
-* `encryption_protocol` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `read_access` - (Optional) Type: `bool`.
-* `security` - (Optional) Type: `string`.
-* `write_access` - (Optional) Type: `bool`.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
+* `encryption_password` - (Optional, Sensitive) Type: `string`. **Sensitive.**
+* `encryption_protocol` - (Optional) Type: `string`. RouterOS `encryption-protocol`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `read_access` - (Optional) Type: `bool`. RouterOS `read-access`.
+* `security` - (Optional) Type: `string`. RouterOS `security`.
+* `write_access` - (Optional) Type: `bool`. RouterOS `write-access`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -65,6 +66,6 @@ terraform import routeros_snmp_community.example '*3'
 # Named router
 terraform import routeros_snmp_community.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_snmp_community.example 'home/my-resource-name'
 ```

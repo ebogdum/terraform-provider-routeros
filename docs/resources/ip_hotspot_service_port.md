@@ -2,12 +2,12 @@
 subcategory: "IP"
 page_title: "RouterOS: routeros_ip_hotspot_service_port"
 description: |-
-  Mirrors RouterOS /ip/hotspot/service-port.
+  Manages the RouterOS `/ip/hotspot/service-port` menu.
 ---
 
 # Resource: routeros_ip_hotspot_service_port
 
-Mirrors RouterOS `/ip/hotspot/service-port`.
+Manages the RouterOS `/ip/hotspot/service-port` menu.
 
 ## Example Usage
 
@@ -26,19 +26,20 @@ resource "routeros_ip_hotspot_service_port" "this" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `disabled` - (Optional) Type: `bool`. RouterOS `disabled`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `disabled` - (Optional) Type: `bool`. Whether the entry is disabled.
 * `name` - (Optional) Type: `string`. RouterOS `name`.
-* `ports` - (Optional) Type: `int`. RouterOS `ports`.
+* `ports` - (Optional) Type: `number`. RouterOS `ports`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 terraform import routeros_ip_hotspot_service_port.example 'home::*3'

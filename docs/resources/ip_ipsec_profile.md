@@ -2,7 +2,7 @@
 subcategory: "IPsec"
 page_title: "RouterOS: routeros_ip_ipsec_profile"
 description: |-
-  RouterOS resource.
+  Manages the RouterOS `/ip/ipsec/profile` menu.
 ---
 
 # Resource: routeros_ip_ipsec_profile
@@ -21,14 +21,11 @@ resource "routeros_ip_ipsec_profile" "profile_example" {
   # dpd_interval = "disable-dpd"
   # dpd_maximum_failures = 4
   # enc_algorithm = []
-  # encryption_algorithm = "12"
   # hash_algorithm = "replace-me"
-  # hash_algorithms = "sha256"
   # lifebytes = 0
   # lifetime = "86400"
   # nat_traversal = true
   # ppk = "no"
-  # prf_algorithms = "auto"
   # proposal_check = "obey"
 }
 ```
@@ -37,32 +34,33 @@ resource "routeros_ip_ipsec_profile" "profile_example" {
 
 This resource supports the following arguments:
 
-* `router` - (Optional) Type: `string`. Name of the router (key in provider's `routers` map). Omit to use the default.
-* `default` - (Read-only) Type: `bool`.
-* `dh_group` - (Optional) Type: `list`.
-* `dpd_interval` - (Optional) Type: `string`.
-* `dpd_maximum_failures` - (Optional) Type: `int`.
-* `enc_algorithm` - (Optional) Type: `list`.
-* `encryption_algorithm` - (Read-only) Type: `string`.
-* `hash_algorithm` - (Optional) Type: `string`.
-* `hash_algorithms` - (Read-only) Type: `string`.
-* `lifebytes` - (Optional) Type: `int`.
-* `lifetime` - (Optional) Type: `string`.
-* `name` - (Required) Type: `string`.
-* `nat_traversal` - (Optional) Type: `bool`.
-* `ppk` - (Optional) Type: `string`.
+* `router` - (Optional) Type: `string`. Name of the router, as in the `routers` map. Omit to use the default router.
+* `dh_group` - (Optional) Type: `set`. RouterOS `dh-group`.
+* `dpd_interval` - (Optional) Type: `string`. RouterOS `dpd-interval`.
+* `dpd_maximum_failures` - (Optional) Type: `number`. RouterOS `dpd-maximum-failures`.
+* `enc_algorithm` - (Optional) Type: `set`. RouterOS `enc-algorithm`.
+* `hash_algorithm` - (Optional) Type: `string`. RouterOS `hash-algorithm`.
+* `lifebytes` - (Optional) Type: `number`. RouterOS `lifebytes`.
+* `lifetime` - (Optional) Type: `string`. RouterOS `lifetime`.
+* `name` - (Required) Type: `string`. RouterOS `name`.
+* `nat_traversal` - (Optional) Type: `bool`. RouterOS `nat-traversal`.
+* `ppk` - (Optional) Type: `string`. RouterOS `ppk`.
 * `prf_algorithm` - (Optional) Type: `string`. RouterOS `prf-algorithm`.
-* `prf_algorithms` - (Read-only) Type: `string`.
-* `proposal_check` - (Optional) Type: `string`.
+* `proposal_check` - (Optional) Type: `string`. RouterOS `proposal-check`.
 
 ## Attribute Reference
 
-* `id` - RouterOS internal .id.
+This resource exports the following attributes in addition to the arguments above:
 
+* `default` - (Read-only) Type: `bool`. RouterOS `default`.
+* `encryption_algorithm` - (Read-only) Type: `string`. RouterOS `encryption-algorithm`.
+* `hash_algorithms` - (Read-only) Type: `string`. RouterOS `hash-algorithms`.
+* `prf_algorithms` - (Read-only) Type: `string`. RouterOS `prf-algorithms`.
+* `id` - (Read-only) Type: `string`. RouterOS `.id` of the row.
 
 ## Import
 
-Rows are imported by RouterOS `.id`, optionally prefixed by the router name:
+Rows are imported by RouterOS `.id` or by a value that identifies one row, such as its name, optionally prefixed by the router name:
 
 ```sh
 # Default router, .id = *3
@@ -71,6 +69,6 @@ terraform import routeros_ip_ipsec_profile.example '*3'
 # Named router
 terraform import routeros_ip_ipsec_profile.example 'home/*3'
 
-# By natural key (the resource's `name` attribute, when present)
+# By name
 terraform import routeros_ip_ipsec_profile.example 'home/my-resource-name'
 ```

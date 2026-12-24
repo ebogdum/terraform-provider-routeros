@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -21,9 +20,6 @@ import (
 var (
 	_ resource.Resource                = &DiskResource{}
 	_ resource.ResourceWithImportState = &DiskResource{}
-	_                                  = attr.Value(nil)
-	_                                  = strings.TrimSpace
-	_                                  = path.Root
 )
 
 type DiskResource struct {
@@ -169,37 +165,36 @@ func (r *DiskResource) Configure(_ context.Context, req resource.ConfigureReques
 
 func (r *DiskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Storage volumes. Creating one usually requires a backing device.",
+		Description: "Manages the RouterOS `/disk` menu. Creating a volume usually needs a backing device.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
-				Description:   "RouterOS internal .id.",
+				Description:   "RouterOS `.id` of the row.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"acquired": schema.BoolAttribute{
-				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `acquired`.",
 			},
 			"active_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `active-time`.",
 			},
 			"available_spare": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `available-spare`.",
 			},
 			"available_spare_threshold": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `available-spare-threshold`.",
 			},
 			"block_device": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `block-device`.",
 			},
 			"btrfs": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `btrfs`.",
 			},
 			"comment": schema.StringAttribute{
 				Optional:    true,
@@ -209,26 +204,26 @@ func (r *DiskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"controller_burst_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `controller-burst-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"critical_temperature": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `critical-temperature`.",
 			},
 			"critical_temperature_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `critical-temperature-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"critical_warning": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `critical-warning`.",
 			},
 			"default_slot": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `default-slot`.",
 			},
 			"disabled": schema.BoolAttribute{
 				Optional:    true,
@@ -237,122 +232,122 @@ func (r *DiskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			},
 			"discard_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `discard-bytes`.",
 			},
 			"discard_merges": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `discard-merges`.",
 			},
 			"discard_ops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `discard-ops`.",
 			},
 			"discard_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `discard-time`.",
 			},
 			"eject_drive": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `eject-drive`.",
 			},
 			"empty": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `empty`.",
 			},
 			"encrypted": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `encrypted`.",
 			},
 			"flush_ops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flush-ops`.",
 			},
 			"flush_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `flush-time`.",
 			},
 			"formatting": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `formatting`.",
 			},
 			"free": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `free`.",
 			},
 			"fs": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fs`.",
 				Validators:  []validator.String{schemautil.OneOf([]string{"fat32", "ext4", "btrfs", "nfs", "smb", "wipe", "tmpfs", "exfat", "ntfs", "wipe-quck", "sshfs", "squashfs", "iso", "discard", "discard-secure", "xfs", "unknown"}...)},
 			},
 			"fw_version": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `fw-version`.",
 			},
 			"guid_partition_table": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `guid-partition-table`.",
 			},
 			"host_read_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `host-read-bytes`.",
 			},
 			"host_read_commands": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `host-read-commands`.",
 			},
 			"host_write_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `host-write-bytes`.",
 			},
 			"host_write_commands": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `host-write-commands`.",
 			},
 			"i_scsi_export": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `i-scsi-export`.",
 			},
 			"i_scsi_server_iqn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `i-scsi-server-iqn`.",
 			},
 			"i_scsi_server_port": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `i-scsi-server-port`.",
 			},
 			"in_flight_ops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `in-flight-ops`.",
 			},
 			"interface": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface`.",
 			},
 			"interface_speed": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `interface-speed`.",
 			},
 			"iscsi_sharing": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `iscsi-sharing`.",
 			},
 			"label": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `label`.",
 			},
 			"media_interface": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `media-interface`.",
 			},
 			"media_sharing": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `media-sharing`.",
 			},
 			"model": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `model`.",
 			},
 			"mount_compress": schema.BoolAttribute{
 				Optional:    true,
@@ -362,11 +357,11 @@ func (r *DiskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"mount_filesystem": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mount-filesystem`.",
 			},
 			"mount_point": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mount-point`.",
 			},
 			"mount_point_template": schema.StringAttribute{
 				Optional:    true,
@@ -380,311 +375,311 @@ func (r *DiskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			},
 			"mounted": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `mounted`.",
 			},
 			"newfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `newfileman`.",
 			},
 			"nfs_sharing": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nfs-sharing`.",
 			},
 			"nvme": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme`.",
 			},
 			"nvme_tcp_export": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-export`.",
 			},
 			"nvme_tcp_server_allow_host_name": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-server-allow-host-name`.",
 			},
 			"nvme_tcp_server_nqn": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-server-nqn`.",
 			},
 			"nvme_tcp_server_password": schema.StringAttribute{
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-server-password`.",
 			},
 			"nvme_tcp_server_port": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-server-port`.",
 			},
 			"nvme_tcp_server_secret": schema.StringAttribute{
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `nvme-tcp-server-secret`.",
 			},
 			"oldfileman": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `oldfileman`.",
 			},
 			"parent": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `parent`.",
 			},
 			"part": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `part`.",
 			},
 			"partition": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `partition`.",
 			},
 			"partition_number": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `partition-number`.",
 			},
 			"partition_offset": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `partition-offset`.",
 			},
 			"partition_size": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `partition-size`.",
 			},
 			"percentage_used": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `percentage-used`.",
 			},
 			"power_cycles": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-cycles`.",
 			},
 			"power_on_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `power-on-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"raid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid`.",
 			},
 			"raid_and_master": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-and-master`.",
 			},
 			"raid_and_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-and-type`.",
 			},
 			"raid_master": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-master`.",
 			},
 			"raid_member": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-member`.",
 			},
 			"raid_member_failed": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-member-failed`.",
 			},
 			"raid_role": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-role`.",
 			},
 			"raid_scrub": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `raid-scrub`.",
 			},
 			"read_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-bytes`.",
 			},
 			"read_merges": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-merges`.",
 			},
 			"read_only": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-only`.",
 			},
 			"read_ops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-ops`.",
 			},
 			"read_ops_per_second": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-ops-per-second`.",
 			},
 			"read_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-rate`.",
 			},
 			"read_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `read-time`.",
 			},
 			"reset_counters": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `reset-counters`.",
 			},
 			"rose": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `rose`.",
 			},
 			"scan": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `scan`.",
 			},
 			"self_encrypted_and_locked": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `self-encrypted-and-locked`.",
 			},
 			"self_encryption_enabled": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `self-encryption-enabled`.",
 			},
 			"self_encryption_password": schema.StringAttribute{
 				Sensitive:   true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `self-encryption-password`.",
 			},
 			"self_encryption_supported": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `self-encryption-supported`.",
 			},
 			"serial": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `serial`.",
 			},
 			"size": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `size`.",
 			},
 			"slot": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `slot`.",
 			},
 			"smb_server_encryption": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smb-server-encryption`.",
 			},
 			"smb_server_password": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "",
+				Description: "RouterOS `smb-server-password`.",
 			},
 			"smb_server_user": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smb-server-user`.",
 			},
 			"smb_sharing": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `smb-sharing`.",
 			},
 			"state": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `state`.",
 			},
 			"swap": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `swap`.",
 			},
 			"swap_enabled": schema.BoolAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `swap-enabled`.",
 			},
 			"temperature": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `temperature`.",
 			},
 			"temperatures": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `temperatures`.",
 			},
 			"tmpfs": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tmpfs`.",
 			},
 			"tmpfs_max_size": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `tmpfs-max-size`.",
 			},
 			"trim": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `trim`.",
 			},
 			"type": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `type`.",
 			},
 			"unrecovered_integrity_errors": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `unrecovered-integrity-errors`.",
 			},
 			"unsafe_shutdown": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `unsafe-shutdown`.",
 			},
 			"use": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `use`.",
 			},
 			"uuid": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `uuid`.",
 			},
 			"wait_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `wait-time`.",
 			},
 			"warning_temperature": schema.Int64Attribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `warning-temperature`.",
 			},
 			"warning_temperature_time": schema.StringAttribute{
 				CustomType:  durationType{},
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `warning-temperature-time`.",
 				Validators:  []validator.String{schemautil.IsDurationRouterOS()},
 			},
 			"write_bytes": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-bytes`.",
 			},
 			"write_merges": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-merges`.",
 			},
 			"write_ops": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-ops`.",
 			},
 			"write_ops_per_second": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-ops-per-second`.",
 			},
 			"write_rate": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-rate`.",
 			},
 			"write_time": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
+				Description: "RouterOS `write-time`.",
 			},
 			"router": schema.StringAttribute{
 				Optional:      true,
-				Description:   "Name of the router (key in provider's `routers` map). Omit to use the default.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the router, as in the `routers` map. Omit to use the default router.",
+				PlanModifiers: []planmodifier.String{replaceOnRouterChange()},
 			},
 		},
 	}
@@ -917,6 +912,10 @@ func (r *DiskResource) ImportState(ctx context.Context, req resource.ImportState
 		resp.Diagnostics.AddError("Import not found", fmt.Sprintf("no /disk matches %q", id))
 		return
 	}
+	if len(rows) > 1 {
+		resp.Diagnostics.AddError("Import is ambiguous", ambiguousImport(id, rows))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(rows[0][".id"]))...)
 }
 
@@ -947,7 +946,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["available-spare"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AvailableSpare = types.Int64Value(n)
 		} else {
@@ -957,7 +955,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		m.AvailableSpare = types.Int64Null()
 	}
 	if v, ok := obj["available-spare-threshold"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.AvailableSpareThreshold = types.Int64Value(n)
 		} else {
@@ -997,7 +994,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["critical-temperature"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.CriticalTemperature = types.Int64Value(n)
 		} else {
@@ -1187,7 +1183,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["i-scsi-server-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.IScsiServerPort = types.Int64Value(n)
 		} else {
@@ -1358,7 +1353,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["nvme-tcp-server-port"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.NvmeTCPServerPort = types.Int64Value(n)
 		} else {
@@ -1405,7 +1399,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["partition-number"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PartitionNumber = types.Int64Value(n)
 		} else {
@@ -1429,7 +1422,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["percentage-used"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PercentageUsed = types.Int64Value(n)
 		} else {
@@ -1439,7 +1431,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		m.PercentageUsed = types.Int64Null()
 	}
 	if v, ok := obj["power-cycles"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.PowerCycles = types.Int64Value(n)
 		} else {
@@ -1656,7 +1647,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 	// in m.SmbServerPassword already -- but if the user left it unset, resolve
 	// the unknown to null so the framework accepts the state.
 	if v, ok := obj["smb-server-password"]; ok && v != "" {
-		_ = v
 		if v != "" {
 			m.SmbServerPassword = types.StringValue(v)
 		} else {
@@ -1707,7 +1697,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["temperature"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Temperature = types.Int64Value(n)
 		} else {
@@ -1752,7 +1741,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["unrecovered-integrity-errors"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.UnrecoveredIntegrityErrors = types.Int64Value(n)
 		} else {
@@ -1762,7 +1750,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		m.UnrecoveredIntegrityErrors = types.Int64Null()
 	}
 	if v, ok := obj["unsafe-shutdown"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.UnsafeShutdown = types.Int64Value(n)
 		} else {
@@ -1772,7 +1759,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		m.UnsafeShutdown = types.Int64Null()
 	}
 	if v, ok := obj["use"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.Use = types.Int64Value(n)
 		} else {
@@ -1796,7 +1782,6 @@ func diskApply(ctx context.Context, obj client.Object, m *DiskModel) {
 		}
 	}
 	if v, ok := obj["warning-temperature"]; ok {
-		_ = v
 		if n, err := client.ParseInt64(v); err == nil {
 			m.WarningTemperature = types.Int64Value(n)
 		} else {
