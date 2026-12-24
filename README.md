@@ -335,8 +335,6 @@ make release
 `GPG_FINGERPRINT` and creates the GitHub release. The Terraform Registry picks up
 the published release.
 
-Every pull request runs `vet`, the tests, a build and a vulnerability scan.
-
 ## Upgrading
 
 v5.0.0 has breaking changes. Read the Breaking section of the
