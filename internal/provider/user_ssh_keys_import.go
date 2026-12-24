@@ -51,9 +51,14 @@ func sshFingerprint(publicKey string) (string, error) {
 	return base64.RawStdEncoding.EncodeToString(sum[:]), nil
 }
 
+// unpadded writes a fingerprint the way OpenSSH prints it.
+func unpadded(fingerprint string) string {
+	return strings.TrimRight(fingerprint, "=")
+}
+
 func sameFingerprint(a, b string) bool {
 	bare := func(s string) string {
-		return strings.TrimRight(strings.TrimPrefix(s, "SHA256:"), "=")
+		return unpadded(strings.TrimPrefix(s, "SHA256:"))
 	}
 	return bare(a) == bare(b)
 }

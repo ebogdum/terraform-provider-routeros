@@ -5,6 +5,18 @@ I list all notable changes to this project here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.1] - 2026-12-24
+
+### Fixed
+
+- The `routeros_user_ssh_keys` data source returns fingerprints without padding,
+  as the resource already does (#33).
+
+### Documentation
+
+- The import of an SSH key that checks its owner and public key is described on
+  the resource page (#34).
+
 ## [5.0.0] - 2026-12-24
 
 A major version because some configuration that 4.x accepted is now an error. I

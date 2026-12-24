@@ -101,6 +101,11 @@ func (d *UserSSHKeysDataSource) Read(ctx context.Context, req datasource.ReadReq
 		resp.Diagnostics.AddError("Read /user/ssh-keys failed", err.Error())
 		return
 	}
+	for _, row := range rows {
+		if fingerprint, ok := row["fingerprint"]; ok {
+			row["fingerprint"] = unpadded(fingerprint)
+		}
+	}
 	recs, diags := dsRowsToList(ctx, rows)
 	resp.Diagnostics.Append(diags...)
 	if diags.HasError() {

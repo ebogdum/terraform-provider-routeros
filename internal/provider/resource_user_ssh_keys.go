@@ -290,7 +290,7 @@ func userSSHKeysApply(ctx context.Context, obj client.Object, m *UserSSHKeysMode
 	}
 	if v, ok := obj["fingerprint"]; ok {
 		if v != "" {
-			m.Fingerprint = types.StringValue(strings.TrimRight(v, "="))
+			m.Fingerprint = types.StringValue(unpadded(v))
 		} else {
 			m.Fingerprint = types.StringNull()
 		}

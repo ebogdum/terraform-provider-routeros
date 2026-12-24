@@ -54,4 +54,9 @@ terraform import routeros_user_ssh_keys.example '*3'
 
 # Named router
 terraform import routeros_user_ssh_keys.example 'home/*3'
+
+# Import only if the row belongs to this user and holds this key
+terraform import routeros_user_ssh_keys.example '{"id":"*3","user":"admin","public_key":"ssh-ed25519 AAAA..."}'
 ```
+
+The JSON form needs `id` and at least one of `user` and `public_key`. If one of them does not match, nothing is imported.
